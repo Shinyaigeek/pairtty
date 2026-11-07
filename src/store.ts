@@ -1,16 +1,31 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, openSync, readSync, closeSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Doc, DocId, Feedback } from "./types.ts";
 
-/** The filesystem is the bus: docs are files, feedback is an append-only JSONL log. */
-export type Channel = { name: string; dir: string; docs: string; feedback: string; cursor: string; viewer: string };
+/**
+ * The filesystem is the bus: docs are files, feedback is an append-only JSONL log.
+ * Each agent writes to its own session, so two agents never draw over each other.
+ */
+export type Session = { name: string; dir: string; docs: string; feedback: string; cursor: string; meta: string };
+export type SessionInfo = { name: string; label: string; latest: DocId | null };
 
-export function channel(name = process.env.PAIRTTY_CHANNEL || "default"): Channel {
-  if (!/^[\w.-]+$/.test(name)) throw new Error(`invalid channel name "${name}" (letters, digits, . _ - only)`);
-  const root = process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
-  const dir = join(root, name);
-  return { name, dir, docs: join(dir, "docs"), feedback: join(dir, "feedback.jsonl"), cursor: join(dir, "cursor"), viewer: join(dir, "viewer.pid") };
+const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
+const viewerFile = () => join(root(), "viewer.json");
+
+/**
+ * The session an agent writes to. The terminal pane identifies the agent: the CLI and the MCP server
+ * both see HERDR_PANE_ID (or TMUX_PANE), while Claude Code's own session id differs between them.
+ */
+export function agentSessionName(explicit?: string): string {
+  const raw = explicit || process.env.PAIRTTY_SESSION || process.env.HERDR_PANE_ID || process.env.TMUX_PANE || "default";
+  return raw.replace(/[^\w.-]/g, "_");
+}
+
+export function session(name: string): Session {
+  if (!/^[\w.-]+$/.test(name)) throw new Error(`invalid session name "${name}" (letters, digits, . _ - only)`);
+  const dir = join(root(), name);
+  return { name, dir, docs: join(dir, "docs"), feedback: join(dir, "feedback.jsonl"), cursor: join(dir, "cursor"), meta: join(dir, "meta.json") };
 }
 
 function atomicWrite(path: string, data: string) {
@@ -26,12 +41,31 @@ export function newDocId(): DocId {
   return `${ts}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}` as DocId;
 }
 
-export function saveDoc(ch: Channel, doc: Doc) {
+export function saveDoc(ch: Session, doc: Doc) {
   mkdirSync(ch.docs, { recursive: true });
+  atomicWrite(ch.meta, JSON.stringify({ cwd: process.cwd() }));
   atomicWrite(join(ch.docs, `${doc.id}.json`), JSON.stringify(doc));
 }
 
-export function listDocs(ch: Channel): DocId[] {
+/** Sessions that hold docs, most recently drawn first. */
+export function listSessions(): SessionInfo[] {
+  if (!existsSync(root())) return [];
+  const out: SessionInfo[] = [];
+  for (const name of readdirSync(root())) {
+    if (!/^[\w.-]+$/.test(name)) continue;
+    const ch = session(name);
+    const ids = listDocs(ch);
+    if (!ids.length) continue;
+    let cwd = "";
+    try {
+      cwd = JSON.parse(readFileSync(ch.meta, "utf8")).cwd ?? "";
+    } catch {}
+    out.push({ name, label: cwd ? `${basename(cwd)} · ${name}` : name, latest: ids.at(-1)! });
+  }
+  return out.sort((a, b) => (a.latest! < b.latest! ? 1 : -1));
+}
+
+export function listDocs(ch: Session): DocId[] {
   if (!existsSync(ch.docs)) return [];
   return readdirSync(ch.docs)
     .filter((f) => f.endsWith(".json"))
@@ -39,7 +73,7 @@ export function listDocs(ch: Channel): DocId[] {
     .sort();
 }
 
-export function loadDoc(ch: Channel, id: DocId): Doc | null {
+export function loadDoc(ch: Session, id: DocId): Doc | null {
   try {
     return JSON.parse(readFileSync(join(ch.docs, `${id}.json`), "utf8")) as Doc;
   } catch {
@@ -47,12 +81,12 @@ export function loadDoc(ch: Channel, id: DocId): Doc | null {
   }
 }
 
-export function appendFeedback(ch: Channel, fb: Feedback) {
+export function appendFeedback(ch: Session, fb: Feedback) {
   mkdirSync(ch.dir, { recursive: true });
   appendFileSync(ch.feedback, JSON.stringify(fb) + "\n");
 }
 
-const readCursor = (ch: Channel) => {
+const readCursor = (ch: Session) => {
   try {
     return Number(readFileSync(ch.cursor, "utf8")) || 0;
   } catch {
@@ -61,7 +95,7 @@ const readCursor = (ch: Channel) => {
 };
 
 /** Feedback appended since the consumed cursor. Only complete lines count; `consume` advances the cursor past them. */
-export function takeFeedback(ch: Channel, consume = true): Feedback[] {
+export function takeFeedback(ch: Session, consume = true): Feedback[] {
   if (!existsSync(ch.feedback)) return [];
   let from = readCursor(ch);
   const size = statSync(ch.feedback).size;
@@ -84,7 +118,7 @@ export function takeFeedback(ch: Channel, consume = true): Feedback[] {
   return items;
 }
 
-export async function waitFeedback(ch: Channel, timeoutMs: number): Promise<Feedback[]> {
+export async function waitFeedback(ch: Session, timeoutMs: number): Promise<Feedback[]> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const got = takeFeedback(ch);
@@ -93,31 +127,32 @@ export async function waitFeedback(ch: Channel, timeoutMs: number): Promise<Feed
   }
 }
 
-export function claimViewer(ch: Channel) {
-  mkdirSync(ch.dir, { recursive: true });
-  atomicWrite(ch.viewer, String(process.pid));
+/** Record which session this viewer shows. Called at start and on every switch. */
+export function claimViewer(ch: Session) {
+  mkdirSync(root(), { recursive: true });
+  atomicWrite(viewerFile(), JSON.stringify({ pid: process.pid, session: ch.name }));
 }
 
-export function releaseViewer(ch: Channel) {
+export function releaseViewer() {
   try {
-    if (readFileSync(ch.viewer, "utf8").trim() === String(process.pid)) rmSync(ch.viewer);
+    if (JSON.parse(readFileSync(viewerFile(), "utf8")).pid === process.pid) rmSync(viewerFile());
   } catch {}
 }
 
-/** Whether a `pairtty view` process for this channel is alive (a stale pid file counts as no viewer). */
-export function viewerRunning(ch: Channel): boolean {
+/** The session the live `pairtty view` shows, or null when none runs (a stale file counts as none). */
+export function viewerSession(): string | null {
   try {
-    const pid = Number(readFileSync(ch.viewer, "utf8"));
-    if (!pid) return false;
-    process.kill(pid, 0);
-    return true;
+    const v = JSON.parse(readFileSync(viewerFile(), "utf8")) as { pid: number; session: string };
+    process.kill(v.pid, 0);
+    return v.session;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function clearChannel(ch: Channel) {
+export function clearSession(ch: Session) {
   rmSync(ch.docs, { recursive: true, force: true });
   rmSync(ch.feedback, { force: true });
   rmSync(ch.cursor, { force: true });
+  rmSync(ch.meta, { force: true });
 }

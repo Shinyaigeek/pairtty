@@ -1,19 +1,21 @@
 #!/usr/bin/env bun
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { channel, clearChannel, takeFeedback, waitFeedback, type Channel } from "./store.ts";
+import { agentSessionName, clearSession, session, takeFeedback, waitFeedback, type Session } from "./store.ts";
 
 const USAGE = `pairtty: generative UI for coding agents, OpenUI Lang drawn in the terminal
 
   pairtty show [file|-] [--title T]   validate and store a doc (shown in a running viewer)
-  pairtty view                        open the viewer in this terminal
+  pairtty view                        open the viewer in this terminal (s switches session)
   pairtty feedback [--wait] [--timeout S] [--peek]
                                     print unconsumed feedback as JSON lines
   pairtty guide                       print the OpenUI Lang guide for the components
-  pairtty clear                       remove all docs and feedback for the channel
+  pairtty clear                       remove all docs and feedback for this session
   pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
 
-  --channel NAME (or PAIRTTY_CHANNEL) selects a channel; default "default".`;
+  Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID or
+  TMUX_PANE). --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
+  session drawn most recently unless --session pins one.`;
 
 type Flags = { positional: string[]; flags: Map<string, string | true> };
 function parseArgs(argv: string[]): Flags {
@@ -24,7 +26,7 @@ function parseArgs(argv: string[]): Flags {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2) as [string, string?];
       if (v !== undefined) flags.set(k, v);
-      else if (["channel", "title", "timeout"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
+      else if (["session", "title", "timeout"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
       else flags.set(k, true);
     } else positional.push(a);
   }
@@ -32,7 +34,7 @@ function parseArgs(argv: string[]): Flags {
 }
 
 // Commands that render or validate load React, Ink and react-lang; feedback and clear do not.
-const commands: Record<string, (f: Flags, ch: Channel) => Promise<void> | void> = {
+const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
   async show(f, ch) {
     const { showSource } = await import("./show.ts");
     const { formatErrors } = await import("./lang.ts");
@@ -46,11 +48,15 @@ const commands: Record<string, (f: Flags, ch: Channel) => Promise<void> | void> 
       process.exit(1);
     }
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
-    console.log(r.viewer ? `shown ${r.doc.id} in the open viewer` : `stored ${r.doc.id}; no viewer is open (run \`pairtty view\` in a pane to see it)`);
+    const v = r.viewer;
+    console.log(
+      v === "here" ? `shown ${r.doc.id} in the open viewer` : v === "none" ? `stored ${r.doc.id}; no viewer is open (run \`pairtty view\` in a pane to see it)` : `stored ${r.doc.id} in session ${ch.name}; the open viewer is on ${v.other} (press s there to switch)`,
+    );
   },
-  async view(_f, ch) {
+  async view(f) {
     const { runViewer } = await import("./viewer/tui.ts");
-    await runViewer(ch);
+    const pin = f.flags.get("session");
+    await runViewer(typeof pin === "string" ? pin : process.env.PAIRTTY_SESSION || null);
   },
   async feedback(f, ch) {
     const timeout = Number(f.flags.get("timeout") ?? 600) * 1000;
@@ -63,8 +69,8 @@ const commands: Record<string, (f: Flags, ch: Channel) => Promise<void> | void> 
     process.stdout.write(guide());
   },
   clear(_f, ch) {
-    clearChannel(ch);
-    console.log(`cleared channel ${ch.name}`);
+    clearSession(ch);
+    console.log(`cleared session ${ch.name}`);
   },
   async mcp(_f, ch) {
     const { runMcp } = await import("./mcp.ts");
@@ -80,6 +86,6 @@ if (import.meta.main) {
     process.exit(cmd && !["help", "--help", "-h"].includes(cmd) ? 1 : 0);
   }
   const f = parseArgs(rest);
-  const name = f.flags.get("channel");
-  await run(f, channel(typeof name === "string" ? name : undefined));
+  const name = f.flags.get("session");
+  await run(f, session(agentSessionName(typeof name === "string" ? name : undefined)));
 }

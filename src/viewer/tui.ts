@@ -1,6 +1,6 @@
 import chalk from "chalk";
 import { appendFileSync, mkdirSync, watch } from "node:fs";
-import { appendFeedback, claimViewer, listDocs, loadDoc, releaseViewer, type Channel } from "../store.ts";
+import { appendFeedback, claimViewer, listDocs, listSessions, loadDoc, releaseViewer, session, type Session } from "../store.ts";
 import { frame } from "./frame.ts";
 import { answersQuery, deleteImage, QUERY, transmit } from "./kitty.ts";
 import { inputReader } from "./keys.ts";
@@ -36,13 +36,15 @@ async function detectImages(): Promise<CellPx | false> {
   return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { w: Number(m[2]), h: Number(m[1]) } : DEFAULT_CELL;
 }
 
-export async function runViewer(ch: Channel) {
+/** Open the viewer on `pin`, or, with no pin, on whichever session draws most recently. */
+export async function runViewer(pin: string | null) {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     console.error("pairtty view needs an interactive terminal");
     process.exit(1);
   }
   // The frame is truecolor, and kitty placeholders encode the image id in an exact 24-bit colour.
   chalk.level = 3;
+  let ch: Session = session(pin ?? listSessions()[0]?.name ?? "default");
   mkdirSync(ch.docs, { recursive: true });
   claimViewer(ch);
   process.stdin.setRawMode(true);
@@ -51,7 +53,7 @@ export async function runViewer(ch: Channel) {
   const images = await detectImages();
   out((process.env.PAIRTTY_MOUSE === "0" ? "" : MOUSE_ON) + PASTE_ON);
 
-  let state: State = initial({ cols: process.stdout.columns || 80, rows: process.stdout.rows || 24, images, channel: ch.name });
+  let state: State = initial({ cols: process.stdout.columns || 80, rows: process.stdout.rows || 24, images, session: ch.name, pinned: pin !== null || listSessions().length > 0 });
   const sent = new Set<number>();
   let trace = process.env.PAIRTTY_TRACE;
   let quitting = false;
@@ -78,6 +80,13 @@ export async function runViewer(ch: Channel) {
     for (const e of effects) {
       if (e.type === "quit") return quit(0);
       if (e.type === "emit") appendFeedback(ch, { ...e.feedback, at: new Date().toISOString() });
+      if (e.type === "switch") {
+        ch = session(e.session);
+        claimViewer(ch);
+        watchDocs();
+        last = "";
+        refresh();
+      }
       if (e.type === "load") {
         const doc = loadDoc(ch, e.id);
         if (doc) dispatch({ type: "loaded", doc });
@@ -100,7 +109,7 @@ export async function runViewer(ch: Channel) {
     try {
       process.stdin.setRawMode(false);
     } catch {}
-    releaseViewer(ch);
+    releaseViewer();
     if (error) console.error(error);
     process.exit(code);
   };
@@ -128,20 +137,34 @@ export async function runViewer(ch: Channel) {
 
   let pending: Timer | null = null;
   let last = "";
+  let lastSessions = "";
   const refresh = () => {
+    const list = listSessions();
+    const sessionsSig = list.map((x) => `${x.name}=${x.latest}=${x.label}`).join(",");
+    if (sessionsSig !== lastSessions) {
+      lastSessions = sessionsSig;
+      dispatch({ type: "sessions", list });
+    }
     const ids = listDocs(ch);
-    const sig = ids.join(",");
+    const sig = `${ch.name}:${ids.join(",")}`;
     if (sig === last) return;
     last = sig;
     dispatch({ type: "docs", ids });
   };
-  watch(ch.docs, () => {
-    if (pending) return;
-    pending = setTimeout(() => {
-      pending = null;
-      refresh();
-    }, 25);
-  });
+  let watcher: ReturnType<typeof watch> | null = null;
+  // Only the session on screen is watched; the others are noticed by the one-second poll.
+  function watchDocs() {
+    watcher?.close();
+    mkdirSync(ch.docs, { recursive: true });
+    watcher = watch(ch.docs, () => {
+      if (pending) return;
+      pending = setTimeout(() => {
+        pending = null;
+        refresh();
+      }, 25);
+    });
+  }
+  watchDocs();
   setInterval(refresh, 1000);
   paint();
   refresh();

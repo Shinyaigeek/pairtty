@@ -2,6 +2,7 @@ import type { CellPx } from "../context.tsx";
 import type { FieldState, Interactive } from "../library.ts";
 import { registry } from "../registry.tsx";
 import type { Doc, DocId, FeedbackDraft, StatementId } from "../types.ts";
+import type { SessionInfo } from "../store.ts";
 import { editKey, insert, layoutEditor, offsetAt, type Editor } from "./editor.ts";
 import { blockOf, frame, hitAt, type Hit } from "./frame.ts";
 import type { Input, Key, Mouse } from "./keys.ts";
@@ -29,15 +30,21 @@ export type State = {
   commented: StatementId[];
   notice: string | null;
   images: CellPx | false;
-  channel: string;
+  /** The session on screen. Feedback goes back to it. */
+  session: string;
+  /** True once the user (or --session) chose the session; until then the viewer adopts the latest one. */
+  pinned: boolean;
+  sessions: SessionInfo[];
+  /** Latest doc of each session when the viewer last looked; null until the first session list arrives. */
+  seen: Record<string, DocId | null> | null;
 };
 
-export type Event = { type: "docs"; ids: DocId[] } | { type: "loaded"; doc: Doc } | { type: "resize"; cols: number; rows: number } | Input;
+export type Event = { type: "docs"; ids: DocId[] } | { type: "sessions"; list: SessionInfo[] } | { type: "loaded"; doc: Doc } | { type: "resize"; cols: number; rows: number } | Input;
 
-export type Effect = { type: "load"; id: DocId } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
+export type Effect = { type: "load"; id: DocId } | { type: "switch"; session: string } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
 
-export function initial(opts: { cols: number; rows: number; images: CellPx | false; channel: string }): State {
-  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], notice: null, ...opts };
+export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
+  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], notice: null, sessions: [], seen: null, ...opts };
 }
 
 const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [] } satisfies Partial<State>;
@@ -72,6 +79,24 @@ function reveal(s: State): State {
   const f = view(s)?.focusables.find((x) => x.id === s.focus);
   if (!f) return s;
   return revealRows(s, d.rowOfLine[f.start]!, d.rowOfLine[Math.max(f.start, f.end - 1)]! + 1);
+}
+
+function switchTo(s: State, name: string): Result {
+  if (name === s.session) return done(s);
+  const info = s.sessions.find((x) => x.name === name);
+  const seen = { ...s.seen, [name]: info?.latest ?? null };
+  return done({ ...s, ...FRESH, session: name, pinned: true, ids: [], index: -1, doc: null, follow: true, seen, notice: `session ${info?.label ?? name}` }, { type: "switch", session: name });
+}
+
+/** The next session after this one, newest-drawn first; unread ones come before read ones. */
+function nextSession(s: State): Result {
+  const others = s.sessions.filter((x) => x.name !== s.session);
+  if (!others.length) return done({ ...s, notice: "no other session has drawn anything" });
+  const fresh = others.filter((x) => s.seen && x.latest !== (s.seen[x.name] ?? null));
+  if (fresh.length) return switchTo(s, fresh[0]!.name);
+  const order = s.sessions.map((x) => x.name);
+  const i = order.indexOf(s.session);
+  return switchTo(s, order[(i + 1) % order.length]!);
 }
 
 function goto(s: State, index: number): Result {
@@ -147,6 +172,14 @@ export function reduce(s: State, ev: Event): Result {
       }
       const newer = ids.length - 1 - current;
       return done({ ...s, ids, index: current, follow: newer === 0 && s.follow, notice: newer > 0 ? `${newer} newer doc${newer > 1 ? "s" : ""}: press ] to view` : s.notice });
+    }
+    case "sessions": {
+      const list = ev.list;
+      const seen = s.seen ?? Object.fromEntries(list.map((x) => [x.name, x.latest]));
+      const here = list.find((x) => x.name === s.session);
+      const next = { ...s, sessions: list, seen: here ? { ...seen, [s.session]: here.latest } : seen };
+      if (!s.pinned && !here && list.length) return switchTo(next, list[0]!.name);
+      return done(next);
     }
     case "loaded": {
       if (s.ids[s.index] !== ev.doc.id) return done(s);
@@ -239,6 +272,7 @@ function browseKey(s0: State, key: Key): Result {
     const next = i < 0 ? (step > 0 ? 0 : fs.length - 1) : (i + step + fs.length) % fs.length;
     return done(reveal({ ...s, focus: fs[next]!.id }));
   }
+  if (ch === "s") return nextSession(s);
   if (ch === "c" && s.doc) return done(open(s, { kind: "comment", id: s.focus ?? ("root" as StatementId) }));
   if (ch === "a" && s.doc) return done(open(s, { kind: "ask" }));
   return done(s);
@@ -257,6 +291,8 @@ function click(s0: State, hit: Hit, x: number): Result {
           return s.doc ? done(open(s, { kind: "ask" })) : done(s);
         case "unfocus":
           return done({ ...s, focus: null, active: null });
+        case "session":
+          return nextSession({ ...s, active: null });
       }
     case "comment":
       return done(open(s, { kind: "comment", id: hit.id }));

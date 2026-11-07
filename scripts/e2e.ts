@@ -9,7 +9,8 @@ const binIdx = process.argv.indexOf("--bin");
 const PAIRTTY = binIdx > 0 ? [process.argv[binIdx + 1]!] : ["bun", join(ROOT, "src/cli.ts")];
 const HOME = mkdtempSync(join(tmpdir(), "pairtty-e2e-"));
 const SOCK = `pairtty-e2e-${process.pid}`;
-const env = { ...process.env, PAIRTTY_HOME: HOME, PAIRTTY_IMAGES: "0" };
+// The agent side of every command is one session, as one herdr pane would be.
+const env = { ...process.env, PAIRTTY_HOME: HOME, PAIRTTY_IMAGES: "0", PAIRTTY_SESSION: "agent-a" };
 
 const sh = (cmd: string[], input?: string) => {
   const r = Bun.spawnSync(cmd, { env, stdin: input === undefined ? "ignore" : new TextEncoder().encode(input) });
@@ -71,7 +72,7 @@ try {
   if (process.env.HERDR_ENV === "1") {
     const panes = () => (sh(["herdr", "pane", "list"]).out.match(/"pane_id"/g) ?? []).length;
     const n = panes();
-    pairtty("show", "--channel", "herdr-check", join(ROOT, "examples/code.oui"));
+    pairtty("show", "--session", "herdr-check", join(ROOT, "examples/code.oui"));
     check(panes() === n, "show did not open a herdr pane");
   }
 
@@ -246,6 +247,27 @@ tail = List(${JSON.stringify(Array.from({ length: 20 }, (_, i) => `item ${i + 1}
   s = await until((x) => x.includes("Mouse check"));
   check(s.includes("Mouse check"), "footer 次 ▶ goes forward", s);
 
+  const other = pairtty("show", "--session", "agent-b", "--title", "From agent B", join(ROOT, "examples/charts.oui"));
+  check(/open viewer is on agent-a/.test(other.out), "show from another session says the viewer is elsewhere", other.out);
+  s = await until((x) => x.includes("● 1"));
+  check(s.includes("Mouse check") && s.includes("● 1") && !s.includes("From agent B"), "another session's doc only badges the header; the viewer stays put", s);
+  keys("s");
+  s = await until((x) => x.includes("From agent B"));
+  check(s.includes("From agent B") && s.includes("agent-b") && !s.includes("● 1"), "s switches to the session with the new doc", s);
+  check(/shown .* in the open viewer/.test(pairtty("show", "--session", "agent-b", join(ROOT, "examples/code.oui")).out), "the viewer now counts as showing agent-b");
+  keys("a");
+  await until((x) => x.includes("Enter send"));
+  text("B から");
+  keys("Enter");
+  await until((x) => x.includes("question sent"));
+  const fromB = JSON.parse(pairtty("feedback", "--session", "agent-b").out.trim() || "{}");
+  check(fromB.kind === "ask" && fromB.text === "B から", "feedback sent while on agent-b goes to agent-b", JSON.stringify(fromB));
+  check(pairtty("feedback").out === "", "agent-a does not receive agent-b's feedback");
+
+  await click("[⇄");
+  s = await until((x) => x.includes("Mouse check"));
+  check(s.includes("Mouse check") && s.includes("agent-a"), "clicking the session button switches back", s);
+
   tmux("resize-window", "-t", "e2e", "-x", "44", "-y", "20");
   // tmux reflows the old screen first; wait for the viewer's own repaint at 44 columns.
   s = await until((x) => x.split("\n").length <= 21 && x.split("\n")[0]!.includes("pairtty") && x.includes("Redis"));
@@ -270,7 +292,7 @@ tail = List(${JSON.stringify(Array.from({ length: 20 }, (_, i) => `item ${i + 1}
   check(flags("leak") === "1 1" && leak.includes("^[[200~X"), "instrument check: a program that leaves the modes on is detected by these probes", flags("leak") + "\n" + leak);
 
   const crashDir = join(HOME, "crash", "docs");
-  tmux("new-session", "-d", "-s", "crash", "-x", "80", "-y", "20", `${PAIRTTY.join(" ")} view --channel crash; echo VIEWER-EXITED $?; cat -v`);
+  tmux("new-session", "-d", "-s", "crash", "-x", "80", "-y", "20", `${PAIRTTY.join(" ")} view --session crash; echo VIEWER-EXITED $?; cat -v`);
   await Bun.sleep(200);
   const cs = async (pred: (x: string) => boolean) => { const end = Date.now() + 4000; let o = ""; while (Date.now() < end && !pred(o)) { await Bun.sleep(50); o = tmux("capture-pane", "-p", "-t", "crash").out; } return o; };
   await cs((x) => x.includes("No document yet"));
@@ -282,8 +304,25 @@ tail = List(${JSON.stringify(Array.from({ length: 20 }, (_, i) => `item ${i + 1}
   tmux("paste-buffer", "-p", "-t", "crash");
   const ac = await cs((x) => x.includes("AFTERCRASH"));
   check(!ac.includes("[200~"), "a viewer crash still turns bracketed paste off", ac);
-  check(sh(["test", "-e", join(HOME, "default/viewer.pid")]).code !== 0, "viewer released its pid file");
+  check(sh(["test", "-e", join(HOME, "viewer.json")]).code !== 0, "viewer released its viewer.json");
   check(/no viewer is open/.test(pairtty("show", join(ROOT, "examples/code.oui")).out), "show after quit reports no viewer again");
+  pairtty("clear", "--session", "crash");
+
+  pairtty("show", "--session", "s-old", join(ROOT, "examples/layout.oui"));
+  pairtty("show", "--session", "s-new", join(ROOT, "examples/interactive.oui"));
+  tmux("new-session", "-d", "-s", "auto", "-x", "100", "-y", "30", `env -u PAIRTTY_SESSION ${PAIRTTY.join(" ")} view; echo VIEWER-EXITED $?; cat -v`);
+  const as = async (pred: (x: string) => boolean) => { const end = Date.now() + 4000; let o = ""; while (Date.now() < end && !pred(o)) { await Bun.sleep(50); o = tmux("capture-pane", "-p", "-t", "auto").out; } return o; };
+  let a = await as((x) => x.includes("Pick a database"));
+  check(a.includes("Pick a database") && a.includes("s-new"), "an unpinned viewer opens the session that drew last", a);
+  pairtty("show", "--session", "s-old", join(ROOT, "examples/charts.oui"));
+  a = await as((x) => x.includes("● 1"));
+  check(a.includes("● 1") && a.includes("Pick a database"), "once open, it stays on its session when another one draws", a);
+  tmux("send-keys", "-t", "auto", "s");
+  a = await as((x) => x.includes("s-old") && !x.includes("Pick a database"));
+  check(a.includes("s-old") && !a.includes("● 1"), "s moves the unpinned viewer to the session that drew", a);
+  tmux("send-keys", "-t", "auto", "q");
+  a = await as((x) => x.includes("VIEWER-EXITED"));
+  check(/VIEWER-EXITED 0/.test(a) && sh(["test", "-e", join(HOME, "viewer.json")]).code !== 0, "q ends the viewer process, not just the screen, and releases viewer.json", a);
 
   pairtty("show", join(ROOT, "examples/media.oui"));
   tmux("new-session", "-d", "-s", "img", "-x", "100", "-y", "30", `PAIRTTY_IMAGES=1 ${PAIRTTY.join(" ")} view`);

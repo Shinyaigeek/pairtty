@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendFeedback, channel } from "../src/store.ts";
+import { appendFeedback, session as pairttySession } from "../src/store.ts";
 import type { DocId } from "../src/types.ts";
 import { ROOT } from "./helpers.ts";
 
@@ -16,7 +16,7 @@ afterAll(() => {
 
 /** Talk to a real `pairtty mcp` process over stdio, one JSON-RPC message per line. */
 async function session(messages: object[], waitFor: number) {
-  const proc = Bun.spawn(["bun", join(ROOT, "src/cli.ts"), "mcp"], { stdin: "pipe", stdout: "pipe", env: { ...process.env, PAIRTTY_HOME: home } });
+  const proc = Bun.spawn(["bun", join(ROOT, "src/cli.ts"), "mcp"], { stdin: "pipe", stdout: "pipe", env: { ...process.env, PAIRTTY_HOME: home, PAIRTTY_SESSION: "default" } });
   for (const m of messages) proc.stdin.write(JSON.stringify(m) + "\n");
   proc.stdin.flush();
   const replies: any[] = [];
@@ -64,7 +64,7 @@ test("initialize, tools/list, render_ui errors and success, guide, clear", async
 });
 
 test("await_feedback blocks until feedback lands and returns docId + statementId", async () => {
-  setTimeout(() => appendFeedback(channel("default"), { docId: "d1" as DocId, statementId: "pick" as never, kind: "choice", value: ["y"], at: "now" }), 300);
+  setTimeout(() => appendFeedback(pairttySession("default"), { docId: "d1" as DocId, statementId: "pick" as never, kind: "choice", value: ["y"], at: "now" }), 300);
   const started = Date.now();
   const [r] = await session([call(1, "await_feedback", { timeout_s: 5 })], 1);
   expect(Date.now() - started).toBeGreaterThan(250);

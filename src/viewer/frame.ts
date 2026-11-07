@@ -7,7 +7,7 @@ import { lineToAnsi, sgr } from "./ansi.ts";
 import type { State } from "./state.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight, type FieldKey } from "./view.ts";
 
-export type FooterAction = "back" | "forward" | "ask" | "unfocus";
+export type FooterAction = "back" | "forward" | "ask" | "unfocus" | "session";
 
 /** What a click at a cell means. The reducer turns a hit into a state change. */
 export type Hit =
@@ -41,6 +41,10 @@ export function hitAt(f: Frame, x: number, y: number): Hit | null {
   return null;
 }
 
+/** Other sessions that drew something since the viewer last looked at them. */
+export const unread = (s: State) => s.sessions.filter((x) => x.name !== s.session && s.seen && x.latest !== (s.seen[x.name] ?? null));
+const labelOf = (s: State) => s.sessions.find((x) => x.name === s.session)?.label ?? s.session;
+
 function footerButtons(s: State): { text: string; action: FooterAction; on: boolean }[] {
   return [
     { text: "[◀ 前]", action: "back", on: s.index > 0 },
@@ -56,7 +60,7 @@ function hint(s: State): string {
   if (box && box.kind === "field") return `Enter send · ${box.box.multiline ? "^J newline · " : ""}Esc cancel`;
   if (s.notice) return s.notice;
   const focused = v?.focusables.find((f) => f.id === s.focus);
-  if (!focused) return "Tab focus · c comment · q quit";
+  if (!focused) return `Tab focus · c comment${s.sessions.length > 1 ? " · s session" : ""} · q quit`;
   const meta = registry[focused.kind];
   const own = meta?.interactive?.hint ?? (meta?.field ? "Enter type" : "");
   return `${focused.id}  ${own ? own + " · " : ""}c comment`;
@@ -73,9 +77,17 @@ export function frame(s: State): Frame {
   let cursor: Frame["cursor"] = null;
   const pos = s.ids.length ? `${s.index + 1}/${s.ids.length}` : "0/0";
   const title = s.doc ? (s.doc.title ?? `untitled · ${s.doc.createdAt.slice(11, 19)}`) : "waiting for a doc";
-  const right = `${s.follow ? "" : "◀ history  "}${pos}  ${s.channel} `;
-  const left = ` pairtty  ${truncate(title, Math.max(1, s.cols - strWidth(right) - 8))}`;
-  const header = bar([span(left, { bold: true, fg: "accent" }), span(" ".repeat(Math.max(1, s.cols - strWidth(left) - strWidth(right)))), span(right, { fg: "muted" })], s.cols);
+  const fresh = unread(s).length;
+  const sessionText = `[⇄ ${truncate(labelOf(s), Math.max(8, Math.floor(s.cols / 3)))}${fresh ? ` ● ${fresh}` : ""}]`;
+  const right = `${s.follow ? "" : "◀ history  "}${pos}  `;
+  const left = ` pairtty  ${truncate(title, Math.max(1, s.cols - strWidth(right) - strWidth(sessionText) - 10))}`;
+  const gap = Math.max(1, s.cols - strWidth(left) - strWidth(right) - strWidth(sessionText) - 1);
+  const header = bar(
+    [span(left, { bold: true, fg: "accent" }), span(" ".repeat(gap)), span(right, { fg: "muted" }), span(sessionText, fresh ? { fg: "yellow", bold: true } : { fg: "muted" }), span(" ")],
+    s.cols,
+  );
+  const sx = strWidth(left) + gap + strWidth(right);
+  regions.push({ top: 0, bottom: 1, left: sx, right: sx + strWidth(sessionText), hit: { kind: "footer", action: "session" } });
 
   const body: string[] = [];
   if (!v) {

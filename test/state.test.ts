@@ -6,7 +6,7 @@ import { initial, reduce, view, type Effect, type Event, type State } from "../s
 import { stripAnsi } from "./helpers.ts";
 import { strWidth } from "../src/text/width.ts";
 
-const doc = (id: string, src: string): Doc => ({ id: id as DocId, channel: "t", source: src, baseDir: "/", createdAt: "" });
+const doc = (id: string, src: string): Doc => ({ id: id as DocId, session: "t", source: src, baseDir: "/", createdAt: "" });
 const SRC = `root = Stack([intro, pick, notes])
 intro = Text("hello")
 pick = Choice("Which?", ["A", "B", "C"])
@@ -25,7 +25,7 @@ const keys = (...ks: Key[]): Event[] => ks.map((key) => ({ type: "key", key }));
 const ch = (c: string): Key => ({ name: "char", ch: c });
 
 function loaded(): State {
-  const s0 = initial({ cols: 40, rows: 10, images: false, channel: "t" });
+  const s0 = initial({ cols: 40, rows: 10, images: false, session: "t", pinned: true });
   const a = reduce(s0, { type: "docs", ids: ["d1" as DocId] });
   expect(a.effects).toEqual([{ type: "load", id: "d1" as DocId }]);
   return reduce(a.state, { type: "loaded", doc: doc("d1", SRC) }).state;
@@ -96,7 +96,7 @@ many = Choice("Also?", ["x", "y", "z"], true)
 ttl = Input("How long?", "e.g. 24h")`;
 
 function mouseDoc(src = MOUSE_SRC, cols = 60, rows = 40): State {
-  const s0 = initial({ cols, rows, images: false, channel: "t" });
+  const s0 = initial({ cols, rows, images: false, session: "t", pinned: true });
   const a = reduce(s0, { type: "docs", ids: ["d0", "d1"] as DocId[] }).state;
   return reduce(a, { type: "loaded", doc: doc("d1", src) }).state;
 }
@@ -233,4 +233,37 @@ test("a new doc does not pull the user away from an unsent draft", () => {
   expect(r.state.follow).toBe(false);
   expect(r.state.notice).toContain("press ]");
   expect(r.state.drafts["comment:intro" as never]?.editor.text).toBe("x");
+});
+
+const info = (name: string, latest: string) => ({ name, label: `proj · ${name}`, latest: latest as DocId });
+
+test("an unpinned viewer adopts the latest session once, then stays put and badges others", () => {
+  const s0 = initial({ cols: 60, rows: 10, images: false, session: "default", pinned: false });
+  const a = reduce(s0, { type: "sessions", list: [info("p2", "d2"), info("p1", "d1")] });
+  expect(a.effects).toEqual([{ type: "switch", session: "p2" }]);
+  expect(a.state.session).toBe("p2");
+  const b = reduce(a.state, { type: "sessions", list: [info("p1", "d3"), info("p2", "d2")] });
+  expect(b.effects).toEqual([]);
+  expect(b.state.session).toBe("p2");
+  expect(stripAnsi(frame(b.state).lines[0]!)).toContain("● 1");
+});
+
+test("s jumps to a session with new docs and clears the badge", () => {
+  let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
+  s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2"), info("p3", "d0")] }).state;
+  s = reduce(s, { type: "sessions", list: [info("p3", "d4"), info("p1", "d1"), info("p2", "d2")] }).state;
+  const r = reduce(s, { type: "key", key: ch("s") });
+  expect(r.effects).toEqual([{ type: "switch", session: "p3" }]);
+  expect(r.state.doc).toBeNull();
+  expect(stripAnsi(frame(r.state).lines[0]!)).not.toContain("●");
+});
+
+test("clicking the session button in the header switches session", () => {
+  let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
+  s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2")] }).state;
+  const header = stripAnsi(frame(s).lines[0]!);
+  const x = header.indexOf("⇄");
+  const hit = hitAt(frame(s), x, 0);
+  expect(hit).toEqual({ kind: "footer", action: "session" });
+  expect(reduce(s, { type: "mouse", mouse: { kind: "press", button: "left", x, y: 0 } }).effects).toEqual([{ type: "switch", session: "p2" }]);
 });

@@ -4,7 +4,7 @@ export type StatementId = string & { __brand: "StatementId" };
 
 export type Doc = {
   id: DocId;
-  channel: string;
+  session: string;
   title?: string;
   /** OpenUI Lang source, validated before it was stored. The viewer renders it with react-lang. */
   source: string;

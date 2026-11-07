@@ -12,6 +12,7 @@ pairtty renders an OpenUI Lang program in a terminal pane. The user opens that p
 - Use pairtty only when the user asked to see something visually. Answer everything else in plain text.
 - Never say you opened a pane, window or viewer. You did not. Say what you drew, for example "The architecture diagram is in pairtty."
 - If the tool reports that no viewer is running, add one short line: "Run `pairtty view` in a pane to see it." Do not repeat it on later renders.
+- Each agent has its own session, named after its terminal pane, so you never see another agent's docs or feedback. If the tool reports the viewer is on another session, add one short line: "It's in your session; press `s` in pairtty to switch."
 - Keep the chat reply short. The drawing carries the detail; do not restate it.
 
 ## How

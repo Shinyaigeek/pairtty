@@ -1,7 +1,7 @@
-import { showSource } from "./show.ts";
+import { showSource, whereText } from "./show.ts";
 import { guide } from "./guide.ts";
 import { formatErrors } from "./lang.ts";
-import { clearChannel, waitFeedback, type Channel } from "./store.ts";
+import { clearSession, waitFeedback, type Session } from "./store.ts";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Request = { jsonrpc: "2.0"; id?: number | string | null; method: string; params?: Record<string, unknown> };
@@ -13,7 +13,7 @@ Never claim a pane or window was opened; pairtty never opens one. Call get_ui_gu
 
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: "text", text: t }], ...(isError ? { isError } : {}) });
 
-type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Channel): Promise<ToolResult> | ToolResult };
+type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session): Promise<ToolResult> | ToolResult };
 
 const tools: Record<string, Tool> = {
   render_ui: {
@@ -33,11 +33,8 @@ const tools: Record<string, Tool> = {
       if (typeof args.source !== "string") return text("render_ui needs a `source` string", true);
       const r = showSource(ch, args.source, { baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(), title: typeof args.title === "string" ? args.title : undefined });
       if (!r.ok) return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
-      const where = r.viewer
-        ? "It is showing in the user's open pairtty viewer."
-        : "No viewer is running, so the doc is stored; the user sees it when they run `pairtty view`. Do not say a pane was opened.";
       const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
-      return text(`Rendered doc ${r.doc.id}. ${where}\nStatement ids: ${r.statements.join(", ")}${warn}`);
+      return text(`Rendered doc ${r.doc.id}. ${whereText(ch, r.viewer)}\nStatement ids: ${r.statements.join(", ")}${warn}`);
     },
   },
   get_ui_guide: {
@@ -60,18 +57,18 @@ const tools: Record<string, Tool> = {
     },
   },
   clear_ui: {
-    description: "Remove every document and pending feedback from the viewer's channel.",
+    description: "Remove every document and pending feedback from this agent's session.",
     inputSchema: { type: "object", properties: {} },
     call(_args, ch) {
-      clearChannel(ch);
-      return text(`Cleared channel ${ch.name}.`);
+      clearSession(ch);
+      return text(`Cleared session ${ch.name}.`);
     },
   },
 };
 
 const PROTOCOL = "2025-06-18";
 
-async function handle(req: Request, ch: Channel): Promise<Json | undefined> {
+async function handle(req: Request, ch: Session): Promise<Json | undefined> {
   switch (req.method) {
     case "initialize":
       return {
@@ -96,7 +93,7 @@ async function handle(req: Request, ch: Channel): Promise<Json | undefined> {
   }
 }
 
-export async function runMcp(ch: Channel) {
+export async function runMcp(ch: Session) {
   const send = (msg: Json) => process.stdout.write(JSON.stringify(msg) + "\n");
   const onLine = async (line: string) => {
     let req: Request;
