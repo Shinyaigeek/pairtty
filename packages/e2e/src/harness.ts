@@ -1,0 +1,270 @@
+import { afterEach, beforeEach, expect, setDefaultTimeout } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+export const ROOT = join(import.meta.dir, "../../..");
+export const example = (name: string) => join(ROOT, "examples", `${name}.oui`);
+
+export const PAIRTTY = process.env.PAIRTTY_BIN ? [process.env.PAIRTTY_BIN] : ["bun", join(ROOT, "packages/cli/src/cli.ts")];
+
+setDefaultTimeout(30_000);
+
+export type Result = { code: number; out: string; err: string };
+export type Env = Record<string, string | undefined>;
+type Matcher = string | RegExp | ((screen: string) => boolean);
+export type Cell = { x: number; y: number };
+
+const matches = (screen: string, m: Matcher) => (typeof m === "string" ? screen.includes(m) : m instanceof RegExp ? m.test(screen) : m(screen));
+
+function cleanEnv(home: string): Env {
+  const env: Env = { ...process.env, PAIRTTY_HOME: home, PAIRTTY_IMAGES: "0", PAIRTTY_SESSION: "agent-a" };
+  for (const k of Object.keys(env)) if (/^(TMUX|HERDR)/.test(k)) delete env[k];
+  delete env.PAIRTTY_MOUSE;
+  return env;
+}
+
+export class Pane {
+  constructor(
+    private readonly box: Sandbox,
+    readonly name: string,
+  ) {}
+
+  screen = () => this.box.tmux("capture-pane", "-p", "-t", this.name).out;
+  styled = () => this.box.tmux("capture-pane", "-p", "-e", "-t", this.name).out;
+  keys = (...k: string[]) => void this.box.tmux("send-keys", "-t", this.name, ...k);
+  type = (t: string) => void this.box.tmux("send-keys", "-t", this.name, "-l", t);
+  bytes = (...hex: string[]) => void this.box.tmux("send-keys", "-t", this.name, "-H", ...hex);
+  paste(t: string) {
+    this.box.tmux("set-buffer", t);
+    this.box.tmux("paste-buffer", "-p", "-t", this.name);
+  }
+  resize = (cols: number, rows: number) => void this.box.tmux("resize-window", "-t", this.name, "-x", String(cols), "-y", String(rows));
+  query = (fmt: string) => this.box.tmux("display", "-p", "-t", this.name, fmt).out.trim();
+  modes() {
+    const [mouseAny, mouseSgr, alternate, cursor] = this.query("#{mouse_any_flag} #{mouse_sgr_flag} #{alternate_on} #{cursor_flag}").split(" ");
+    return { mouse: mouseAny === "1" && mouseSgr === "1", alternate: alternate === "1", cursor: cursor === "1" };
+  }
+  caret() {
+    const [x, y] = this.query("#{cursor_x} #{cursor_y}").split(" ").map(Number);
+    return { x: x!, y: y! };
+  }
+
+  async until(m: Matcher, ms = 5000, read: () => string = this.screen): Promise<string> {
+    const end = Date.now() + ms;
+    let s = read();
+    while (!matches(s, m)) {
+      if (Date.now() > end) throw new Error(`timed out after ${ms} ms waiting for ${m}\n--- screen of ${this.name} ---\n${s}`);
+      await Bun.sleep(25);
+      s = read();
+    }
+    return s;
+  }
+
+  locate(text: string, opts: { below?: string; nth?: number } = {}): Cell {
+    const s = this.screen();
+    const lines = s.split("\n");
+    const from = opts.below ? lines.findIndex((l) => l.includes(opts.below!)) : 0;
+    let nth = opts.nth ?? 0;
+    for (let y = Math.max(from, 0); from >= 0 && y < lines.length; y++) {
+      const i = lines[y]!.indexOf(text);
+      if (i >= 0 && nth-- === 0) return { x: Bun.stringWidth(lines[y]!.slice(0, i)) + 1, y: y + 1 };
+    }
+    throw new Error(`"${text}" is not on screen${opts.below ? ` below "${opts.below}"` : ""}\n--- screen of ${this.name} ---\n${s}`);
+  }
+
+  private report = (b: number, p: Cell, up = false) => this.type(`\x1b[<${b};${p.x};${p.y}${up ? "m" : "M"}`);
+  hover = (p: Cell) => this.report(35, p);
+  wheel = (dir: "up" | "down", p: Cell = { x: 5, y: 5 }) => this.report(dir === "down" ? 65 : 64, p);
+  press(p: Cell) {
+    this.report(0, p);
+    this.report(0, p, true);
+  }
+  click(text: string, opts: { below?: string; nth?: number } = {}) {
+    const p = this.locate(text, opts);
+    this.hover(p);
+    this.press(p);
+  }
+}
+
+export class Viewer extends Pane {
+  async exit(ms = 5000): Promise<number> {
+    const s = await this.until(/VIEWER-EXITED \d+/, ms);
+    return Number(/VIEWER-EXITED (\d+)/.exec(s)![1]);
+  }
+  signal = (name: "SIGTERM" | "SIGHUP" | "SIGINT") => process.kill(JSON.parse(readFileSync(join(this.home, "viewer.json"), "utf8")).pid, name);
+  constructor(
+    box: Sandbox,
+    name: string,
+    private readonly home: string,
+  ) {
+    super(box, name);
+  }
+}
+
+export class McpClient {
+  private buf = "";
+  private nextId = 1;
+  private readonly pending = new Map<number, (m: any) => void>();
+  readonly closed: Promise<void>;
+  constructor(private readonly proc: Bun.Subprocess<"pipe", "pipe", "pipe">) {
+    this.closed = this.pump();
+  }
+  private async pump() {
+    const reader = this.proc.stdout.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      this.buf += new TextDecoder().decode(value);
+      for (let nl = this.buf.indexOf("\n"); nl >= 0; nl = this.buf.indexOf("\n")) {
+        const line = this.buf.slice(0, nl);
+        this.buf = this.buf.slice(nl + 1);
+        const msg = JSON.parse(line);
+        this.pending.get(msg.id)?.(msg);
+        this.pending.delete(msg.id);
+      }
+    }
+  }
+  raw(line: string) {
+    this.proc.stdin.write(line + "\n");
+    this.proc.stdin.flush();
+  }
+  request(method: string, params?: object): Promise<any> {
+    const id = this.nextId++;
+    const reply = new Promise((resolve) => this.pending.set(id, resolve));
+    this.raw(JSON.stringify({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) }));
+    return reply;
+  }
+  async tool(name: string, args: object = {}): Promise<{ isError: boolean; text: string }> {
+    const r = await this.request("tools/call", { name, arguments: args });
+    return { isError: !!r.result.isError, text: r.result.content[0].text };
+  }
+  kill = () => this.proc.kill();
+}
+
+let sandboxes = 0;
+
+const HOMES = join(tmpdir(), `pairtty-e2e-${process.getuid!()}`);
+const LEFTOVER_MS = 10 * 60_000;
+mkdirSync(HOMES, { recursive: true });
+for (const name of readdirSync(HOMES)) {
+  const dir = join(HOMES, name);
+  try {
+    if (Date.now() - statSync(dir).mtimeMs > LEFTOVER_MS) rmSync(dir, { recursive: true, force: true });
+  } catch {}
+}
+
+export class Sandbox {
+  readonly home = mkdtempSync(join(HOMES, "home-"));
+  readonly env = cleanEnv(this.home);
+  private readonly sock = `pairtty-e2e-${process.pid}-${++sandboxes}`;
+  private panes = 0;
+  private readonly procs: { kill(): void }[] = [];
+
+  private spawnSync(cmd: string[], env: Env, stdin?: string): Result {
+    const r = Bun.spawnSync(cmd, { env, cwd: ROOT, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin) });
+    return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
+  }
+  tmux = (...args: string[]) => this.spawnSync(["tmux", "-L", this.sock, ...args], this.env);
+
+  cli(args: string[], opts: { stdin?: string; env?: Env } = {}): Result {
+    return this.spawnSync([...PAIRTTY, ...args], { ...this.env, ...opts.env }, opts.stdin);
+  }
+  cliAsync(args: string[], opts: { env?: Env } = {}): Promise<Result> {
+    const proc = Bun.spawn([...PAIRTTY, ...args], { env: { ...this.env, ...opts.env }, cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+    this.procs.push(proc);
+    return (async () => {
+      const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+      return { code: await proc.exited, out, err };
+    })();
+  }
+  show(doc: { file: string } | { source: string }, opts: { session?: string; title?: string } = {}): Result {
+    const flags = [...(opts.session ? ["--session", opts.session] : []), ...(opts.title ? ["--title", opts.title] : [])];
+    const r = "file" in doc ? this.cli(["show", ...flags, doc.file]) : this.cli(["show", ...flags, "-"], { stdin: doc.source });
+    if (r.code !== 0) throw new Error(`show failed (${r.code}): ${r.err}`);
+    return r;
+  }
+  feedback(session?: string): any[] {
+    const r = this.cli(["feedback", ...(session ? ["--session", session] : [])]);
+    return r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  }
+  async nextFeedback(s = 5, session?: string): Promise<any> {
+    const r = await this.cliAsync(["feedback", "--wait", "--timeout", String(s), ...(session ? ["--session", session] : [])]);
+    if (r.code !== 0) throw new Error(`no feedback within ${s}s (exit ${r.code})`);
+    return JSON.parse(r.out.split("\n")[0]!);
+  }
+
+  async onlyFeedback(): Promise<any> {
+    const r = await this.cliAsync(["feedback", "--wait", "--timeout", "5"]);
+    expect(r.code).toBe(0);
+    const lines = r.out.split("\n").filter(Boolean);
+    expect(lines).toHaveLength(1);
+    expect(this.feedback()).toEqual([]);
+    return JSON.parse(lines[0]!);
+  }
+  async pollFeedback(session?: string): Promise<any[]> {
+    const end = Date.now() + 5000;
+    for (;;) {
+      const items = this.feedback(session);
+      if (items.length) return items;
+      if (Date.now() > end) throw new Error("no feedback arrived");
+      await Bun.sleep(25);
+    }
+  }
+  docIds(session = "agent-a"): string[] {
+    const dir = join(this.home, session, "docs");
+    return existsSync(dir) ? readdirSync(dir).map((f) => f.replace(/\.json$/, "")).sort() : [];
+  }
+
+  viewer(opts: { cols?: number; rows?: number; args?: string[]; env?: Env } = {}): Viewer {
+    const name = `v${++this.panes}`;
+    const prefix = Object.entries(opts.env ?? {}).map(([k, v]) => (v === undefined ? `-u ${k}` : `${k}=${v}`)).join(" ");
+    const cmd = `${prefix ? `env ${prefix} ` : ""}${[...PAIRTTY, "view", ...(opts.args ?? [])].join(" ")}; echo VIEWER-EXITED $?; cat -v`;
+    const r = this.tmux("new-session", "-d", "-s", name, "-x", String(opts.cols ?? 100), "-y", String(opts.rows ?? 30), cmd);
+    if (r.code !== 0) throw new Error(`tmux: ${r.err}`);
+    return new Viewer(this, name, this.home);
+  }
+  pane(cmd: string, cols = 80, rows = 20): Pane {
+    const name = `p${++this.panes}`;
+    this.tmux("new-session", "-d", "-s", name, "-x", String(cols), "-y", String(rows), cmd);
+    return new Pane(this, name);
+  }
+  mcp(opts: { env?: Env } = {}): McpClient {
+    const proc = Bun.spawn([...PAIRTTY, "mcp"], { env: { ...this.env, ...opts.env }, cwd: ROOT, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+    this.procs.push(proc);
+    return new McpClient(proc);
+  }
+
+  file(rel: string, content: string): string {
+    const p = join(this.home, rel);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, content);
+    return p;
+  }
+  appendFeedback(session: string, item: object) {
+    mkdirSync(join(this.home, session), { recursive: true });
+    appendFileSync(join(this.home, session, "feedback.jsonl"), JSON.stringify(item) + "\n");
+  }
+  sessions(): string[] {
+    if (!existsSync(this.home)) return [];
+    return readdirSync(this.home, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(this.home, d.name, "docs")) && readdirSync(join(this.home, d.name, "docs")).length > 0)
+      .map((d) => d.name)
+      .sort();
+  }
+  dispose() {
+    for (const p of this.procs) p.kill();
+    this.tmux("kill-server");
+    rmSync(join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${process.getuid!()}`, this.sock), { force: true });
+    rmSync(this.home, { recursive: true, force: true });
+  }
+}
+
+export function useSandbox(): { readonly current: Sandbox } {
+  const holder: { current: Sandbox } = { current: undefined as never };
+  beforeEach(() => {
+    holder.current = new Sandbox();
+  });
+  afterEach(() => holder.current.dispose());
+  return holder;
+}

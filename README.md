@@ -18,7 +18,7 @@ bun run build                  # writes dist/pairtty, a single binary (about 112
 ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
 ```
 
-`bun src/cli.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
+`bun packages/cli/src/cli.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
 
 ## Use
 
@@ -112,10 +112,10 @@ Components, grouped as in `examples/`:
 
 ## Adding a component
 
-Write one react-lang `defineComponent` whose renderer is an Ink component, wrap it with `pairtty()` for the guide group and an example, and add it to `COMPONENTS` in `src/registry.tsx`. This is `Progress`:
+Write one react-lang `defineComponent` whose renderer is an Ink component, wrap it with `pairtty()` for the guide group and an example, and add it to `COMPONENTS` in `packages/ui/src/registry.tsx`. This is `Progress`:
 
 ```tsx
-// src/components/progress.tsx
+// packages/ui/src/components/progress.tsx
 export const Progress = pairtty(
   defineComponent({
     name: "Progress",
@@ -155,17 +155,17 @@ export const Progress = pairtty(
 
 The zod schema is the single source. lang-core validates positional arguments against it, pairtty re-checks nested values with it, and `pairtty guide` prints it. The positional order is the key order of `z.object`. The tests then hold the component to the rest of the contract: its example must validate, some file in `examples/` must use it, and every example must render within 40, 80 and 160 cells with wide characters counted as 2. `bun run golden` writes the new golden text.
 
-What a component can use, all in `src/context.tsx` and `src/ink/`:
+What a component can use, all in `packages/ui/src/context.tsx` and `packages/ui/src/ink/`:
 
 - `useWidth()` is the cell width the component draws into. Ink only knows widths after layout, so containers that split space (`Row`, `Card`, `KV`) set it for their children with `<WithWidth width={n}>`.
 - `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup, breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
-- `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
+- `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`packages/ui/src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
 - `useRenderOpts()` gives the doc's `baseDir`, whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
-- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
+- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
 - A component that asks for free text passes `field: (props) => ({ placeholder, multiline })` instead. The viewer draws its text field under the statement and sends the answer as `input` feedback. The component reads `{ sent }` from `local` to show the answer. `Input` is the one example.
 - A `check(props, { baseDir })` in the metadata rejects what a schema cannot, at `show` time.
 
-Every statement is wrapped in an anchor (`src/registry.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
+Every statement is wrapped in an anchor (`packages/ui/src/registry.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
 
 ## Feedback
 
@@ -194,21 +194,21 @@ The skill tells the agent to use pairtty only when you ask to see something, and
 
 ## Images
 
-Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty, WezTerm) `Image` transmits the PNG once and draws it with unicode placeholders. The placeholders are ordinary characters inside an Ink `<Text>` whose truecolor foreground encodes the image id, so they take part in layout, scroll and clip like any text. The encoding is in `src/viewer/kitty.ts`. The viewer asks the terminal at startup and reads the cell size in pixels to keep the aspect ratio. Other terminals see a labelled box with the file name and size. `PAIRTTY_IMAGES=0` or `1` overrides the detection.
+Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty, WezTerm) `Image` transmits the PNG once and draws it with unicode placeholders. The placeholders are ordinary characters inside an Ink `<Text>` whose truecolor foreground encodes the image id, so they take part in layout, scroll and clip like any text. The encoding is in `packages/ui/src/kitty.ts`. The viewer asks the terminal at startup and reads the cell size in pixels to keep the aspect ratio. Other terminals see a labelled box with the file name and size. `PAIRTTY_IMAGES=0` or `1` overrides the detection.
 
 `bun scripts/herdr-kitty.ts` runs the viewer in a throwaway named herdr session and checks that herdr answers the query and the Image draws as placeholder cells. Whether the pixels reach your screen depends on the terminal herdr itself runs in, which this box cannot see.
 
 ## How react-lang reaches Ink
 
-react-lang's web build wraps its output in `<div>`. Ink renders only its own host elements and silently drops the rest, so the screen stays blank. react-lang also ships a React Native build whose only host elements are `View`, `Text`, `Pressable` and `ActivityIndicator` from `react-native`. `tsconfig.json` points `@openuidev/react-lang` at that build and `react-native` at `src/ink/native.tsx`, where `View` is an Ink `Box`. Bun applies tsconfig paths at runtime, in `bun test` and in `bun build --compile`, so no bundler plugin is involved.
+react-lang's web build wraps its output in `<div>`. Ink renders only its own host elements and silently drops the rest, so the screen stays blank. react-lang also ships a React Native build whose only host elements are `View`, `Text`, `Pressable` and `ActivityIndicator` from `react-native`. `tsconfig.json` points `@openuidev/react-lang` at that build and `react-native` at `packages/ui/src/ink/native.tsx`, where `View` is an Ink `Box`. Bun applies tsconfig paths at runtime, in `bun test` and in `bun build --compile`, so no bundler plugin is involved. There is one `tsconfig.json`, at the repo root, and no package has its own: Bun takes the nearest one above the importing file, so a package tsconfig would hide the aliases from that package. `bunfig.toml` keeps the install hoisted, so the aliases also reach Ink and react-lang in the root `node_modules`.
 
-Two more aliases live in the same block: `react-devtools-core`, which Ink imports, goes to a stub, and `string-width` goes to `src/ink/string-width.ts`, which calls `Bun.stringWidth` (see below). `test/seams.test.tsx` fails if any alias stops applying, if react-lang's web build stops emitting `<div>` (the seam may then be removable), or if the width table in `src/text/width.ts` and `Bun.stringWidth` disagree on any character pairtty draws.
+Two more aliases live in the same block: `react-devtools-core`, which Ink imports, goes to a stub, and `string-width` goes to `packages/ui/src/ink/string-width.ts`, which calls `Bun.stringWidth` (see below). `packages/ui/test/seams.test.tsx` fails if any alias stops applying, if react-lang's web build stops emitting `<div>` (the seam may then be removable), or if the width table in `packages/ui/src/text/width.ts` and `Bun.stringWidth` disagree on any character pairtty draws.
 
 ## Numbers
 
 Measured on a 16-core Linux box with `bun scripts/bench.ts`: 20 runs for `show` and `feedback`, 10 viewer starts in a 120x40 tmux pane rendering `examples/structured.oui`, images off.
 
-| | `dist/pairtty` | `bun src/cli.ts` |
+| | `dist/pairtty` | `bun packages/cli/src/cli.ts` |
 | --- | --- | --- |
 | `show` cold start, spawn to exit | 57.8 ms median, 65.8 ms p90 | 118.9 ms median |
 | `feedback` (loads no rendering code) | 30.9 ms median | 20.2 ms median |
@@ -233,27 +233,37 @@ What dominates, from `bun scripts/build.ts scripts/breakdown.ts dist/breakdown &
 
 So `show` is runtime and bundle load plus Ink's import: the components import Ink at module top, and validation needs the component modules for their zod schemas. The viewer's first frame adds one cold React render with Yoga layout, which is also where the extra RSS comes from: the first render grows the heap by about 38 MB.
 
-Two fixes are already in these numbers. Ink measures every cell through the `string-width` package, whose per-grapheme `\p{RGI_Emoji}` regex was half of a frame's CPU time under Bun; aliasing it to `Bun.stringWidth` cut a warm render of the example from 23 ms to 7 ms in `bun src/cli.ts`. And `bun build --compile` alone bundles and runs React's development build; `scripts/build.ts` defines `NODE_ENV=production` and turns off development JSX together, and emits bytecode. The define alone crashes the viewer, because Bun still emits `jsxDEV` calls that production React does not export.
+Two fixes are already in these numbers. Ink measures every cell through the `string-width` package, whose per-grapheme `\p{RGI_Emoji}` regex was half of a frame's CPU time under Bun; aliasing it to `Bun.stringWidth` cut a warm render of the example from 23 ms to 7 ms when run from source. And `bun build --compile` alone bundles and runs React's development build; `scripts/build.ts` defines `NODE_ENV=production` and turns off development JSX together, and emits bytecode. The define alone crashes the viewer, because Bun still emits `jsxDEV` calls that production React does not export.
 
 ## Development
 
 ```sh
-bun test               # lang errors, guide, seams, reducer (keys and mouse), input parsing, text field, MCP, golden renders, overflow checks
-bun run golden         # rewrite test/golden after an intended rendering change
-bun run e2e            # the real viewer in a private tmux server: keys, SGR mouse, paste, split UTF-8, restore on quit and crash (add -- --bin dist/pairtty)
-bun run herdr-kitty    # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
-bun run bench          # the numbers above (run `bun run build` first)
+bun run test                         # everything except e2e: lang errors, guide, seams, reducer, input parsing, text field, golden renders, package boundaries
+bun run golden                       # rewrite the golden renders after an intended rendering change
+bun run e2e                          # the real CLI, MCP server and viewer, driven in private tmux servers (needs tmux)
+PAIRTTY_BIN=$PWD/dist/pairtty bun run e2e   # the same suite against the compiled binary
+bun run herdr-kitty                  # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
+bun run bench                        # the numbers above (run `bun run build` first)
 bun run typecheck
 ```
 
-Layout of the code:
+`bun test` on its own runs both the unit tests and the e2e suite.
 
-- `src/registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor.
-- `src/lang.ts` is validation: lang-core, zod, component checks, line numbers and hints.
-- `src/render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout.
-- `src/viewer/` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
-- `src/store.ts` is the filesystem bus, `src/mcp.ts` the MCP server and `src/cli.ts` the command line.
-- `src/text/` holds the pure text renderers and the width table.
+### Packages
+
+Dependencies point one way, and `test/boundaries.test.ts` fails on an import that goes against them or that a package does not declare.
+
+```
+@pairtty/store  <-  @pairtty/ui  <-  @pairtty/viewer  <-  pairtty (packages/cli)
+```
+
+- `packages/store` is the filesystem bus and the `Doc` and `Feedback` types.
+- `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
+- `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
+- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc.
+- `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
+
+A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module.
 
 ## Limits
 
@@ -261,6 +271,6 @@ Layout of the code:
 - A comment box goes under the statement's outermost enclosing block that is not a Stack, so a comment on a Text inside a Card or a Row opens under the whole Card or Row.
 - The e2e types Japanese with `tmux send-keys`, including one character split across two reads. A macOS IME over SSH and herdr was only checked by hand.
 - `show` loads Ink, because the zod schemas live next to the Ink renderers. Splitting schemas from renderers would likely cut `show` by the 11 ms Ink import (an estimate from the breakdown, not measured), at the price of two files per component instead of one.
-- The aliases in `tsconfig.json` depend on react-lang shipping a React Native build with that small set of host elements. `test/seams.test.tsx` is the tripwire.
+- The aliases in `tsconfig.json` depend on react-lang shipping a React Native build with that small set of host elements. `packages/ui/test/seams.test.tsx` is the tripwire.
 - `Flow` uses a simple layered layout. Up to about 8 nodes it reads well.
 - Only PNG is supported.

@@ -12,10 +12,11 @@ describe("golden text renders of examples/", () => {
       test(`${name} @${w}`, () => {
         const got = plainRender(src, w, { baseDir: EXAMPLES }) + "\n";
         const file = join(DIR, `${name}.${w}.txt`);
-        if (update || !existsSync(file)) {
+        if (update) {
           mkdirSync(DIR, { recursive: true });
           writeFileSync(file, got);
         }
+        if (!existsSync(file)) throw new Error(`${file} is missing; run \`bun run golden\` to create it`);
         expect(got).toBe(readFileSync(file, "utf8"));
       });
 });

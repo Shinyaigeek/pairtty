@@ -10,7 +10,7 @@
   "scripts": {
     "test": "bun test --path-ignore-patterns='packages/e2e/**'",
     "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test packages/ui/test/golden.test.ts",
-    "e2e": "bun test packages/e2e",
+    "e2e": "bun test packages/e2e --parallel=8",
     "bench": "bun scripts/bench.ts",
     "build": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit -p .",
