@@ -13,7 +13,8 @@
     "e2e": "bun scripts/e2e.ts",
     "bench": "bun scripts/bench.ts",
     "build": "bun scripts/build.ts",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "herdr-kitty": "bun scripts/herdr-kitty.ts"
   },
   "dependencies": {
     "@openuidev/lang-core": "1.0.2",
