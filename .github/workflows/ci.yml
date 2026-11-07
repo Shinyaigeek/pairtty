@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
       # tmux draws wide characters and the viewer's glyphs only in a UTF-8 locale.
@@ -30,6 +30,7 @@ jobs:
       - run: bun run test
       - run: bun run build
       - name: e2e from source
+        if: github.event_name == 'push'
         run: bun run e2e
       - name: e2e against the compiled binary
         run: bun run e2e
