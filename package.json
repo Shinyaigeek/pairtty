@@ -1,28 +1,20 @@
 {
-  "name": "pairtty",
+  "name": "pairtty-workspace",
   "version": "0.1.0",
   "private": true,
   "description": "Generative UI for coding agents: OpenUI Lang rendered by react-lang into Ink, in the terminal.",
   "type": "module",
-  "bin": {
-    "pairtty": "./src/cli.ts"
-  },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "test": "bun test",
-    "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test test/golden.test.ts",
-    "e2e": "bun scripts/e2e.ts",
+    "test": "bun test --path-ignore-patterns='packages/e2e/**'",
+    "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test packages/ui/test/golden.test.ts",
+    "e2e": "bun test packages/e2e",
     "bench": "bun scripts/bench.ts",
     "build": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit -p .",
     "herdr-kitty": "bun scripts/herdr-kitty.ts"
-  },
-  "dependencies": {
-    "@openuidev/lang-core": "1.0.2",
-    "@openuidev/react-lang": "1.0.2",
-    "chalk": "6.0.1",
-    "ink": "8.0.0",
-    "react": "19",
-    "zod": "^4"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

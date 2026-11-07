@@ -13,10 +13,10 @@
     "types": ["bun"],
     "paths": {
       "@openuidev/react-lang": ["./node_modules/@openuidev/react-lang/dist/index.native"],
-      "react-native": ["./src/ink/native.tsx"],
-      "react-devtools-core": ["./src/ink/devtools-stub.ts"],
-      "string-width": ["./src/ink/string-width.ts"]
+      "react-native": ["./packages/ui/src/ink/native.tsx"],
+      "react-devtools-core": ["./packages/ui/src/ink/devtools-stub.ts"],
+      "string-width": ["./packages/ui/src/ink/string-width.ts"]
     }
   },
-  "include": ["src", "test", "scripts"]
+  "include": ["packages", "scripts"]
 }

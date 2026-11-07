@@ -1,0 +1,171 @@
+import chalk from "chalk";
+import { appendFileSync, mkdirSync, watch } from "node:fs";
+import { appendFeedback, claimViewer, listDocs, listSessions, loadDoc, releaseViewer, session, type Session } from "@pairtty/store/store";
+import { frame } from "./frame.ts";
+import { answersQuery, deleteImage, QUERY, transmit } from "@pairtty/ui/kitty";
+import { inputReader } from "./keys.ts";
+import type { CellPx } from "@pairtty/ui/context";
+import { initial, reduce, type Effect, type Event, type State } from "./state.ts";
+
+const out = (s: string) => process.stdout.write(s);
+
+const DEFAULT_CELL: CellPx = { w: 9, h: 18 };
+
+// Button presses and drags (1002), every motion for hover (1003), SGR coordinates (1006), bracketed paste (2004).
+const MOUSE_ON = "\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h";
+const MOUSE_OFF = "\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1006l";
+const PASTE_ON = "\x1b[?2004h";
+const PASTE_OFF = "\x1b[?2004l";
+const RESTORE = MOUSE_OFF + PASTE_OFF + "\x1b[?2026l\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l";
+/** How long a lone ESC waits for the rest of an escape sequence before it counts as the Escape key. */
+const ESC_WAIT_MS = 30;
+
+/** Ask the terminal whether it speaks kitty graphics and how big a cell is. PAIRTTY_IMAGES=1/0 overrides. */
+async function detectImages(): Promise<CellPx | false> {
+  if (process.env.PAIRTTY_IMAGES === "0") return false;
+  let buf = "";
+  const onData = (d: Buffer) => (buf += d.toString("latin1"));
+  process.stdin.on("data", onData);
+  out(QUERY + "\x1b[16t");
+  const deadline = Date.now() + 400;
+  while (Date.now() < deadline && !/\x1b\[\?[\d;]*c/.test(buf)) await Bun.sleep(10);
+  await Bun.sleep(20);
+  process.stdin.off("data", onData);
+  if (!answersQuery(buf) && process.env.PAIRTTY_IMAGES !== "1") return false;
+  const m = /\x1b\[6;(\d+);(\d+)t/.exec(buf);
+  return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { w: Number(m[2]), h: Number(m[1]) } : DEFAULT_CELL;
+}
+
+/** Open the viewer on `pin`, or, with no pin, on whichever session draws most recently. */
+export async function runViewer(pin: string | null) {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    console.error("pairtty view needs an interactive terminal");
+    process.exit(1);
+  }
+  // The frame is truecolor, and kitty placeholders encode the image id in an exact 24-bit colour.
+  chalk.level = 3;
+  let ch: Session = session(pin ?? listSessions()[0]?.name ?? "default");
+  mkdirSync(ch.docs, { recursive: true });
+  claimViewer(ch);
+  process.stdin.setRawMode(true);
+  process.stdin.resume();
+  out("\x1b[?1049h\x1b[?25l\x1b[2J");
+  const images = await detectImages();
+  out((process.env.PAIRTTY_MOUSE === "0" ? "" : MOUSE_ON) + PASTE_ON);
+
+  let state: State = initial({ cols: process.stdout.columns || 80, rows: process.stdout.rows || 24, images, session: ch.name, pinned: pin !== null || listSessions().length > 0 });
+  const sent = new Set<number>();
+  let trace = process.env.PAIRTTY_TRACE;
+  let quitting = false;
+
+  const paint = () => {
+    const f = frame(state);
+    let pre = "";
+    for (const im of f.images) {
+      if (sent.has(im.id)) continue;
+      try {
+        pre += transmit(im.id, im.path, im.cols, im.rows);
+        sent.add(im.id);
+      } catch {}
+    }
+    const caret = f.cursor ? `\x1b[${f.cursor.row + 1};${f.cursor.col + 1}H\x1b[?25h` : "\x1b[?25l";
+    out(pre + "\x1b[?2026h\x1b[?25l\x1b[H" + f.lines.join("\r\n") + caret + "\x1b[?2026l");
+    if (trace && state.doc) {
+      appendFileSync(trace, `first-paint-ms ${performance.now().toFixed(1)}\n`);
+      trace = undefined;
+    }
+  };
+
+  const run = (effects: Effect[]) => {
+    for (const e of effects) {
+      if (e.type === "quit") return quit(0);
+      if (e.type === "emit") appendFeedback(ch, { ...e.feedback, at: new Date().toISOString() });
+      if (e.type === "switch") {
+        ch = session(e.session);
+        claimViewer(ch);
+        watchDocs();
+        last = "";
+        refresh();
+      }
+      if (e.type === "load") {
+        const doc = loadDoc(ch, e.id);
+        if (doc) dispatch({ type: "loaded", doc });
+      }
+    }
+  };
+  const dispatch = (ev: Event) => {
+    if (quitting) return;
+    const r = reduce(state, ev);
+    const changed = r.state !== state;
+    state = r.state;
+    run(r.effects);
+    if (!quitting && (changed || r.effects.length)) paint();
+  };
+
+  const quit = (code: number, error?: unknown) => {
+    if (quitting) return;
+    quitting = true;
+    out([...sent].map(deleteImage).join("") + RESTORE);
+    try {
+      process.stdin.setRawMode(false);
+    } catch {}
+    releaseViewer();
+    if (error) console.error(error);
+    process.exit(code);
+  };
+
+  const reader = inputReader();
+  let escTimer: Timer | null = null;
+  process.stdin.on("data", (d: Buffer) => {
+    if (escTimer) clearTimeout(escTimer);
+    escTimer = null;
+    for (const ev of reader.feed(d)) dispatch(ev);
+    if (reader.pending())
+      escTimer = setTimeout(() => {
+        escTimer = null;
+        for (const ev of reader.flush()) dispatch(ev);
+      }, ESC_WAIT_MS);
+  });
+  process.stdout.on("resize", () => dispatch({ type: "resize", cols: process.stdout.columns, rows: process.stdout.rows }));
+  for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.on(sig, () => quit(0));
+  process.on("uncaughtException", (e) => quit(1, e));
+  process.on("unhandledRejection", (e) => quit(1, e));
+  // Last resort for any exit path that skipped quit(): never leave the pane reporting mouse moves.
+  process.on("exit", () => {
+    if (!quitting) process.stdout.write(RESTORE);
+  });
+
+  let pending: Timer | null = null;
+  let last = "";
+  let lastSessions = "";
+  const refresh = () => {
+    const list = listSessions();
+    const sessionsSig = list.map((x) => `${x.name}=${x.latest}=${x.label}`).join(",");
+    if (sessionsSig !== lastSessions) {
+      lastSessions = sessionsSig;
+      dispatch({ type: "sessions", list });
+    }
+    const ids = listDocs(ch);
+    const sig = `${ch.name}:${ids.join(",")}`;
+    if (sig === last) return;
+    last = sig;
+    dispatch({ type: "docs", ids });
+  };
+  let watcher: ReturnType<typeof watch> | null = null;
+  // Only the session on screen is watched; the others are noticed by the one-second poll.
+  function watchDocs() {
+    watcher?.close();
+    mkdirSync(ch.docs, { recursive: true });
+    watcher = watch(ch.docs, () => {
+      if (pending) return;
+      pending = setTimeout(() => {
+        pending = null;
+        refresh();
+      }, 25);
+    });
+  }
+  watchDocs();
+  setInterval(refresh, 1000);
+  paint();
+  refresh();
+}
