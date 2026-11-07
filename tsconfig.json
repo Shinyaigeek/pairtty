@@ -18,5 +18,5 @@
       "string-width": ["./packages/ui/src/ink/string-width.ts"]
     }
   },
-  "include": ["packages", "scripts"]
+  "include": ["packages", "scripts", "test"]
 }

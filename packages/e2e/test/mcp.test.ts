@@ -306,3 +306,71 @@ test("a server whose client is gone does not swallow the next answer", async () 
   await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
   expect(t.feedback()).toEqual([item("for the next agent")]);
 });
+
+test("a cancelled await_feedback gets no reply and leaves the answer for the next call", async () => {
+  const t = box.current;
+  const w = new Wire(t);
+  w.send(call(1, "await_feedback", { timeout_s: 30 }));
+  w.send(ping(2));
+  await w.reply(2);
+  w.send({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } });
+  w.send(ping(3));
+  await w.reply(3);
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  t.appendFeedback("agent-a", item("for the next call"));
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  expect(w.replies.some((r: any) => r.id === 1)).toBe(false);
+  expect(t.feedback()).toEqual([item("for the next call")]);
+});
+
+test("a wait ended by stdin closing does not claim the timeout passed", async () => {
+  const w = new Wire(box.current);
+  w.send(call(1, "await_feedback", { timeout_s: 30 }));
+  w.closeStdin();
+  const reply = await w.reply(1);
+  expect(reply.result.content[0].text).not.toContain("No feedback within");
+});
+
+test("a tool name that is an inherited object property is an unknown tool", async () => {
+  const w = new Wire(box.current);
+  w.send(call(1, "constructor"));
+  expect((await w.reply(1)).error.code).toBe(-32602);
+});
+
+test("an answer already queued survives a call cancelled in the same read", async () => {
+  const t = box.current;
+  t.appendFeedback("agent-a", item("queued"));
+  const w = new Wire(t);
+  const cancel = { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } };
+  w.send([call(1, "await_feedback", { timeout_s: 5 }), cancel, ping(2)].map((m) => JSON.stringify(m)).join("\n"));
+  await w.reply(2);
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  expect(w.replies.some((r: any) => r.id === 1)).toBe(false);
+  expect(t.feedback()).toEqual([item("queued")]);
+});
+
+test("a cancelled call that fails sends no error reply", async () => {
+  const w = new Wire(box.current);
+  const cancel = { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } };
+  w.send([call(1, "no_such_tool"), cancel, ping(2)].map((m) => JSON.stringify(m)).join("\n"));
+  await w.reply(2);
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  expect(w.replies.some((r: any) => r.id === 1)).toBe(false);
+});
+
+test("a second call that reuses a finished id can still be cancelled", async () => {
+  const t = box.current;
+  const w = new Wire(t);
+  const cancel = { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } };
+  w.send(call(1, "await_feedback", { timeout_s: 30 }));
+  w.send(cancel);
+  w.send(call(1, "await_feedback", { timeout_s: 30 }));
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  w.send(cancel);
+  w.send(ping(2));
+  await w.reply(2);
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  t.appendFeedback("agent-a", item("for the next call"));
+  await Bun.sleep(LEFTOVER_WAITER_POLLS_MS);
+  expect(t.feedback()).toEqual([item("for the next call")]);
+});

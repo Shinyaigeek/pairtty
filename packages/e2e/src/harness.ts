@@ -9,6 +9,8 @@ export const example = (name: string) => join(ROOT, "examples", `${name}.oui`);
 export const PAIRTTY = process.env.PAIRTTY_BIN ? [process.env.PAIRTTY_BIN] : ["bun", join(ROOT, "packages/cli/src/cli.ts")];
 
 setDefaultTimeout(30_000);
+// A command that hangs must fail its test, not block the whole run inside spawnSync.
+const SYNC_LIMIT_MS = 20_000;
 
 export type Result = { code: number; out: string; err: string };
 export type Env = Record<string, string | undefined>;
@@ -162,7 +164,7 @@ export class Sandbox {
   private readonly procs: { kill(): void }[] = [];
 
   private spawnSync(cmd: string[], env: Env, stdin?: string): Result {
-    const r = Bun.spawnSync(cmd, { env, cwd: ROOT, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin) });
+    const r = Bun.spawnSync(cmd, { env, cwd: ROOT, timeout: SYNC_LIMIT_MS, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin) });
     return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
   }
   tmux = (...args: string[]) => this.spawnSync(["tmux", "-L", this.sock, ...args], this.env);

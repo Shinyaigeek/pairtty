@@ -10,12 +10,20 @@ const ALLOWED_INTERNAL: Record<string, string[]> = {
   cli: ["@pairtty/store", "@pairtty/ui", "@pairtty/viewer"],
   e2e: [],
 };
-const SPECIFIER = /(?:^|\s)(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
+const SPECIFIER = /(?:^|\s)(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|(?:import|require)\(\s*["']([^"']+)["']\s*\)|^\s*import\s+["']([^"']+)["']/gm;
 
 const packageNames = Object.keys(ALLOWED_INTERNAL);
 const sources = (pkg: string) => [...new Bun.Glob("**/*.{ts,tsx}").scanSync(join(ROOT, "packages", pkg))].filter((f) => !f.includes("node_modules")).map((f) => join(ROOT, "packages", pkg, f));
-const imports = (file: string) => [...readFileSync(file, "utf8").matchAll(SPECIFIER)].map((m) => (m[1] ?? m[2])!);
+const transpiler = new Bun.Transpiler({ loader: "tsx" });
+// The parser sees every runtime form; it erases type-only imports, which the regex still catches.
+const specifiers = (source: string) => [...source.matchAll(SPECIFIER)].map((m) => (m[1] ?? m[2] ?? m[3])!).concat(transpiler.scanImports(source.replace(/^#!.*/, "")).map((i) => i.path));
+const imports = (file: string) => specifiers(readFileSync(file, "utf8"));
 const bareName = (spec: string) => spec.split("/").slice(0, spec.startsWith("@") ? 2 : 1).join("/");
+
+test("the checker sees every import form", () => {
+  const source = `import a from "a";\nimport type { B } from "b";\nimport {\n  c,\n} from "c";\nimport "d";\nexport { e } from "e";\nawait import("f");\nrequire("g");\nconst h = 1; import "h";\nimport"i";\n`;
+  expect([...new Set(specifiers(source))].sort()).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
+});
 
 test("the workspace has exactly the packages this test knows about", () => {
   const found = [...new Bun.Glob("*/package.json").scanSync(join(ROOT, "packages"))].map((f) => f.split("/")[0]).sort();

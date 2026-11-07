@@ -637,3 +637,75 @@ test("an empty box is not kept: nothing comes back and new docs still follow", a
   t.show({ source: `root = Text("the newest doc")` });
   await v.until("the newest doc");
 });
+
+test("a draft on an older doc is on screen after switching session and back", async () => {
+  const t = box.current;
+  t.show({ source: `root = Text("the older doc")` });
+  const v = t.viewer();
+  await v.until("the older doc");
+  v.keys("c");
+  await v.until("comment on root");
+  v.type("half written");
+  await v.until("half written");
+  t.show({ source: `root = Text("the newer doc")` });
+  await v.until((x) => position(x) === "1/2");
+  t.show({ source: `root = Text("their doc")` }, { session: "agent-b" });
+  await v.until("● 1");
+  v.keys("Tab");
+  v.keys("s");
+  await v.until("their doc");
+  v.keys("s");
+  const s = await v.until("half written");
+  expect(s).toContain("the older doc");
+});
+
+test("a paste whose end marker never comes is pasted after a pause, into the box", async () => {
+  const t = box.current;
+  const v = await commentBox(t);
+  v.type("\x1b[200~half");
+  await v.until("half", 3000);
+  v.keys("Enter");
+  expect((await t.onlyFeedback()).text).toBe("half");
+});
+
+test("a read that ends inside the paste start marker neither cancels the box nor runs commands", async () => {
+  const t = box.current;
+  const v = await commentBox(t);
+  v.type("keep ");
+  await v.until("keep");
+  v.type("\x1b[20");
+  await Bun.sleep(SLOW_LINK_GAP_MS);
+  v.type("0~pasted\x1b[201~");
+  await v.until("keep pasted");
+  v.keys("Enter");
+  expect((await t.onlyFeedback()).text).toBe("keep pasted");
+});
+
+test("switching session and back returns to the doc on screen, not to an older doc with a draft", async () => {
+  const t = box.current;
+  const v = await draftOnOlderDoc(t);
+  t.show({ source: `root = Text("their doc")` }, { session: "agent-b" });
+  await v.until("● 1");
+  v.keys("]");
+  await v.until("the newer doc");
+  v.keys("s");
+  await v.until("their doc");
+  v.keys("s");
+  const s = await v.until("the newer doc");
+  expect(position(s)).toBe("2/2");
+  t.show({ source: `root = Text("the newest doc")` });
+  await v.until("the newest doc");
+});
+
+test("a read that ends right after ESC [ of a paste neither cancels the box nor runs commands", async () => {
+  const t = box.current;
+  const v = await commentBox(t);
+  v.type("keep ");
+  await v.until("keep");
+  v.type("\x1b[");
+  await Bun.sleep(SLOW_LINK_GAP_MS);
+  v.type("200~quit now\x1b[201~");
+  await v.until("keep quit now");
+  v.keys("Enter");
+  expect((await t.onlyFeedback()).text).toBe("keep quit now");
+});
