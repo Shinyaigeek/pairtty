@@ -1,0 +1,42 @@
+---
+name: pairtty
+description: Draw a diagram, table, chart, comparison, code view, or a question with clickable answers or a text field, in the user's pairtty terminal viewer. Use only when the user asks to see something visually ("show me", "draw", "diagram this", "visualize", "図にして", "見せて"), or asks for a choice they can click. Do not use it for ordinary answers.
+---
+
+# pairtty
+
+pairtty renders an OpenUI Lang program in a terminal pane. The user opens that pane themselves with `pairtty view`. Nothing you do opens a pane, window or browser.
+
+## Rules
+
+- Use pairtty only when the user asked to see something visually. Answer everything else in plain text.
+- Never say you opened a pane, window or viewer. You did not. Say what you drew, for example "The architecture diagram is in pairtty."
+- If the tool reports that no viewer is running, add one short line: "Run `pairtty view` in a pane to see it." Do not repeat it on later renders.
+- Keep the chat reply short. The drawing carries the detail; do not restate it.
+
+## How
+
+With the pairtty MCP server (tools `render_ui`, `get_ui_guide`, `await_feedback`, `clear_ui`):
+
+1. Call `get_ui_guide` once per session before your first `render_ui`.
+2. Call `render_ui` with the program. If it returns `line N: message` errors, fix those statements and call it again.
+3. After every render the user can answer, comment or ask from the viewer at any time, and expects you to react the moment they send, without also telling you in chat. So right after rendering, start `pairtty feedback --wait --timeout 3600` as a **background** shell command (Claude Code: Bash with `run_in_background: true`) and end your turn. When it exits you are woken with the feedback: act on it, and start a new background wait before ending that turn too. Keep exactly one wait running. Don't block your turn on `await_feedback`; use it only when you must have the answer before you can continue. Each item has `docId`, `statementId` (your statement name), `kind` (`choice`, `input`, `comment` or `ask`) and the answer, comment text, or question.
+
+Without MCP, use the CLI:
+
+```sh
+pairtty guide                       # components and syntax
+pairtty show - <<'OUI'              # render; errors go to stderr as file:line: message
+root = Stack([head, arch])
+head = Heading("Request path")
+arch = Flow([["web", "api", "HTTPS"], ["api", "db", "SQL"]], null, "LR")
+OUI
+pairtty feedback --wait --timeout 300   # block until the user answers or comments
+```
+
+## Writing good programs
+
+- Arguments are positional only. Write `Callout("Done", "success")`, never `kind: "success"`. Use `null` to skip an optional argument. There are no `"""` strings; a normal string may span lines.
+- Name statements after what they hold (`arch`, `risks`, `pick_db`). The names come back as `statementId` in feedback, and the user focuses and comments on statements, so give anything they may want to discuss its own statement.
+- Pick the component that matches the content: `Flow` for architecture or pipelines, `Table` for rows of facts, `Compare` for options, `Steps` for progress, `Diff` for changes, `Choice` for a decision between a few options, `Input` for a short free-text answer (a name, a number, a time window). The user clicks options, fields and 送信 with the mouse, so a question in the doc costs them one click, not a chat message.
+- The pane is often 80 to 120 cells wide. Keep `Flow` to about 8 nodes and labels to a few words.
