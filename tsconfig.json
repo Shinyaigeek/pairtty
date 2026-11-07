@@ -10,7 +10,13 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "types": ["bun"]
+    "types": ["bun"],
+    "paths": {
+      "@openuidev/react-lang": ["./node_modules/@openuidev/react-lang/dist/index.native"],
+      "react-native": ["./src/ink/native.tsx"],
+      "react-devtools-core": ["./src/ink/devtools-stub.ts"],
+      "string-width": ["./src/ink/string-width.ts"]
+    }
   },
   "include": ["src", "test", "scripts"]
 }
