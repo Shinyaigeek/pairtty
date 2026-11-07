@@ -1,0 +1,19 @@
+// Layout: Stack, Row, Card, Heading, Text, Separator, Callout
+title = "Layout components"
+root = Stack([head, intro, cards, sep, notes])
+head = Heading("Weekly status", 1)
+intro = Text(
+  "Everything below is plain text cells. **Bold**, `code` and _emphasis_ render inline, and 日本語の文章もセル幅で正しく折り返されます。"
+)
+cards = Row([shipped, risks])
+shipped = Card([shipped_text], "Shipped")
+shipped_text = Text("Billing v2 is live for **all** workspaces. Rollback plan stays in place until Friday.")
+risks = Card([risks_text], "Risks")
+risks_text = Text("The queue backlog grows during the nightly import. 夜間バッチの遅延に注意。", "muted")
+sep = Separator("notes")
+notes = Stack([sub, ok, warn, bad, info], 0)
+sub = Heading("Callouts", 2)
+ok = Callout("Migrations finished in 4m 12s.", "success")
+warn = Callout("Disk on db-2 is at **87%**.", "warn", "Capacity")
+bad = Callout("Nightly import failed twice this week.", "error")
+info = Callout("Next review: Thursday 10:00 JST.", "info")

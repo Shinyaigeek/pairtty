@@ -1,0 +1,29 @@
+Weekly status
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Everything below is plain text cells.
+Bold, code and emphasis render inline,
+and 日本語の文章もセル幅で正しく折り返さ
+れます。
+
+╭─ Shipped ────────────────────────────╮
+│ Billing v2 is live for all           │
+│ workspaces. Rollback plan stays in   │
+│ place until Friday.                  │
+╰──────────────────────────────────────╯
+
+╭─ Risks ──────────────────────────────╮
+│ The queue backlog grows during the   │
+│ nightly import. 夜間バッチの遅延に注 │
+│ 意。                                 │
+╰──────────────────────────────────────╯
+
+──────────────── notes ─────────────────
+
+▍ Callouts
+▌ ✓ Migrations finished in 4m 12s.
+▌ ! Capacity
+▌ Disk on db-2 is at 87%.
+▌ ✗ Nightly import failed twice this
+▌   week.
+▌ ℹ Next review: Thursday 10:00 JST.

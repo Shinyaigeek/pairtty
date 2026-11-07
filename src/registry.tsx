@@ -1,0 +1,33 @@
+import { createLibrary } from "@openuidev/react-lang";
+import type { ComponentRenderer } from "@openuidev/react-lang";
+import { StatementAnchor } from "./context.tsx";
+import { Card, Callout, Heading, Row, Separator, Stack, Text } from "./components/layout.tsx";
+import type { PairttyComponent } from "./library.ts";
+import type { StatementId } from "./types.ts";
+
+/** Every component, in guide order. Validation, rendering, the guide and the tests all read this list. */
+export const COMPONENTS: PairttyComponent[] = [
+  Stack, Row, Card, Heading, Text, Separator, Callout,
+];
+
+export const registry: Record<string, PairttyComponent> = Object.fromEntries(COMPONENTS.map((c) => [c.name, c]));
+
+const anchored = (name: string, Inner: ComponentRenderer<any>): ComponentRenderer<any> =>
+  function Statement(p) {
+    if (!p.statementId) return <Inner {...p} />;
+    return (
+      <StatementAnchor id={p.statementId as StatementId} kind={name} props={p.props}>
+        <Inner {...p} />
+      </StatementAnchor>
+    );
+  };
+
+const groups = new Map<string, string[]>();
+for (const c of COMPONENTS) groups.set(c.group, [...(groups.get(c.group) ?? []), c.name]);
+
+/** The react-lang library. Each renderer is wrapped so statements report the rows they occupy. */
+export const library = createLibrary({
+  root: "Stack",
+  components: COMPONENTS.map((c) => ({ ...c, component: anchored(c.name, c.component) })),
+  componentGroups: [...groups].map(([name, components]) => ({ name, components })),
+});
