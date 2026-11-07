@@ -1,0 +1,28 @@
+src/render.ts · ts
+ 1 │ // Registry lookup: one table drive
+   ┆ s parse, render and the guide.
+ 2 │ export function render(node: Node,
+   ┆ width: number): Block {
+ 3 │   const component = registry[node.k
+   ┆ ind];
+ 4 │   const block = component.render(no
+   ┆ de, { width, child: (n, w) => rende
+   ┆ r(n, w) });
+ 5 │   return anchorAll(block, node.id);
+   ┆  // 各ブロックにアンカーを付ける
+ 6 │ }
+
+atomic writes
+diff --git a/src/store.ts b/src/store.ts
+@@ -12,7 +12,9 @@ export function saveDo
+c(ch: Channel, doc: Doc) {
+   mkdirSync(ch.docs, { recursive: true
+});
+-  writeFileSync(join(ch.docs, `${doc.id
+}.json`), JSON.stringify(doc));
++  const tmp = `${path}.${process.pid}.t
+mp`;
++  writeFileSync(tmp, JSON.stringify(doc
+));
++  renameSync(tmp, path);
+ }

@@ -1,0 +1,24 @@
+// Code: Code, Diff
+title = "Code"
+root = Stack([src, change])
+src = Code(
+  "ts",
+  "// Registry lookup: one table drives parse, render and the guide.
+export function render(node: Node, width: number): Block {
+  const component = registry[node.kind];
+  const block = component.render(node, { width, child: (n, w) => render(n, w) });
+  return anchorAll(block, node.id); // 各ブロックにアンカーを付ける
+}",
+  "src/render.ts"
+)
+change = Diff(
+  "diff --git a/src/store.ts b/src/store.ts
+@@ -12,7 +12,9 @@ export function saveDoc(ch: Channel, doc: Doc) {
+   mkdirSync(ch.docs, { recursive: true });
+-  writeFileSync(join(ch.docs, `${doc.id}.json`), JSON.stringify(doc));
++  const tmp = `${path}.${process.pid}.tmp`;
++  writeFileSync(tmp, JSON.stringify(doc));
++  renameSync(tmp, path);
+ }",
+  "atomic writes"
+)
