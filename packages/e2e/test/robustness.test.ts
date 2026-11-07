@@ -97,7 +97,7 @@ for (const [what, content] of [
   });
 }
 
-test.failing("a doc file with the right id but no other fields does not crash a viewer opening on it", async () => {
+test("a doc file with the right id but no other fields does not crash a viewer opening on it", async () => {
   const t = box.current;
   t.show({ source: `root = Text("about to lose its fields")` });
   const [id] = t.docIds();
@@ -165,7 +165,7 @@ test("a corrupt cursor does not crash feedback or lose an item", () => {
   expect(items(r.out)).toEqual([ask("one")]);
 });
 
-test.failing("a malformed line in feedback.jsonl does not crash feedback or hide the valid items around it", () => {
+test("a malformed line in feedback.jsonl does not crash feedback or hide the valid items around it", () => {
   const t = box.current;
   t.appendFeedback("agent-a", ask("before"));
   appendFileSync(join(t.home, "agent-a", "feedback.jsonl"), "{ torn line\n");
@@ -175,7 +175,7 @@ test.failing("a malformed line in feedback.jsonl does not crash feedback or hide
   expect(items(r.out)).toEqual([ask("before"), ask("after")]);
 });
 
-test.failing("a malformed line in feedback.jsonl does not crash a blocked feedback --wait", async () => {
+test("a malformed line in feedback.jsonl does not crash a blocked feedback --wait", async () => {
   const t = box.current;
   const waiter = t.cliAsync(["feedback", "--wait", "--timeout", "10"]);
   t.file("agent-a/feedback.jsonl", "{ torn line\n");
@@ -243,7 +243,7 @@ test("items landing around a blocked feedback --wait are each delivered once and
   expect([...items(r.out), ...rest]).toEqual([ask("one"), ask("two")]);
 });
 
-test.failing(
+test(
   "a blocked feedback --wait in several processes delivers an item once",
   async () => {
     const t = box.current;

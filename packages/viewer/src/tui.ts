@@ -17,8 +17,6 @@ const MOUSE_OFF = "\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1006l";
 const PASTE_ON = "\x1b[?2004h";
 const PASTE_OFF = "\x1b[?2004l";
 const RESTORE = MOUSE_OFF + PASTE_OFF + "\x1b[?2026l\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l";
-/** How long a lone ESC waits for the rest of an escape sequence before it counts as the Escape key. */
-const ESC_WAIT_MS = 30;
 
 /** Ask the terminal whether it speaks kitty graphics and how big a cell is. PAIRTTY_IMAGES=1/0 overrides. */
 async function detectImages(): Promise<CellPx | false> {
@@ -115,16 +113,17 @@ export async function runViewer(pin: string | null) {
   };
 
   const reader = inputReader();
-  let escTimer: Timer | null = null;
+  let flushTimer: Timer | null = null;
   process.stdin.on("data", (d: Buffer) => {
-    if (escTimer) clearTimeout(escTimer);
-    escTimer = null;
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
     for (const ev of reader.feed(d)) dispatch(ev);
-    if (reader.pending())
-      escTimer = setTimeout(() => {
-        escTimer = null;
+    const wait = reader.msUntilFlush();
+    if (wait !== null)
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
         for (const ev of reader.flush()) dispatch(ev);
-      }, ESC_WAIT_MS);
+      }, wait);
   });
   process.stdout.on("resize", () => dispatch({ type: "resize", cols: process.stdout.columns, rows: process.stdout.rows }));
   for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.on(sig, () => quit(0));
@@ -137,7 +136,7 @@ export async function runViewer(pin: string | null) {
 
   let pending: Timer | null = null;
   let last = "";
-  let lastSessions = "";
+  let lastSessions: string | null = null;
   const refresh = () => {
     const list = listSessions();
     const sessionsSig = list.map((x) => `${x.name}=${x.latest}=${x.label}`).join(",");

@@ -240,7 +240,7 @@ test("a JSON null line does not stop the server answering", async () => {
   expect((await w.reply(7)).result).toEqual({});
 });
 
-test.failing("a JSON null line leaves no stack trace and no failing exit code", async () => {
+test("a JSON null line leaves no stack trace and no failing exit code", async () => {
   const w = new Wire(box.current);
   w.send("null");
   w.send(ping(7));
@@ -285,7 +285,7 @@ test("a tool call in flight when stdin closes still gets its reply", async () =>
   expect((await w.reply(1)).result.content[0].text).toContain("Rendered doc");
 });
 
-test.failing("stdin closing ends a server blocked in await_feedback", async () => {
+test("stdin closing ends a server blocked in await_feedback", async () => {
   const w = new Wire(box.current);
   w.send(call(1, "await_feedback", { timeout_s: 30 }));
   w.send(ping(2));
@@ -294,7 +294,7 @@ test.failing("stdin closing ends a server blocked in await_feedback", async () =
   expect(await w.exited(3000)).toBe(0);
 });
 
-test.failing("a server whose client is gone does not swallow the next answer", async () => {
+test("a server whose client is gone does not swallow the next answer", async () => {
   const t = box.current;
   const w = new Wire(t);
   w.send(call(1, "await_feedback", { timeout_s: 30 }));

@@ -54,16 +54,21 @@ function footerButtons(s: State): { text: string; action: FooterAction; on: bool
   ];
 }
 
+const newerDocs = (s: State) => (s.index < 0 ? 0 : s.ids.length - 1 - s.index);
+
 function hint(s: State): string {
+  const n = newerDocs(s);
+  const newer = n > 0 ? `${n} newer doc${n > 1 ? "s" : ""}` : "";
   const v = view(s);
   const box = s.active && display(s).rows.find((r) => r.kind === "field" && r.box.key === s.active);
-  if (box && box.kind === "field") return `Enter send · ${box.box.multiline ? "^J newline · " : ""}Esc cancel`;
+  if (box && box.kind === "field") return `${newer && `${newer} · `}Enter send · ${box.box.multiline ? "^J newline · " : ""}Esc cancel`;
   if (s.notice) return s.notice;
+  const lead = newer && `${newer}: press ] to view · `;
   const focused = v?.focusables.find((f) => f.id === s.focus);
-  if (!focused) return `Tab focus · c comment${s.sessions.length > 1 ? " · s session" : ""} · q quit`;
+  if (!focused) return `${lead}Tab focus · c comment${s.sessions.length > 1 ? " · s session" : ""} · q quit`;
   const meta = registry[focused.kind];
   const own = meta?.interactive?.hint ?? (meta?.field ? "Enter type" : "");
-  return `${focused.id}  ${own ? own + " · " : ""}c comment`;
+  return `${lead}${focused.id}  ${own ? own + " · " : ""}c comment`;
 }
 
 /** Compose the whole screen for a state: header, scrolled content with gutter and fields, footer, and where clicks land. */
@@ -164,7 +169,7 @@ export function frame(s: State): Frame {
     regions.push({ top: 1 + h, bottom: 2 + h, left: x, right: x + strWidth(b.text), hit: { kind: "footer", action: b.action } });
     x += strWidth(b.text) + 1;
   }
-  const footer: Line = [...buttons, span(" " + hint(s), { fg: s.notice && !s.active ? "yellow" : "muted" })];
+  const footer: Line = [...buttons, span(" " + hint(s), { fg: (s.notice || newerDocs(s) > 0) && !s.active ? "yellow" : "muted" })];
   const total = d.rows.length;
   const pct = total > h ? ` ${Math.round(((s.scroll + h) / total) * 100)}% ` : "";
   const footLine = clipLine(footer, s.cols - strWidth(pct));

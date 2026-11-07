@@ -404,7 +404,7 @@ test("a paste split across two quick reads stays one paste: its line break does 
   expect((await t.onlyFeedback()).text).toBe("first\nsecond");
 });
 
-test.failing("a paste split across two reads 100 ms apart stays one paste: its line break does not send", async () => {
+test("a paste split across two reads 100 ms apart stays one paste: its line break does not send", async () => {
   const t = box.current;
   const v = await commentBox(t);
   v.type("\x1b[200~first");
@@ -529,7 +529,7 @@ test("a new doc does not discard a box you moved away from with Tab", async () =
   expect(s).not.toContain("the newer doc");
 });
 
-test.failing("the footer says how many docs are newer while a box holds you on an older one", async () => {
+test("the footer says how many docs are newer while a box holds you on an older one", async () => {
   const t = box.current;
   const v = await commentBox(t);
   v.type("half written");

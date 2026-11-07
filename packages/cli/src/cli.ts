@@ -17,6 +17,11 @@ const USAGE = `pairtty: generative UI for coding agents, OpenUI Lang drawn in th
   TMUX_PANE). --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
   session drawn most recently unless --session pins one.`;
 
+function fail(message: string): never {
+  console.error(`pairtty: ${message}`);
+  process.exit(1);
+}
+
 type Flags = { positional: string[]; flags: Map<string, string | true> };
 function parseArgs(argv: string[]): Flags {
   const positional: string[] = [];
@@ -40,7 +45,12 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     const { formatErrors } = await import("@pairtty/ui/lang");
     const file = f.positional[0] ?? "-";
     const name = file === "-" ? "<stdin>" : file;
-    const source = file === "-" ? readFileSync(0, "utf8") : readFileSync(file, "utf8");
+    let source: string;
+    try {
+      source = readFileSync(file === "-" ? 0 : file, "utf8");
+    } catch (e) {
+      fail(`cannot read ${name}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
+    }
     const title = f.flags.get("title");
     const r = showSource(ch, source, { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined });
     if (!r.ok) {
@@ -59,8 +69,10 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     await runViewer(typeof pin === "string" ? pin : process.env.PAIRTTY_SESSION || null);
   },
   async feedback(f, ch) {
-    const timeout = Number(f.flags.get("timeout") ?? 600) * 1000;
-    const items = f.flags.has("wait") ? await waitFeedback(ch, timeout) : takeFeedback(ch, !f.flags.has("peek"));
+    const consume = !f.flags.has("peek");
+    const seconds = Number(f.flags.get("timeout") ?? 600);
+    if (f.flags.get("timeout") === true || !Number.isFinite(seconds) || seconds < 0) fail(`--timeout needs a number of seconds, got ${f.flags.get("timeout")}`);
+    const items = f.flags.has("wait") ? await waitFeedback(ch, seconds * 1000, { consume }) : takeFeedback(ch, consume);
     for (const it of items) console.log(JSON.stringify(it));
     if (f.flags.has("wait") && !items.length) process.exit(2);
   },
@@ -87,5 +99,11 @@ if (import.meta.main) {
   }
   const f = parseArgs(rest);
   const name = f.flags.get("session");
-  await run(f, session(agentSessionName(typeof name === "string" ? name : undefined)));
+  let ch: Session;
+  try {
+    ch = session(agentSessionName(typeof name === "string" ? name : undefined));
+  } catch (e) {
+    fail((e as Error).message);
+  }
+  await run(f, ch);
 }

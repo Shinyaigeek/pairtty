@@ -37,6 +37,8 @@ const CTRL: Record<string, Key> = {
 
 const PASTE_START = "\x1b[200~";
 const PASTE_END = "\x1b[201~";
+const LONE_ESC_TIMEOUT_MS = 30;
+const LOST_PASTE_END_TIMEOUT_MS = 1000;
 
 function mouse(b: number, x: number, y: number, release: boolean): Mouse {
   const at = { x: x - 1, y: y - 1 };
@@ -112,7 +114,7 @@ export const parseKeys = (input: string): Key[] =>
 /**
  * A stateful reader for raw stdin bytes. Multi-byte UTF-8 (the Mac IME sends Japanese this way) and
  * escape sequences may be split across reads; both are held until they complete. `flush()` gives up
- * waiting, for a lone Escape press.
+ * waiting, after `waitMs()` of silence: a lone Escape press, or a paste that never ended.
  */
 export function inputReader() {
   const decoder = new TextDecoder("utf-8");
@@ -123,7 +125,7 @@ export function inputReader() {
       rest = r.rest;
       return r.events;
     },
-    pending: () => rest !== "",
+    msUntilFlush: () => (rest === "" ? null : rest.startsWith(PASTE_START) ? LOST_PASTE_END_TIMEOUT_MS : LONE_ESC_TIMEOUT_MS),
     flush(): Input[] {
       const r = parseInput(rest, true);
       rest = "";

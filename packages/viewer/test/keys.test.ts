@@ -41,8 +41,12 @@ test("the reader holds split UTF-8, split mouse reports and split pastes until t
     { type: "mouse", mouse: { kind: "press", button: "left", x: 11, y: 2 } },
     { type: "paste", text: "貼り付け" },
   ]);
-  expect(r.pending()).toBe(false);
+  expect(r.msUntilFlush()).toBeNull();
   expect(r.feed(new TextEncoder().encode("\x1b"))).toEqual([]);
-  expect(r.pending()).toBe(true);
+  const esc = r.msUntilFlush()!;
+  expect(esc).toBeGreaterThan(0);
   expect(r.flush()).toEqual([{ type: "key", key: { name: "escape" } }]);
+  expect(r.feed(new TextEncoder().encode("\x1b[200~half"))).toEqual([]);
+  expect(r.msUntilFlush()!).toBeGreaterThan(esc);
+  expect(r.flush()).toEqual([{ type: "paste", text: "half" }]);
 });
