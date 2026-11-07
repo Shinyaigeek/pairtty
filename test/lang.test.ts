@@ -1,0 +1,57 @@
+import { expect, test } from "bun:test";
+import { check, formatErrors } from "../src/lang.ts";
+import { guide } from "../src/guide.ts";
+import { COMPONENTS } from "../src/registry.tsx";
+import { ROOT } from "./helpers.ts";
+
+const errs = (src: string) => {
+  const r = check(src, { baseDir: ROOT });
+  if (r.ok) throw new Error("expected errors");
+  return formatErrors(r.errors);
+};
+
+test.each([
+  ["unknown component, with a did-you-mean", `root = Stack([a])\na = Txet("x")`, "2: unknown component `Txet` (did you mean Text?)"],
+  ["unknown inline component, located at its statement", `root = Stack([intro])\nintro = Card([Txt("x")])`, "2: unknown component `Txt` (did you mean Text?)"],
+  ["undefined reference, at the line that uses it", `root = Stack([intro, body])\nintor = Text("x")\nbody = Text("y")`, "1: `intro` is not defined (did you mean intor?)"],
+  ["missing required argument", `root = Stack([a])\na = Heading()`, '2: Heading: missing required field "/text"'],
+  ["wrong enum value", `root = Stack([a])\na = Callout("x", "fatal")`, '2: Callout: field "/kind" expects one of ["info", "warn", "error", "success"] but got "fatal"'],
+  ["wrong type", `root = Stack([a])\na = Sparkline("1,2,3")`, '2: Sparkline: field "/values" expects array but got string'],
+  ["enum nested in a tuple (zod checks what lang-core skips)", `root = Stack([plan])\nplan = Steps([["x", "dun"]])`, '2: Steps argument `steps[0][1]`: Invalid option: expected one of "done"|"doing"|"todo"|"failed"'],
+  ["tuple arity", `root = KV([["k"]])`, "1: KV argument `pairs[0]`: Too small"],
+  ["too many arguments", `root = Stack([a])\na = Text("x", "normal", "extra")`, "2: Text takes 2 arg(s), got 3"],
+  ["named arguments", `root = Stack([a])\na = Callout("x", kind: "warn")`, "2: OpenUI Lang has no named arguments"],
+  ["triple-quoted strings", `root = Stack([a])\na = Code("ts", """\n  x\n""")`, '2: OpenUI Lang has no """ strings'],
+  ["unclosed bracket", `root = Stack([a])\na = Table(["a"], [["x"]]\nb = Text("y")`, "2: unclosed bracket or string starts here"],
+  ["no root", `a = Text("x")`, "1: no `root = Component(...)` statement"],
+  ["missing image", `root = Image("nope.png")`, "1: Image: image not found"],
+  ["flow edge to an undeclared node", `root = Flow([["a", "b"]], ["a"])`, '1: Flow: edge refers to unknown node "b"'],
+])("%s", (_name, src, want) => {
+  expect(errs(src)).toContain(want);
+});
+
+test("a valid program yields its title, statement ids and unreachable-statement warnings", () => {
+  const r = check(`title = "Hi"\nroot = Stack([a, pick])\na = Text("x")\npick = Choice("q", ["y", "n"])\nstray = Text("z")`, { baseDir: ROOT });
+  expect(r).toEqual({ ok: true, title: "Hi", statements: ["root", "a", "pick"], warnings: [{ line: 5, message: "`stray` is defined but not reachable from root" }] });
+});
+
+test("null skips an optional positional argument; strings may span lines", () => {
+  expect(check(`root = LineChart([["p95", [1, 2]]], "t", null, ["a", "b"])`, { baseDir: ROOT }).ok).toBe(true);
+  expect(check(`root = Tree("src/\n  a.ts\ntest/")`, { baseDir: ROOT }).ok).toBe(true);
+});
+
+test("every component's own example validates", () => {
+  for (const c of COMPONENTS) {
+    const r = check(c.example, { baseDir: ROOT });
+    expect(r.ok ? "ok" : `${c.name}: ${formatErrors(r.errors)}`).toBe("ok");
+  }
+});
+
+test("the guide lists every component with typed, described arguments and its example", () => {
+  const g = guide();
+  for (const c of COMPONENTS) expect(g).toContain(`  ${c.name}(`);
+  expect(g).toContain("Flow(edges, nodes?, direction?, title?)");
+  expect(g).toContain('steps: [string, "done" | "doing" | "todo" | "failed", string?][]. each step is [label, status, detail?]');
+  expect(g).toContain("There are no named arguments");
+  expect(g).not.toMatch(/stream|form|Query\(|Mutation\(/i);
+});
