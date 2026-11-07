@@ -1,0 +1,23 @@
+I need a store for session data: ~2k
+writes/s, 24h TTL, losing a few seconds
+on crash is fine.
+
+Redis                Postgres
+─────                ────────
+✓ TTL built in       ✓ already running
+✓ fast               ✗ TTL needs a cron
+✗ memory bound
+
+? Which one should I wire up?
+› ( ) Redis
+  ( ) Postgres
+  ( ) Let me think
+[送信]  click to pick
+
+? Also set up:
+› [ ] metrics
+  [ ] alerts
+  [ ] a runbook
+[送信]  click to toggle
+
+? What TTL should sessions get?
