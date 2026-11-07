@@ -22,8 +22,10 @@ export function agentSessionName(explicit?: string): string {
   return raw.replace(/[^\w.-]/g, "_");
 }
 
+const validName = (name: string) => /^[\w.-]+$/.test(name) && !/^\.+$/.test(name);
+
 export function session(name: string): Session {
-  if (!/^[\w.-]+$/.test(name)) throw new Error(`invalid session name "${name}" (letters, digits, . _ - only)`);
+  if (!validName(name)) throw new Error(`invalid session name "${name}" (letters, digits, . _ - only, not just dots)`);
   const dir = join(root(), name);
   return { name, dir, docs: join(dir, "docs"), feedback: join(dir, "feedback.jsonl"), cursor: join(dir, "cursor"), meta: join(dir, "meta.json") };
 }
@@ -52,7 +54,7 @@ export function listSessions(): SessionInfo[] {
   if (!existsSync(root())) return [];
   const out: SessionInfo[] = [];
   for (const name of readdirSync(root())) {
-    if (!/^[\w.-]+$/.test(name)) continue;
+    if (!validName(name)) continue;
     const ch = session(name);
     const ids = listDocs(ch);
     if (!ids.length) continue;

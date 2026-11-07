@@ -97,3 +97,9 @@ test("show tells the agent whether the open viewer is on its session, another on
   viewer(2 ** 22 + 1, "a");
   expect(show({ PAIRTTY_SESSION: "a" }).out).toContain("no viewer is open");
 });
+
+test("a session name that could escape ~/.pairtty is rejected or kept inside it", () => {
+  for (const bad of ["..", "."]) expect(cli(["show", "--session", bad, "-"], {}, SRC).code).not.toBe(0);
+  show({ HERDR_PANE_ID: "../x" });
+  expect(names()).toEqual([".._x"]);
+});
