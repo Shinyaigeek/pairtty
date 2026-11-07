@@ -11,6 +11,7 @@
     "test": "bun test",
     "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test test/golden.test.ts",
     "e2e": "bun scripts/e2e.ts",
+    "bench": "bun scripts/bench.ts",
     "build": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit -p ."
   },
