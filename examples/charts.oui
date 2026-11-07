@@ -1,0 +1,20 @@
+// Charts: BarChart, Sparkline, LineChart, Progress
+title = "Charts"
+root = Stack([bars, sparks, line, rollout])
+bars = BarChart(
+  [["Mon", 3200], ["Tue", 4100], ["Wed", 3800], ["Thu", 4600], ["Fri", 5200], ["土曜日", 1900]],
+  "Sessions per day"
+)
+sparks = Stack([s1, s2], 0)
+s1 = Sparkline([3, 5, 4, 8, 12, 9, 14, 13, 18, 16, 21, 19, 25], "deploys/day")
+s2 = Sparkline([0.9, 0.8, 1.2, 1.1, 0.7, 0.4, 0.5, 0.3], "error rate %")
+line = LineChart(
+  [
+    ["p95", [120, 135, 128, 160, 210, 180, 150, 142, 138]],
+    ["p50", [40, 42, 41, 45, 60, 52, 48, 44, 43]]
+  ],
+  "Latency over the week (ms)",
+  8,
+  ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+)
+rollout = Progress([["tables migrated", 2, 5], ["canary traffic", 40], ["テスト", 212, 212]])

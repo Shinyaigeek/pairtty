@@ -4,6 +4,7 @@ import { StatementAnchor } from "./context.tsx";
 import { BarChart, LineChart, Sparkline } from "./components/charts.tsx";
 import { Flow } from "./components/diagram.tsx";
 import { Card, Callout, Heading, Row, Separator, Stack, Text } from "./components/layout.tsx";
+import { Progress } from "./components/progress.tsx";
 import { Compare, KV, List, Steps, Table, Tree } from "./components/structured.tsx";
 import type { PairttyComponent } from "./library.ts";
 import type { StatementId } from "./types.ts";
@@ -13,7 +14,7 @@ export const COMPONENTS: PairttyComponent[] = [
   Stack, Row, Card, Heading, Text, Separator, Callout,
   Table, List, KV, Steps, Tree, Compare,
   Flow,
-  BarChart, Sparkline, LineChart,
+  BarChart, Sparkline, LineChart, Progress,
 ];
 
 export const registry: Record<string, PairttyComponent> = Object.fromEntries(COMPONENTS.map((c) => [c.name, c]));
