@@ -1,0 +1,236 @@
+import { expect, test } from "bun:test";
+import type { Doc, DocId } from "../src/types.ts";
+import type { Key } from "../src/viewer/keys.ts";
+import { frame, hitAt } from "../src/viewer/frame.ts";
+import { initial, reduce, view, type Effect, type Event, type State } from "../src/viewer/state.ts";
+import { stripAnsi } from "./helpers.ts";
+import { strWidth } from "../src/text/width.ts";
+
+const doc = (id: string, src: string): Doc => ({ id: id as DocId, channel: "t", source: src, baseDir: "/", createdAt: "" });
+const SRC = `root = Stack([intro, pick, notes])
+intro = Text("hello")
+pick = Choice("Which?", ["A", "B", "C"])
+notes = List(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"])`;
+
+function drive(s: State, events: Event[]): { state: State; effects: Effect[] } {
+  const effects: Effect[] = [];
+  for (const ev of events) {
+    const r = reduce(s, ev);
+    s = r.state;
+    effects.push(...r.effects);
+  }
+  return { state: s, effects };
+}
+const keys = (...ks: Key[]): Event[] => ks.map((key) => ({ type: "key", key }));
+const ch = (c: string): Key => ({ name: "char", ch: c });
+
+function loaded(): State {
+  const s0 = initial({ cols: 40, rows: 10, images: false, channel: "t" });
+  const a = reduce(s0, { type: "docs", ids: ["d1" as DocId] });
+  expect(a.effects).toEqual([{ type: "load", id: "d1" as DocId }]);
+  return reduce(a.state, { type: "loaded", doc: doc("d1", SRC) }).state;
+}
+
+test("new docs load automatically while following the latest", () => {
+  const s = loaded();
+  const r = reduce(s, { type: "docs", ids: ["d1", "d2"] as DocId[] });
+  expect(r.effects).toEqual([{ type: "load", id: "d2" as DocId }]);
+});
+
+test("[ and ] move through history; a new doc while browsing history only shows a notice", () => {
+  let s = drive(loaded(), [{ type: "docs", ids: ["d0", "d1"] as DocId[] }]).state;
+  const back = reduce(s, { type: "key", key: ch("[") });
+  expect(back.effects).toEqual([{ type: "load", id: "d0" as DocId }]);
+  s = reduce(back.state, { type: "loaded", doc: doc("d0", `root = Text("old")`) }).state;
+  expect(s.follow).toBe(false);
+  const r = reduce(s, { type: "docs", ids: ["d0", "d1", "d2"] as DocId[] });
+  expect(r.effects).toEqual([]);
+  expect(r.state.notice).toContain("press ]");
+  expect(reduce(r.state, { type: "key", key: ch("]") }).effects).toEqual([{ type: "load", id: "d1" as DocId }]);
+});
+
+test("j/k and page keys scroll within bounds", () => {
+  const s = loaded();
+  const total = view(s)!.layout.lines.length;
+  expect(drive(s, keys(ch("j"), ch("j"))).state.scroll).toBe(2);
+  expect(drive(s, keys(ch("k"))).state.scroll).toBe(0);
+  expect(drive(s, keys({ name: "pagedown" }, { name: "pagedown" }, { name: "pagedown" })).state.scroll).toBe(total - 8);
+  expect(drive(s, keys(ch("G"), { name: "pageup" })).state.scroll).toBe(total - 8 - 7);
+});
+
+test("Tab skips layout containers; Choice takes arrows/space/Enter and emits feedback", () => {
+  const s = drive(loaded(), keys({ name: "tab" })).state;
+  expect(s.focus).toBe("intro" as never);
+  const r = drive(s, keys({ name: "tab" }, { name: "down" }, { name: "down" }, { name: "enter" }));
+  expect(r.state.focus).toBe("pick" as never);
+  expect(r.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "pick" as never, kind: "choice", value: ["C"] } }]);
+});
+
+test("c comments on the focused statement, a asks; Esc cancels", () => {
+  const s = drive(loaded(), keys({ name: "tab" }, ch("c"), ch("矢"), ch("印"), { name: "backspace" }, ch("x"), { name: "enter" }));
+  expect(s.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "矢x" } }]);
+  expect(s.state.commented).toEqual(["intro" as never]);
+  const a = drive(loaded(), keys(ch("a"), ch("q"), { name: "enter" }));
+  expect(a.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, kind: "ask", text: "q" } }]);
+  const esc = drive(loaded(), keys(ch("a"), ch("x"), { name: "escape" }, ch("q")));
+  expect(esc.effects).toEqual([{ type: "quit" }]);
+});
+
+test("resize re-renders at the new width and keeps scroll in range", () => {
+  const s = drive(loaded(), keys(ch("G"))).state;
+  expect(s.scroll).toBeGreaterThan(0);
+  const r = reduce(s, { type: "resize", cols: 120, rows: 60 }).state;
+  expect(r.scroll).toBe(0);
+  expect(view(r)!.layout.lines.every((l) => strWidth(stripAnsi(l)) <= 117)).toBe(true);
+});
+
+test("c with nothing focused comments on the whole doc as root", () => {
+  const r = drive(loaded(), keys(ch("c"), ch("x"), { name: "enter" }));
+  expect(r.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "root" as never, kind: "comment", text: "x" } }]);
+});
+
+const MOUSE_SRC = `root = Stack([intro, pick, many, ttl])
+intro = Text("hello")
+pick = Choice("Which?", ["A", "B", "C"])
+many = Choice("Also?", ["x", "y", "z"], true)
+ttl = Input("How long?", "e.g. 24h")`;
+
+function mouseDoc(src = MOUSE_SRC, cols = 60, rows = 40): State {
+  const s0 = initial({ cols, rows, images: false, channel: "t" });
+  const a = reduce(s0, { type: "docs", ids: ["d0", "d1"] as DocId[] }).state;
+  return reduce(a, { type: "loaded", doc: doc("d1", src) }).state;
+}
+const screenText = (s: State) => frame(s).lines.map((l) => l.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ""));
+/** The cell where `text` first appears on screen (the nth match), the way a user aims the mouse at a label. */
+function where(s: State, text: string, nth = 0): { x: number; y: number } {
+  const lines = screenText(s);
+  for (let y = 0; y < lines.length; y++) {
+    let from = 0;
+    for (;;) {
+      const i = lines[y]!.indexOf(text, from);
+      if (i < 0) break;
+      if (nth-- === 0) return { x: strWidth(lines[y]!.slice(0, i)), y };
+      from = i + 1;
+    }
+  }
+  throw new Error(`"${text}" is not on screen:\n${lines.join("\n")}`);
+}
+const press = (p: { x: number; y: number }): Event => ({ type: "mouse", mouse: { kind: "press", button: "left", ...p } });
+const move = (p: { x: number; y: number }): Event => ({ type: "mouse", mouse: { kind: "move", ...p } });
+const clickOn = (s: State, text: string, nth = 0) => reduce(s, press(where(s, text, nth)));
+
+test("the wheel scrolls three lines a notch, within bounds", () => {
+  const s = loaded();
+  const down = (dy: 1 | -1): Event => ({ type: "mouse", mouse: { kind: "wheel", dy, x: 5, y: 5 } });
+  expect(drive(s, [down(1)]).state.scroll).toBe(3);
+  expect(drive(s, [down(1), down(1), down(-1)]).state.scroll).toBe(3);
+  expect(drive(s, [down(-1)]).state.scroll).toBe(0);
+});
+
+test("a click focuses the innermost block under it; a click on empty space unfocuses", () => {
+  let s = clickOn(mouseDoc(), "hello").state;
+  expect(s.focus).toBe("intro" as never);
+  expect(screenText(s)[1]).toStartWith("▌ hello");
+  s = reduce(s, press({ x: 10, y: 38 })).state;
+  expect(s.focus).toBeNull();
+});
+
+test("hovering a block shows 💬 at its right edge; clicking it opens a comment box under the block", () => {
+  let s = reduce(mouseDoc(), move(where(mouseDoc(), "hello"))).state;
+  expect(s.hover).toBe("intro" as never);
+  expect(reduce(s, move(where(s, "hello"))).state).toBe(s);
+  const marker = where(s, "💬");
+  expect(marker).toEqual({ x: 57, y: 1 });
+  s = reduce(s, press(marker)).state;
+  expect(s.active).toBe("comment:intro" as never);
+  const lines = screenText(s);
+  expect(lines[2]).toContain("╭─ comment on intro ─");
+  expect(lines[4]).toMatch(/╰─+ \[送信\] \[キャンセル\] ╯/);
+  s = drive(s, keys(ch("日"), ch("本"), ch("x"))).state;
+  expect(frame(s).cursor).toEqual({ row: 3, col: 2 + 2 + 5 });
+  const sent = clickOn(s, "[送信]");
+  expect(sent.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "日本x" } }]);
+  expect(screenText(sent.state).join("\n")).not.toContain("comment on intro");
+  expect(sent.state.commented).toEqual(["intro" as never]);
+});
+
+test("キャンセル and Esc close a comment box without sending", () => {
+  const s = drive(mouseDoc(), keys({ name: "tab" }, ch("c"), ch("x"))).state;
+  const r = clickOn(s, "[キャンセル]");
+  expect(r.effects).toEqual([]);
+  expect(r.state.drafts).toEqual({});
+  expect(drive(s, keys({ name: "escape" })).state.drafts).toEqual({});
+});
+
+test("clicking Choice options picks one (single) or toggles (multi); 送信 sends and the answer stays visible", () => {
+  let s = clickOn(mouseDoc(), "( ) B").state;
+  s = clickOn(s, "( ) C").state;
+  expect(s.focus).toBe("pick" as never);
+  expect(screenText(s).join("\n")).toContain("(•) C");
+  const one = clickOn(s, "[送信]");
+  expect(one.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "pick" as never, kind: "choice", value: ["C"] } }]);
+  expect(screenText(one.state).join("\n")).toContain("✓ sent: C");
+  s = clickOn(one.state, "[ ] x").state;
+  s = clickOn(s, "[ ] z").state;
+  s = clickOn(s, "[x] x").state;
+  s = clickOn(s, "[ ] y").state;
+  const many = clickOn(s, "[送信]", 1);
+  expect(many.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "many" as never, kind: "choice", value: ["y", "z"] } }]);
+});
+
+test("Input: click the field, paste, Enter sends input feedback; the answer replaces the field and reopens on click", () => {
+  let s = mouseDoc();
+  expect(screenText(s).join("\n")).toContain("e.g. 24h");
+  s = clickOn(s, "e.g. 24h").state;
+  expect(s.active).toBe("input:ttl" as never);
+  s = reduce(s, { type: "paste", text: "二日\nくらい" }).state;
+  expect(frame(s).cursor?.col).toBe(2 + 2 + strWidth("二日 くらい"));
+  const r = reduce(s, { type: "key", key: { name: "enter" } });
+  expect(r.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "ttl" as never, kind: "input", text: "二日 くらい" } }]);
+  const after = screenText(r.state).join("\n");
+  expect(after).toContain("✓ sent: 二日 くらい");
+  expect(after).not.toContain("╭");
+  const again = clickOn(r.state, "✓ sent").state;
+  expect(again.drafts["input:ttl" as never]?.editor.text).toBe("二日 くらい");
+});
+
+test("a click in a field's text moves the caret there, counting wide chars as 2 cells", () => {
+  let s = clickOn(mouseDoc(), "e.g. 24h").state;
+  s = reduce(s, { type: "paste", text: "あいう" }).state;
+  const at = where(s, "あいう");
+  s = reduce(s, press({ x: at.x + 2, y: at.y })).state;
+  expect(s.drafts["input:ttl" as never]?.editor.cursor).toBe(1);
+  expect(frame(s).cursor).toEqual({ row: at.y, col: at.x + 2 });
+});
+
+test("footer buttons: 質問 opens the ask box, ◀ 前 goes back, 解除 clears focus", () => {
+  let s = drive(mouseDoc(), keys({ name: "tab" })).state;
+  expect(s.focus).not.toBeNull();
+  expect(clickOn(s, "[解除]").state.focus).toBeNull();
+  s = clickOn(s, "[質問]").state;
+  expect(s.active).toBe("ask" as never);
+  const asked = drive(s, keys(ch("w"), ch("h"), ch("y"), { name: "enter" }));
+  expect(asked.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, kind: "ask", text: "why" } }]);
+  expect(clickOn(s, "[◀ 前]").effects).toEqual([{ type: "load", id: "d0" as DocId }]);
+});
+
+test("hit-testing a frame is pure: the same cell maps to the same target", () => {
+  const s = mouseDoc();
+  const f = frame(s);
+  const b = where(s, "( ) B");
+  expect(hitAt(f, b.x, b.y)).toEqual({ kind: "component", id: "pick" as never, action: "option:1" });
+  expect(hitAt(f, 0, b.y)).toEqual({ kind: "block", id: "pick" as never });
+  expect(hitAt(f, 1, 0)).toBeNull();
+  const field = where(s, "e.g. 24h");
+  expect(hitAt(f, field.x, field.y)).toEqual({ kind: "field", key: "input:ttl" as never, row: 0 });
+  expect(hitAt(f, where(s, "[質問]").x, 39)).toEqual({ kind: "footer", action: "ask" });
+});
+
+test("a new doc does not pull the user away from an unsent draft", () => {
+  const s = drive(mouseDoc(), keys({ name: "tab" }, ch("c"), ch("x"))).state;
+  const r = reduce(s, { type: "docs", ids: ["d0", "d1", "d2"] as DocId[] });
+  expect(r.effects).toEqual([]);
+  expect(r.state.follow).toBe(false);
+  expect(r.state.notice).toContain("press ]");
+  expect(r.state.drafts["comment:intro" as never]?.editor.text).toBe("x");
+});

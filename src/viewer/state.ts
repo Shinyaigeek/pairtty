@@ -1,0 +1,294 @@
+import type { CellPx } from "../context.tsx";
+import type { FieldState, Interactive } from "../library.ts";
+import { registry } from "../registry.tsx";
+import type { Doc, DocId, FeedbackDraft, StatementId } from "../types.ts";
+import { editKey, insert, layoutEditor, offsetAt, type Editor } from "./editor.ts";
+import { blockOf, frame, hitAt, type Hit } from "./frame.ts";
+import type { Input, Key, Mouse } from "./keys.ts";
+import { contentWidth, display, FIELD_LEFT, FIELD_TOP, fieldKey, fields, GUTTER, view, viewHeight, type Draft, type FieldKey, type Target } from "./view.ts";
+
+export { contentWidth, view, viewHeight } from "./view.ts";
+
+export type State = {
+  ids: DocId[];
+  index: number;
+  doc: Doc | null;
+  /** Jump to each new doc as it arrives (true while looking at the latest one). */
+  follow: boolean;
+  cols: number;
+  rows: number;
+  scroll: number;
+  focus: StatementId | null;
+  /** The block under the mouse pointer. */
+  hover: StatementId | null;
+  /** Open comment and ask boxes, and Input fields with typed text, by field key. */
+  drafts: Record<FieldKey, Draft>;
+  /** The field that takes keystrokes; null while browsing. */
+  active: FieldKey | null;
+  local: Record<string, unknown>;
+  commented: StatementId[];
+  notice: string | null;
+  images: CellPx | false;
+  channel: string;
+};
+
+export type Event = { type: "docs"; ids: DocId[] } | { type: "loaded"; doc: Doc } | { type: "resize"; cols: number; rows: number } | Input;
+
+export type Effect = { type: "load"; id: DocId } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
+
+export function initial(opts: { cols: number; rows: number; images: CellPx | false; channel: string }): State {
+  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], notice: null, ...opts };
+}
+
+const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [] } satisfies Partial<State>;
+
+type Result = { state: State; effects: Effect[] };
+const done = (state: State, ...effects: Effect[]): Result => ({ state, effects });
+
+const WHEEL_LINES = 3;
+
+function clampScroll(s: State): State {
+  const total = display(s).rows.length;
+  return { ...s, scroll: Math.max(0, Math.min(s.scroll, total - viewHeight(s))) };
+}
+
+/** Scroll so rows [top, bottom) are in view, keeping `must` visible when the range is taller than the screen. */
+function revealRows(s: State, top: number, bottom: number, must = top): State {
+  const h = viewHeight(s);
+  let scroll = s.scroll;
+  if (bottom > scroll + h) scroll = bottom - h;
+  if (top < scroll) scroll = top;
+  if (must < scroll || must >= scroll + h) scroll = must - Math.floor(h / 2);
+  return clampScroll({ ...s, scroll });
+}
+
+function reveal(s: State): State {
+  const d = display(s);
+  if (s.active) {
+    const box = fields(s).find((b) => b.key === s.active);
+    const start = d.boxStart.get(s.active!);
+    if (box && start !== undefined) return revealRows(s, start, start + box.lines.length, start + FIELD_TOP + box.layout.cursor.row);
+  }
+  const f = view(s)?.focusables.find((x) => x.id === s.focus);
+  if (!f) return s;
+  return revealRows(s, d.rowOfLine[f.start]!, d.rowOfLine[Math.max(f.start, f.end - 1)]! + 1);
+}
+
+function goto(s: State, index: number): Result {
+  if (index < 0 || index >= s.ids.length || index === s.index) return done(s);
+  return done({ ...s, index, follow: index === s.ids.length - 1, notice: null }, { type: "load", id: s.ids[index]! });
+}
+
+const multilineOf = (s: State, t: Target): boolean => {
+  if (t.kind !== "input") return true;
+  const a = view(s)?.focusables.find((f) => f.id === t.id);
+  return !!a && !!registry[a.kind]?.field?.(a.props).multiline;
+};
+
+/** Give a field the keyboard, creating its draft if it has none. An answered Input starts from its answer. */
+function open(s: State, target: Target): State {
+  const key = fieldKey(target);
+  const sent = target.kind === "input" ? ((s.local[target.id] as FieldState | undefined)?.sent ?? "") : "";
+  const drafts = s.drafts[key] ? s.drafts : { ...s.drafts, [key]: { target, editor: { text: sent, cursor: sent.length } } };
+  const focus = target.kind === "ask" || target.id === "root" ? s.focus : target.id;
+  return reveal(clampScroll({ ...s, drafts, active: key, focus, notice: null }));
+}
+
+function close(s: State, key: FieldKey): State {
+  const { [key]: _, ...drafts } = s.drafts;
+  return clampScroll({ ...s, drafts, active: s.active === key ? null : s.active });
+}
+
+function cancel(s: State, key: FieldKey): Result {
+  return done({ ...close(s, key), notice: "cancelled" });
+}
+
+function submit(s: State, key: FieldKey): Result {
+  const draft = s.drafts[key];
+  const text = draft?.editor.text.trim();
+  if (!s.doc) return done(s);
+  if (!draft || !text) return done({ ...s, notice: "nothing to send yet" });
+  const target = draft.target;
+  const docId = s.doc.id;
+  const closed = close(s, key);
+  switch (target.kind) {
+    case "ask":
+      return done({ ...closed, notice: "question sent" }, { type: "emit", feedback: { docId, kind: "ask", text } });
+    case "comment":
+      return done(
+        { ...closed, commented: [...s.commented, target.id], notice: `comment sent on ${target.id}` },
+        { type: "emit", feedback: { docId, statementId: target.id, kind: "comment", text } },
+      );
+    case "input":
+      return done(
+        clampScroll({ ...closed, local: { ...s.local, [target.id]: { sent: text } satisfies FieldState }, notice: `answer sent for ${target.id}` }),
+        { type: "emit", feedback: { docId, statementId: target.id, kind: "input", text } },
+      );
+  }
+}
+
+function setEditor(s: State, key: FieldKey, editor: Editor): State {
+  const draft = s.drafts[key]!;
+  return reveal({ ...s, drafts: { ...s.drafts, [key]: { ...draft, editor } } });
+}
+
+export function reduce(s: State, ev: Event): Result {
+  switch (ev.type) {
+    case "docs": {
+      const ids = ev.ids;
+      if (!ids.length) return done({ ...s, ids, index: -1, doc: null, ...FRESH });
+      const current = s.doc ? ids.indexOf(s.doc.id) : -1;
+      // Jumping to a new doc would drop what the user is typing, so a draft holds them on this one.
+      const typing = Object.keys(s.drafts).length > 0;
+      if ((s.follow && !typing) || current < 0) {
+        const index = ids.length - 1;
+        const next = { ...s, ids, index, follow: true };
+        return ids[index] === s.doc?.id ? done(next) : done(next, { type: "load", id: ids[index]! });
+      }
+      const newer = ids.length - 1 - current;
+      return done({ ...s, ids, index: current, follow: newer === 0 && s.follow, notice: newer > 0 ? `${newer} newer doc${newer > 1 ? "s" : ""}: press ] to view` : s.notice });
+    }
+    case "loaded": {
+      if (s.ids[s.index] !== ev.doc.id) return done(s);
+      const same = s.doc?.id === ev.doc.id;
+      return done(clampScroll({ ...s, doc: ev.doc, ...(same ? {} : FRESH) }));
+    }
+    case "resize":
+      return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows })));
+    case "key":
+      return s.active && s.drafts[s.active] ? fieldKeyPress(s, s.active, ev.key) : browseKey(s, ev.key);
+    case "paste":
+      return paste(s, ev.text);
+    case "mouse":
+      return mouse(s, ev.mouse);
+  }
+}
+
+function fieldKeyPress(s: State, key: FieldKey, k: Key): Result {
+  const draft = s.drafts[key]!;
+  switch (k.name) {
+    case "enter":
+      return submit(s, key);
+    case "escape":
+    case "ctrl-c":
+      return cancel(s, key);
+    case "tab":
+    case "backtab":
+      return browseKey({ ...s, active: null }, k);
+  }
+  const next = editKey(draft.editor, k, multilineOf(s, draft.target), contentWidth(s) - 4);
+  return done(next ? setEditor(s, key, next) : s);
+}
+
+function paste(s: State, text: string): Result {
+  let t = s;
+  if (!t.active) {
+    const a = view(t)?.focusables.find((f) => f.id === t.focus);
+    if (!a || !registry[a.kind]?.field) return done({ ...t, notice: "click a field, then paste" });
+    t = open(t, { kind: "input", id: a.id });
+  }
+  const draft = t.drafts[t.active!]!;
+  return done(setEditor(t, t.active!, insert(draft.editor, text, multilineOf(t, draft.target))));
+}
+
+type Step = ReturnType<Interactive<unknown>["key"]>;
+
+/** A component's own reaction to a key or click: new local state and maybe feedback. Null when it does not handle it. */
+function interact(s: State, id: StatementId, step: (it: Interactive<unknown>, props: Record<string, unknown>, local: unknown) => Step): Result | null {
+  const a = view(s)?.focusables.find((f) => f.id === id);
+  const it = a && registry[a.kind]?.interactive;
+  if (!a || !it || !s.doc) return null;
+  const r = step(it, a.props, s.local[id] ?? it.init(a.props));
+  if (!r) return null;
+  const next = { ...s, local: { ...s.local, [id]: r.state } };
+  if (!r.emit) return done(next);
+  return done({ ...next, notice: `sent ${r.emit.value.join(", ")}` }, { type: "emit", feedback: { docId: s.doc.id, statementId: id, ...r.emit } });
+}
+
+function isField(s: State, id: StatementId | null) {
+  const a = id && view(s)?.focusables.find((f) => f.id === id);
+  return !!a && !!registry[a.kind]?.field;
+}
+
+function browseKey(s0: State, key: Key): Result {
+  const s = { ...s0, notice: null };
+  const v = view(s);
+  if (s.focus) {
+    const r = interact(s, s.focus, (it, props, local) => it.key(props, local, key));
+    if (r) return r;
+    if (key.name === "enter" && isField(s, s.focus)) return done(open(s, { kind: "input", id: s.focus }));
+  }
+  const h = viewHeight(s);
+  const scrollBy = (n: number) => done(clampScroll({ ...s, scroll: s.scroll + n }));
+  const ch = key.name === "char" ? key.ch : null;
+  if (key.name === "ctrl-c" || ch === "q") return done(s, { type: "quit" });
+  if (key.name === "down" || ch === "j") return scrollBy(1);
+  if (key.name === "up" || ch === "k") return scrollBy(-1);
+  if (key.name === "pagedown" || ch === " " || ch === "f") return scrollBy(h - 1);
+  if (key.name === "pageup" || ch === "b") return scrollBy(-(h - 1));
+  if (key.name === "home" || ch === "g") return scrollBy(-Infinity);
+  if (key.name === "end" || ch === "G") return done(clampScroll({ ...s, scroll: Number.MAX_SAFE_INTEGER }));
+  if (ch === "[") return goto(s, s.index - 1);
+  if (ch === "]") return goto(s, s.index + 1);
+  if (key.name === "escape") return done({ ...s, focus: null });
+  if (key.name === "tab" || key.name === "backtab") {
+    const fs = v?.focusables ?? [];
+    if (!fs.length) return done(s);
+    const i = fs.findIndex((f) => f.id === s.focus);
+    const step = key.name === "tab" ? 1 : -1;
+    const next = i < 0 ? (step > 0 ? 0 : fs.length - 1) : (i + step + fs.length) % fs.length;
+    return done(reveal({ ...s, focus: fs[next]!.id }));
+  }
+  if (ch === "c" && s.doc) return done(open(s, { kind: "comment", id: s.focus ?? ("root" as StatementId) }));
+  if (ch === "a" && s.doc) return done(open(s, { kind: "ask" }));
+  return done(s);
+}
+
+function click(s0: State, hit: Hit, x: number): Result {
+  const s = { ...s0, notice: null };
+  switch (hit.kind) {
+    case "footer":
+      switch (hit.action) {
+        case "back":
+          return goto({ ...s, active: null }, s.index - 1);
+        case "forward":
+          return goto({ ...s, active: null }, s.index + 1);
+        case "ask":
+          return s.doc ? done(open(s, { kind: "ask" })) : done(s);
+        case "unfocus":
+          return done({ ...s, focus: null, active: null });
+      }
+    case "comment":
+      return done(open(s, { kind: "comment", id: hit.id }));
+    case "field-button":
+      return hit.what === "send" ? submit(s, hit.key) : cancel(s, hit.key);
+    case "field": {
+      const box = fields(s).find((b) => b.key === hit.key);
+      if (!box) return done(s);
+      const t = open(s, box.target);
+      const editor = t.drafts[hit.key]!.editor;
+      const layout = layoutEditor(editor, contentWidth(t) - 4);
+      return done(setEditor(t, hit.key, { ...editor, cursor: offsetAt(layout, hit.row, x - GUTTER - FIELD_LEFT) }));
+    }
+    case "component": {
+      const blurred = { ...s, active: null, focus: hit.id };
+      if (hit.action === "edit" && isField(s, hit.id)) return done(open(blurred, { kind: "input", id: hit.id }));
+      return interact(blurred, hit.id, (it, props, local) => it.click(props, local, hit.action)) ?? done(blurred);
+    }
+    case "block":
+      if (hit.id && isField(s, hit.id) && (s.local[hit.id] as FieldState | undefined)?.sent == null) return done(open(s, { kind: "input", id: hit.id }));
+      return done({ ...s, focus: hit.id, active: null });
+  }
+}
+
+function mouse(s: State, m: Mouse): Result {
+  if (m.kind === "wheel") return done(clampScroll({ ...s, scroll: s.scroll + m.dy * WHEEL_LINES }));
+  if (m.kind === "release") return done(s);
+  const hit = hitAt(frame(s), m.x, m.y);
+  if (m.kind === "move") {
+    const hover = blockOf(hit);
+    return done(hover === s.hover ? s : { ...s, hover });
+  }
+  if (m.button !== "left" || !hit) return done(s);
+  return click(s, hit, m.x);
+}
