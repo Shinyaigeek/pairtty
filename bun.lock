@@ -4,18 +4,51 @@
   "workspaces": {
     "": {
       "name": "pairtty",
-      "dependencies": {
-        "@openuidev/lang-core": "1.0.2",
-        "@openuidev/react-lang": "1.0.2",
-        "chalk": "6.0.1",
-        "ink": "8.0.0",
-        "react": "19",
-        "zod": "^4",
-      },
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
         "typescript": "^7.0.2",
+      },
+    },
+    "packages/cli": {
+      "name": "pairtty",
+      "version": "0.1.0",
+      "bin": {
+        "pairtty": "./src/cli.ts",
+      },
+      "dependencies": {
+        "@pairtty/store": "workspace:*",
+        "@pairtty/ui": "workspace:*",
+        "@pairtty/viewer": "workspace:*",
+      },
+    },
+    "packages/e2e": {
+      "name": "@pairtty/e2e",
+      "version": "0.1.0",
+    },
+    "packages/store": {
+      "name": "@pairtty/store",
+      "version": "0.1.0",
+    },
+    "packages/ui": {
+      "name": "@pairtty/ui",
+      "version": "0.1.0",
+      "dependencies": {
+        "@openuidev/lang-core": "1.0.2",
+        "@openuidev/react-lang": "1.0.2",
+        "@pairtty/store": "workspace:*",
+        "ink": "8.0.0",
+        "react": "19",
+        "zod": "^4",
+      },
+    },
+    "packages/viewer": {
+      "name": "@pairtty/viewer",
+      "version": "0.1.0",
+      "dependencies": {
+        "@pairtty/store": "workspace:*",
+        "@pairtty/ui": "workspace:*",
+        "chalk": "6.0.1",
       },
     },
   },
@@ -29,6 +62,14 @@
     "@openuidev/observability": ["@openuidev/observability@0.0.4", "", {}, "sha512-4fjIrWu3TqTlfDE/m7cG10CH1vV7wQk5GPwMOmXeF9vJtkg92dg4Bdk3AjKgud7H7Xypwwjgt52VcLGZCE2CJQ=="],
 
     "@openuidev/react-lang": ["@openuidev/react-lang@1.0.2", "", { "dependencies": { "@openuidev/devtools": "^0.3.1", "@openuidev/lang-core": "^1.0.2", "@openuidev/observability": "^0.0.4" }, "peerDependencies": { "@modelcontextprotocol/sdk": ">=1.0.0", "react": "*", "react-dom": "*", "react-native": "*", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["@modelcontextprotocol/sdk", "react-dom", "react-native"] }, "sha512-nCNALKj71GmKo5x0dR10hr3LKf88MHxlkVgnsbYQdJTxBd3TbD9wqlgJkBcAZNFD4kPHINJ0iTdUAbR871XWBw=="],
+
+    "@pairtty/e2e": ["@pairtty/e2e@workspace:packages/e2e"],
+
+    "@pairtty/store": ["@pairtty/store@workspace:packages/store"],
+
+    "@pairtty/ui": ["@pairtty/ui@workspace:packages/ui"],
+
+    "@pairtty/viewer": ["@pairtty/viewer@workspace:packages/viewer"],
 
     "@types/bun": ["@types/bun@1.4.4", "", { "dependencies": { "bun-types": "1.4.4" } }, "sha512-9wkRDXUXK124pEnAutE6n/l18j+i9GC5IAHK8TmX/2nlySETmky0OU6yL5U8pW1AoKh++AN9auDCr647BfurjQ=="],
 
@@ -123,6 +164,8 @@
     "mimic-fn": ["mimic-fn@2.1.0", "", {}, "sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg=="],
 
     "onetime": ["onetime@5.1.2", "", { "dependencies": { "mimic-fn": "^2.1.0" } }, "sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg=="],
+
+    "pairtty": ["pairtty@workspace:packages/cli"],
 
     "patch-console": ["patch-console@2.0.0", "", {}, "sha512-0YNdUceMdaQwoKce1gatDScmMo5pu/tfABfnzEqeG0gtTmd7mh/WcwgUjtAeOU7N8nFFlbQBnFK2gXW5fGvmMA=="],
 

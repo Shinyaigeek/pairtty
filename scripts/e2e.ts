@@ -1,12 +1,12 @@
 // Drives the real viewer inside a private tmux server and asserts on the captured screen.
-// Usage: bun scripts/e2e.ts [--bin path/to/pairtty]   (defaults to `bun src/cli.ts`)
+// Usage: bun scripts/e2e.ts [--bin path/to/pairtty]   (defaults to `bun packages/cli/src/cli.ts`)
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
 const binIdx = process.argv.indexOf("--bin");
-const PAIRTTY = binIdx > 0 ? [process.argv[binIdx + 1]!] : ["bun", join(ROOT, "src/cli.ts")];
+const PAIRTTY = binIdx > 0 ? [process.argv[binIdx + 1]!] : ["bun", join(ROOT, "packages/cli/src/cli.ts")];
 const HOME = mkdtempSync(join(tmpdir(), "pairtty-e2e-"));
 const SOCK = `pairtty-e2e-${process.pid}`;
 // The agent side of every command is one session, as one herdr pane would be.

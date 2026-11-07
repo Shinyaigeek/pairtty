@@ -1,4 +1,4 @@
-// Cold start of `pairtty show`, first paint of `pairtty view`, and viewer RSS, for `bun src/cli.ts` and dist/pairtty.
+// Cold start of `pairtty show`, first paint of `pairtty view`, and viewer RSS, for `bun packages/cli/src/cli.ts` and dist/pairtty.
 // Usage: bun run build && bun scripts/bench.ts
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,7 +54,7 @@ async function viewer(cmd: string[], home: string, t: Target) {
 
 type Target = { label: string; cmd: string[]; root: string };
 const targets: Target[] = [
-  { label: "bun src/cli.ts", cmd: ["bun", join(ROOT, "src/cli.ts")], root: ROOT },
+  { label: "bun packages/cli/src/cli.ts", cmd: ["bun", join(ROOT, "packages/cli/src/cli.ts")], root: ROOT },
   { label: "dist/pairtty", cmd: [join(ROOT, "dist/pairtty")], root: ROOT },
 ];
 
