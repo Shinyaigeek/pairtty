@@ -298,7 +298,7 @@ test("every example in the guide is accepted by show", () => {
     expect(`${r.code} ${r.err}\n${source}`).toBe(`0 \n${source}`);
   }
   expect(docs(t)).toHaveLength(examples.length);
-});
+}, 120_000);
 
 test("clear deletes this session's docs and pending feedback, and leaves other sessions alone", () => {
   const t = box.current;

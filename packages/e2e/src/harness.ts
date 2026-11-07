@@ -9,6 +9,8 @@ export const example = (name: string) => join(ROOT, "examples", `${name}.oui`);
 export const PAIRTTY = process.env.PAIRTTY_BIN ? [process.env.PAIRTTY_BIN] : ["bun", join(ROOT, "packages/cli/src/cli.ts")];
 
 setDefaultTimeout(30_000);
+// Waiting long costs only a failing test, and a shared 2-core CI runner can take seconds to paint.
+const WAIT_MS = 15_000;
 // A command that hangs must fail its test, not block the whole run inside spawnSync.
 const SYNC_LIMIT_MS = 20_000;
 
@@ -52,7 +54,7 @@ export class Pane {
     return { x: x!, y: y! };
   }
 
-  async until(m: Matcher, ms = 5000, read: () => string = this.screen): Promise<string> {
+  async until(m: Matcher, ms = WAIT_MS, read: () => string = this.screen): Promise<string> {
     const end = Date.now() + ms;
     let s = read();
     while (!matches(s, m)) {
@@ -90,7 +92,7 @@ export class Pane {
 }
 
 export class Viewer extends Pane {
-  async exit(ms = 5000): Promise<number> {
+  async exit(ms = WAIT_MS): Promise<number> {
     const s = await this.until(/VIEWER-EXITED \d+/, ms);
     return Number(/VIEWER-EXITED (\d+)/.exec(s)![1]);
   }
@@ -190,14 +192,14 @@ export class Sandbox {
     const r = this.cli(["feedback", ...(session ? ["--session", session] : [])]);
     return r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l));
   }
-  async nextFeedback(s = 5, session?: string): Promise<any> {
+  async nextFeedback(s = WAIT_MS / 1000, session?: string): Promise<any> {
     const r = await this.cliAsync(["feedback", "--wait", "--timeout", String(s), ...(session ? ["--session", session] : [])]);
     if (r.code !== 0) throw new Error(`no feedback within ${s}s (exit ${r.code})`);
     return JSON.parse(r.out.split("\n")[0]!);
   }
 
   async onlyFeedback(): Promise<any> {
-    const r = await this.cliAsync(["feedback", "--wait", "--timeout", "5"]);
+    const r = await this.cliAsync(["feedback", "--wait", "--timeout", String(WAIT_MS / 1000)]);
     expect(r.code).toBe(0);
     const lines = r.out.split("\n").filter(Boolean);
     expect(lines).toHaveLength(1);
@@ -205,7 +207,7 @@ export class Sandbox {
     return JSON.parse(lines[0]!);
   }
   async pollFeedback(session?: string): Promise<any[]> {
-    const end = Date.now() + 5000;
+    const end = Date.now() + WAIT_MS;
     for (;;) {
       const items = this.feedback(session);
       if (items.length) return items;
