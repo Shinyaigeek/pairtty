@@ -1,6 +1,7 @@
 import { createLibrary } from "@openuidev/react-lang";
 import type { ComponentRenderer } from "@openuidev/react-lang";
 import { StatementAnchor } from "./context.tsx";
+import { BarChart, LineChart, Sparkline } from "./components/charts.tsx";
 import { Flow } from "./components/diagram.tsx";
 import { Card, Callout, Heading, Row, Separator, Stack, Text } from "./components/layout.tsx";
 import { Compare, KV, List, Steps, Table, Tree } from "./components/structured.tsx";
@@ -12,6 +13,7 @@ export const COMPONENTS: PairttyComponent[] = [
   Stack, Row, Card, Heading, Text, Separator, Callout,
   Table, List, KV, Steps, Tree, Compare,
   Flow,
+  BarChart, Sparkline, LineChart,
 ];
 
 export const registry: Record<string, PairttyComponent> = Object.fromEntries(COMPONENTS.map((c) => [c.name, c]));
