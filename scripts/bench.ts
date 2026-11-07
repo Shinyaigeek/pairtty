@@ -36,7 +36,7 @@ async function viewer(cmd: string[], home: string, t: Target) {
     while (!existsSync(trace)) await Bun.sleep(5);
     paints.push(Number(/first-paint-ms ([\d.]+)/.exec(readFileSync(trace, "utf8"))![1]));
     if (i === 0) {
-      const pid = Number(readFileSync(join(home, "default/viewer.pid"), "utf8"));
+      const { pid } = JSON.parse(readFileSync(join(home, "viewer.json"), "utf8")) as { pid: number };
       const vmrss = () => Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, "utf8"))![1]) / 1024;
       await Bun.sleep(300);
       rss.first = vmrss();
