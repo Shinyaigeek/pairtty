@@ -26,6 +26,8 @@ export type State = {
   /** Open comment and ask boxes, and Input fields with typed text, by field key. */
   drafts: Record<FieldKey, Draft>;
   draftsOfLeftDocs: Record<DocId, Record<FieldKey, Draft>>;
+  /** Per session, the doc to return to: the one on screen when the user left, if it held a draft. */
+  draftDocOfSession: Record<string, DocId>;
   /** The field that takes keystrokes; null while browsing. */
   active: FieldKey | null;
   local: Record<string, unknown>;
@@ -46,7 +48,7 @@ export type Event = { type: "docs"; ids: DocId[] } | { type: "sessions"; list: S
 export type Effect = { type: "load"; id: DocId } | { type: "switch"; session: string } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
 
 export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
-  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, draftsOfLeftDocs: {}, active: null, local: {}, commented: [], notice: null, sessions: [], seen: null, ...opts };
+  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, draftsOfLeftDocs: {}, draftDocOfSession: {}, active: null, local: {}, commented: [], notice: null, sessions: [], seen: null, ...opts };
 }
 
 const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [] } satisfies Partial<State>;
@@ -98,9 +100,10 @@ function enterDoc(s: State, doc: Doc): State {
 function switchTo(s0: State, name: string): Result {
   if (name === s0.session) return done(s0);
   const s = keepDrafts(s0);
+  const draftDocOfSession = s0.doc && s.draftsOfLeftDocs[s0.doc.id] ? { ...s.draftDocOfSession, [s0.session]: s0.doc.id } : s.draftDocOfSession;
   const info = s.sessions.find((x) => x.name === name);
   const seen = { ...s.seen, [name]: info?.latest ?? null };
-  return done({ ...s, ...FRESH, session: name, pinned: true, ids: [], index: -1, doc: null, follow: true, seen, notice: `session ${info?.label ?? name}` }, { type: "switch", session: name });
+  return done({ ...s, ...FRESH, draftDocOfSession, session: name, pinned: true, ids: [], index: -1, doc: null, follow: true, seen, notice: `session ${info?.label ?? name}` }, { type: "switch", session: name });
 }
 
 /** The next session after this one, newest-drawn first; unread ones come before read ones. */
@@ -181,8 +184,10 @@ export function reduce(s: State, ev: Event): Result {
       // Jumping to a new doc would drop what the user is typing, so a draft holds them on this one.
       const typing = Object.keys(s.drafts).length > 0;
       if ((s.follow && !typing) || current < 0) {
-        const index = ids.length - 1;
-        const next = { ...s, ids, index, follow: true };
+        const { [s.session]: draftDoc, ...draftDocOfSession } = s.draftDocOfSession;
+        const withDraft = draftDoc ? ids.indexOf(draftDoc) : -1;
+        const index = withDraft >= 0 ? withDraft : ids.length - 1;
+        const next = { ...s, ids, index, follow: index === ids.length - 1, draftDocOfSession };
         return ids[index] === s.doc?.id ? done(next) : done(next, { type: "load", id: ids[index]! });
       }
       const newer = ids.length - 1 - current;

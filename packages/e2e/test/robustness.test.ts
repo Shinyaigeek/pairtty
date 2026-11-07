@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { useSandbox, type Sandbox, type Viewer } from "../src/harness.ts";
 
@@ -358,4 +358,42 @@ test("an unpinned viewer started before any doc exists adopts the first session 
   v.type("hello z");
   v.keys("Enter");
   expect(await t.nextFeedback(5, "agent-z")).toMatchObject({ kind: "ask", text: "hello z" });
+});
+
+for (const [name, fields] of [
+  ["no createdAt", {}],
+  ["a title that is not a string", { title: 5, createdAt: "2026-01-01T00:00:00.000Z" }],
+] as const) {
+  test(`a doc with ${name} does not crash a viewer opening on it`, async () => {
+    const t = box.current;
+    t.show({ source: `root = Text("about to change")` });
+    const [id] = t.docIds();
+    writeFileSync(docFile(t, id!), JSON.stringify({ id, source: `root = Text("about to change")`, baseDir: "/", ...fields }));
+    const v = t.viewer();
+    expect(await v.until("VIEWER-EXITED", 3000).catch(() => null)).toBeNull();
+  });
+}
+
+test("a malformed feedback line is reported once per process, however often it is read", async () => {
+  const t = box.current;
+  t.file("agent-a/feedback.jsonl", "{ torn line\n");
+  const warnings = (r: { err: string }) => r.err.split("\n").filter((l) => l.includes("torn line")).length;
+  expect(warnings(await t.cliAsync(["feedback", "--wait", "--peek", "--timeout", "0.5"]))).toBe(1);
+  expect(warnings(t.cli(["feedback"]))).toBe(1);
+});
+
+test("a cursor lock left by a dead process delays readers but does not stop them", () => {
+  const t = box.current;
+  t.appendFeedback("agent-a", ask("after the crash"));
+  const lock = t.file("agent-a/cursor.lock", "");
+  const old = new Date(Date.now() - 60_000);
+  utimesSync(lock, old, old);
+  expect(items(t.cli(["feedback"]).out)).toEqual([ask("after the crash")]);
+});
+
+test("a consuming read releases the cursor lock", () => {
+  const t = box.current;
+  t.appendFeedback("agent-a", ask("one"));
+  expect(items(t.cli(["feedback"]).out)).toEqual([ask("one")]);
+  expect(existsSync(join(t.home, "agent-a", "cursor.lock"))).toBe(false);
 });

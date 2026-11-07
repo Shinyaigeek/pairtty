@@ -13,7 +13,7 @@ Never claim a pane or window was opened; pairtty never opens one. Call get_ui_gu
 
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: "text", text: t }], ...(isError ? { isError } : {}) });
 
-type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session, clientGone: AbortSignal): Promise<ToolResult> | ToolResult };
+type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session, stop: AbortSignal): Promise<ToolResult> | ToolResult };
 
 const tools: Record<string, Tool> = {
   render_ui: {
@@ -50,10 +50,11 @@ const tools: Record<string, Tool> = {
       type: "object",
       properties: { timeout_s: { type: "number", description: "seconds to wait (default 300)" } },
     },
-    async call(args, ch, clientGone) {
+    async call(args, ch, stop) {
       const timeout = typeof args.timeout_s === "number" ? args.timeout_s : 300;
-      const items = await waitFeedback(ch, timeout * 1000, { signal: clientGone });
-      return text(items.length ? items.map((i) => JSON.stringify(i)).join("\n") : `No feedback within ${timeout}s.`);
+      const items = await waitFeedback(ch, timeout * 1000, { signal: stop });
+      if (items.length) return text(items.map((i) => JSON.stringify(i)).join("\n"));
+      return text(stop.aborted ? "Stopped waiting: the request was cancelled or the client closed its input." : `No feedback within ${timeout}s.`);
     },
   },
   clear_ui: {
@@ -68,7 +69,7 @@ const tools: Record<string, Tool> = {
 
 const PROTOCOL = "2025-06-18";
 
-async function handle(req: Request, ch: Session, clientGone: AbortSignal): Promise<Json | undefined> {
+async function handle(req: Request, ch: Session, stop: AbortSignal): Promise<Json | undefined> {
   switch (req.method) {
     case "initialize":
       return {
@@ -83,9 +84,9 @@ async function handle(req: Request, ch: Session, clientGone: AbortSignal): Promi
       return { tools: Object.entries(tools).map(([name, t]) => ({ name, description: t.description, inputSchema: t.inputSchema })) };
     case "tools/call": {
       const name = String(req.params?.name ?? "");
-      const tool = tools[name];
+      const tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
       if (!tool) throw Object.assign(new Error(`unknown tool ${name}`), { code: -32602 });
-      return (await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, clientGone)) as unknown as Json;
+      return (await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, stop)) as unknown as Json;
     }
     default:
       if (req.method.startsWith("notifications/")) return undefined;
@@ -96,6 +97,7 @@ async function handle(req: Request, ch: Session, clientGone: AbortSignal): Promi
 export async function runMcp(ch: Session) {
   const send = (msg: Json) => process.stdout.write(JSON.stringify(msg) + "\n");
   const clientGone = new AbortController();
+  const inFlight = new Map<Request["id"], AbortController>();
   const onLine = async (line: string) => {
     let req: Request;
     try {
@@ -104,12 +106,17 @@ export async function runMcp(ch: Session) {
       return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } });
     }
     if (typeof req?.method !== "string") return send({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "invalid request" } });
+    if (req.method === "notifications/cancelled") return inFlight.get(req.params?.requestId as Request["id"])?.abort();
     const isRequest = req.id !== undefined && req.id !== null;
+    const cancelled = new AbortController();
+    if (isRequest) inFlight.set(req.id, cancelled);
     try {
-      const result = await handle(req, ch, clientGone.signal);
-      if (isRequest) send({ jsonrpc: "2.0", id: req.id!, result: result ?? {} });
+      const result = await handle(req, ch, AbortSignal.any([clientGone.signal, cancelled.signal]));
+      if (isRequest && !cancelled.signal.aborted) send({ jsonrpc: "2.0", id: req.id!, result: result ?? {} });
     } catch (e) {
-      if (isRequest) send({ jsonrpc: "2.0", id: req.id!, error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
+      if (isRequest && !cancelled.signal.aborted) send({ jsonrpc: "2.0", id: req.id!, error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
+    } finally {
+      if (inFlight.get(req.id) === cancelled) inFlight.delete(req.id);
     }
   };
   const decoder = new TextDecoder();

@@ -66,7 +66,8 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui");
     const pin = f.flags.get("session");
-    await runViewer(typeof pin === "string" ? pin : process.env.PAIRTTY_SESSION || null);
+    const name = (typeof pin === "string" && pin) || process.env.PAIRTTY_SESSION;
+    await runViewer(name ? agentSessionName(name) : null);
   },
   async feedback(f, ch) {
     const consume = !f.flags.has("peek");

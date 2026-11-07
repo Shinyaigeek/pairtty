@@ -40,6 +40,8 @@ const PASTE_END = "\x1b[201~";
 const LONE_ESC_TIMEOUT_MS = 30;
 const LOST_PASTE_END_TIMEOUT_MS = 1000;
 
+const partialPasteStart = (s: string) => s.length > 1 && PASTE_START.startsWith(s);
+
 function mouse(b: number, x: number, y: number, release: boolean): Mouse {
   const at = { x: x - 1, y: y - 1 };
   if (b & 64) return { kind: "wheel", dy: (b & 1) === 0 ? -1 : 1, ...at };
@@ -125,11 +127,11 @@ export function inputReader() {
       rest = r.rest;
       return r.events;
     },
-    msUntilFlush: () => (rest === "" ? null : rest.startsWith(PASTE_START) ? LOST_PASTE_END_TIMEOUT_MS : LONE_ESC_TIMEOUT_MS),
+    msUntilFlush: () => (rest === "" ? null : rest.startsWith(PASTE_START) || partialPasteStart(rest) ? LOST_PASTE_END_TIMEOUT_MS : LONE_ESC_TIMEOUT_MS),
     flush(): Input[] {
-      const r = parseInput(rest, true);
+      const events = partialPasteStart(rest) ? [] : parseInput(rest, true).events;
       rest = "";
-      return r.events;
+      return events;
     },
   };
 }

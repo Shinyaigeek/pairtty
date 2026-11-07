@@ -50,3 +50,15 @@ test("the reader holds split UTF-8, split mouse reports and split pastes until t
   expect(r.msUntilFlush()!).toBeGreaterThan(esc);
   expect(r.flush()).toEqual([{ type: "paste", text: "half" }]);
 });
+
+test("a stalled partial paste marker is dropped instead of becoming Escape and keys", () => {
+  const r = inputReader();
+  r.feed(new TextEncoder().encode("\x1b"));
+  const lone = r.msUntilFlush()!;
+  r.flush();
+  for (const partial of ["\x1b[", "\x1b[20"]) {
+    expect(r.feed(new TextEncoder().encode(partial))).toEqual([]);
+    expect(r.msUntilFlush()!).toBeGreaterThan(lone);
+    expect(r.flush()).toEqual([]);
+  }
+});

@@ -78,7 +78,7 @@ export function listDocs(ch: Session): DocId[] {
 export function loadDoc(ch: Session, id: DocId): Doc | null {
   try {
     const doc = JSON.parse(readFileSync(join(ch.docs, `${id}.json`), "utf8"));
-    return typeof doc?.id === "string" && typeof doc.source === "string" && typeof doc.baseDir === "string" ? (doc as Doc) : null;
+    return typeof doc?.id === "string" && typeof doc.source === "string" && typeof doc.baseDir === "string" && typeof doc.createdAt === "string" && (doc.title === undefined || typeof doc.title === "string") ? (doc as Doc) : null;
   } catch {
     return null;
   }
@@ -97,12 +97,15 @@ const readCursor = (ch: Session) => {
   }
 };
 
+const warnedLines = new Set<string>();
+
 function parseFeedback(ch: Session, line: string): Feedback[] {
   try {
     const item = JSON.parse(line);
     if (typeof item?.kind === "string") return [item as Feedback];
   } catch {}
-  console.error(`pairtty: skipping a malformed line in ${ch.feedback}: ${line.slice(0, 80)}`);
+  if (!warnedLines.has(line)) console.error(`pairtty: skipping a malformed line in ${ch.feedback}: ${line.slice(0, 80)}`);
+  warnedLines.add(line);
   return [];
 }
 
@@ -164,7 +167,14 @@ export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consu
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     if (opts.signal?.aborted) return [];
-    const got = takeFeedback(ch, opts.consume ?? true);
+    const seen = takeFeedback(ch, false);
+    if (seen.length && opts.consume === false) return seen;
+    if (seen.length && opts.signal) {
+      // A cancel may already be waiting to be read, and an item taken for a cancelled call is lost.
+      await Bun.sleep(1);
+      if (opts.signal.aborted) return [];
+    }
+    const got = seen.length ? takeFeedback(ch) : [];
     if (got.length || Date.now() >= deadline) return got;
     await Bun.sleep(Math.min(100, Math.max(0, deadline - Date.now())));
   }

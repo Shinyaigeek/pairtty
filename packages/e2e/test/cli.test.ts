@@ -392,3 +392,18 @@ test.skipIf(process.env.HERDR_ENV !== "1")("inside herdr, show does not open a p
   expect(r.out).toContain("no viewer is open");
   expect(panes()).toBe(before);
 });
+
+test("view accepts the same session names show does", async () => {
+  const t = box.current;
+  t.show({ source: `root = Text("in a slashed session")` }, { session: "a/b" });
+  const v = t.viewer({ args: ["--session", "a/b"] });
+  await v.until("in a slashed session");
+});
+
+test("view --session= with no value falls back to PAIRTTY_SESSION, as show does", async () => {
+  const t = box.current;
+  t.show({ source: `root = Text("mine")` });
+  t.show({ source: `root = Text("newer elsewhere")` }, { session: "other" });
+  const v = t.viewer({ args: ["--session="] });
+  await v.until("mine");
+});
