@@ -13,7 +13,7 @@ Never claim a pane or window was opened; pairtty never opens one. Call get_ui_gu
 
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: "text", text: t }], ...(isError ? { isError } : {}) });
 
-type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session): Promise<ToolResult> | ToolResult };
+type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session, clientGone: AbortSignal): Promise<ToolResult> | ToolResult };
 
 const tools: Record<string, Tool> = {
   render_ui: {
@@ -50,9 +50,9 @@ const tools: Record<string, Tool> = {
       type: "object",
       properties: { timeout_s: { type: "number", description: "seconds to wait (default 300)" } },
     },
-    async call(args, ch) {
+    async call(args, ch, clientGone) {
       const timeout = typeof args.timeout_s === "number" ? args.timeout_s : 300;
-      const items = await waitFeedback(ch, timeout * 1000);
+      const items = await waitFeedback(ch, timeout * 1000, { signal: clientGone });
       return text(items.length ? items.map((i) => JSON.stringify(i)).join("\n") : `No feedback within ${timeout}s.`);
     },
   },
@@ -68,7 +68,7 @@ const tools: Record<string, Tool> = {
 
 const PROTOCOL = "2025-06-18";
 
-async function handle(req: Request, ch: Session): Promise<Json | undefined> {
+async function handle(req: Request, ch: Session, clientGone: AbortSignal): Promise<Json | undefined> {
   switch (req.method) {
     case "initialize":
       return {
@@ -85,7 +85,7 @@ async function handle(req: Request, ch: Session): Promise<Json | undefined> {
       const name = String(req.params?.name ?? "");
       const tool = tools[name];
       if (!tool) throw Object.assign(new Error(`unknown tool ${name}`), { code: -32602 });
-      return (await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch)) as unknown as Json;
+      return (await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, clientGone)) as unknown as Json;
     }
     default:
       if (req.method.startsWith("notifications/")) return undefined;
@@ -95,6 +95,7 @@ async function handle(req: Request, ch: Session): Promise<Json | undefined> {
 
 export async function runMcp(ch: Session) {
   const send = (msg: Json) => process.stdout.write(JSON.stringify(msg) + "\n");
+  const clientGone = new AbortController();
   const onLine = async (line: string) => {
     let req: Request;
     try {
@@ -102,9 +103,10 @@ export async function runMcp(ch: Session) {
     } catch {
       return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } });
     }
+    if (typeof req?.method !== "string") return send({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "invalid request" } });
     const isRequest = req.id !== undefined && req.id !== null;
     try {
-      const result = await handle(req, ch);
+      const result = await handle(req, ch, clientGone.signal);
       if (isRequest) send({ jsonrpc: "2.0", id: req.id!, result: result ?? {} });
     } catch (e) {
       if (isRequest) send({ jsonrpc: "2.0", id: req.id!, error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
@@ -121,4 +123,5 @@ export async function runMcp(ch: Session) {
       if (line) void onLine(line);
     }
   }
+  clientGone.abort();
 }

@@ -159,7 +159,7 @@ test("show on a missing file exits 1 and stores nothing", () => {
   expect(t.sessions()).toEqual([]);
 });
 
-test.failing("show on a missing file names the file without a stack trace", () => {
+test("show on a missing file names the file without a stack trace", () => {
   const t = box.current;
   const missing = join(t.home, "no-such.oui");
   const r = t.cli(["show", missing]);
@@ -228,9 +228,26 @@ test("feedback --wait --timeout exits 2 with no output and leaves later items un
   expect(items(t.cli(["feedback"]).out)).toEqual([ask("late")]);
 });
 
-test.failing("feedback --wait with a --timeout that is not a number does not block forever", async () => {
+test("feedback --wait with a --timeout that is not a number does not block forever", async () => {
   const r = await Promise.race([box.current.cliAsync(["feedback", "--wait", "--timeout", "soon"]), Bun.sleep(3000).then(() => "still blocked")]);
   expect(r).not.toBe("still blocked");
+});
+
+test("feedback --wait --peek returns an item without consuming it", async () => {
+  const t = box.current;
+  t.appendFeedback("agent-a", ask("one"));
+  const r = await t.cliAsync(["feedback", "--wait", "--peek", "--timeout", "3"]);
+  expect(items(r.out)).toEqual([ask("one")]);
+  expect(items(t.cli(["feedback"]).out)).toEqual([ask("one")]);
+});
+
+test("a --timeout that is not a number is refused with exit 1", () => {
+  for (const args of [["--timeout", "soon"], ["--timeout"], ["--timeout", "-1"]]) {
+    const r = box.current.cli(["feedback", "--wait", ...args]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("--timeout");
+    expect(r.err).not.toMatch(STACK_TRACE);
+  }
 });
 
 test("a blocked feedback --wait returns a question asked in the viewer", async () => {
@@ -358,7 +375,7 @@ test("a viewer pinned to `..` refuses to start", async () => {
   expect(v.modes()).toEqual({ mouse: false, alternate: false, cursor: true });
 });
 
-test.failing("a rejected session name is reported without a stack trace", () => {
+test("a rejected session name is reported without a stack trace", () => {
   const r = box.current.cli(["feedback", "--session", ".."]);
   expect(r.err).toContain("..");
   expect(r.err).not.toMatch(STACK_TRACE);

@@ -267,6 +267,7 @@ A package's `exports` in its `package.json` is its public surface. There are no 
 
 ## Limits
 
+- A process that dies holding a session's cursor lock blocks its readers for 2 seconds, then a reader removes the lock. Checking its age and removing it are two steps, so if a second reader takes the lock between them, one item can reach two readers. It takes a crash inside a few milliseconds of work plus concurrent readers.
 - Every key or click that changes interactive state re-renders the whole doc through React and Yoga, 10 to 13 ms in the binary. Scrolling, hover and typing in a field do not; the rendered lines are memoized.
 - A comment box goes under the statement's outermost enclosing block that is not a Stack, so a comment on a Text inside a Card or a Row opens under the whole Card or Row.
 - The e2e types Japanese with `tmux send-keys`, including one character split across two reads. A macOS IME over SSH and herdr was only checked by hand.

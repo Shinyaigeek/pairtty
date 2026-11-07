@@ -77,7 +77,8 @@ export function listDocs(ch: Session): DocId[] {
 
 export function loadDoc(ch: Session, id: DocId): Doc | null {
   try {
-    return JSON.parse(readFileSync(join(ch.docs, `${id}.json`), "utf8")) as Doc;
+    const doc = JSON.parse(readFileSync(join(ch.docs, `${id}.json`), "utf8"));
+    return typeof doc?.id === "string" && typeof doc.source === "string" && typeof doc.baseDir === "string" ? (doc as Doc) : null;
   } catch {
     return null;
   }
@@ -96,13 +97,21 @@ const readCursor = (ch: Session) => {
   }
 };
 
-/** Feedback appended since the consumed cursor. Only complete lines count; `consume` advances the cursor past them. */
-export function takeFeedback(ch: Session, consume = true): Feedback[] {
-  if (!existsSync(ch.feedback)) return [];
+function parseFeedback(ch: Session, line: string): Feedback[] {
+  try {
+    const item = JSON.parse(line);
+    if (typeof item?.kind === "string") return [item as Feedback];
+  } catch {}
+  console.error(`pairtty: skipping a malformed line in ${ch.feedback}: ${line.slice(0, 80)}`);
+  return [];
+}
+
+function readNewFeedback(ch: Session): { items: Feedback[]; next: number } | null {
+  if (!existsSync(ch.feedback)) return null;
   let from = readCursor(ch);
   const size = statSync(ch.feedback).size;
   if (from > size) from = 0;
-  if (from === size) return [];
+  if (from === size) return null;
   const buf = Buffer.alloc(size - from);
   const fd = openSync(ch.feedback, "r");
   try {
@@ -111,19 +120,51 @@ export function takeFeedback(ch: Session, consume = true): Feedback[] {
     closeSync(fd);
   }
   const end = buf.lastIndexOf(0x0a);
-  if (end < 0) return [];
-  const items = buf.subarray(0, end).toString("utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Feedback);
-  if (consume) {
-    mkdirSync(ch.dir, { recursive: true });
-    atomicWrite(ch.cursor, String(from + end + 1));
-  }
-  return items;
+  if (end < 0) return null;
+  const items = buf.subarray(0, end).toString("utf8").split("\n").filter(Boolean).flatMap((l) => parseFeedback(ch, l));
+  return { items, next: from + end + 1 };
 }
 
-export async function waitFeedback(ch: Session, timeoutMs: number): Promise<Feedback[]> {
+const STALE_LOCK_MS = 2000;
+
+function withCursorLock<T>(ch: Session, fn: () => T): T {
+  const lock = `${ch.cursor}.lock`;
+  mkdirSync(ch.dir, { recursive: true });
+  for (;;) {
+    try {
+      writeFileSync(lock, "", { flag: "wx" });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    }
+    try {
+      if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) rmSync(lock, { force: true });
+    } catch {}
+    Bun.sleepSync(2);
+  }
+  try {
+    return fn();
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
+export function takeFeedback(ch: Session, consume = true): Feedback[] {
+  const seen = readNewFeedback(ch);
+  if (!consume || !seen) return seen?.items ?? [];
+  return withCursorLock(ch, () => {
+    const claimed = readNewFeedback(ch);
+    if (!claimed) return [];
+    atomicWrite(ch.cursor, String(claimed.next));
+    return claimed.items;
+  });
+}
+
+export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consume?: boolean; signal?: AbortSignal } = {}): Promise<Feedback[]> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const got = takeFeedback(ch);
+    if (opts.signal?.aborted) return [];
+    const got = takeFeedback(ch, opts.consume ?? true);
     if (got.length || Date.now() >= deadline) return got;
     await Bun.sleep(Math.min(100, Math.max(0, deadline - Date.now())));
   }

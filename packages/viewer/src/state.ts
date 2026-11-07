@@ -172,7 +172,7 @@ export function reduce(s: State, ev: Event): Result {
         return ids[index] === s.doc?.id ? done(next) : done(next, { type: "load", id: ids[index]! });
       }
       const newer = ids.length - 1 - current;
-      return done({ ...s, ids, index: current, follow: newer === 0 && s.follow, notice: newer > 0 ? `${newer} newer doc${newer > 1 ? "s" : ""}: press ] to view` : s.notice });
+      return done({ ...s, ids, index: current, follow: newer === 0 && s.follow });
     }
     case "sessions": {
       const list = ev.list;

@@ -151,7 +151,7 @@ test("a viewer pinned with --session opens there even though another session dre
   expect(await v.until("● 1")).toContain("Second of pinned");
 });
 
-test.failing("a viewer pinned on an empty session waits for that session, not for others", async () => {
+test("a viewer pinned on an empty session waits for that session, not for others", async () => {
   const t = box.current;
   const v = t.viewer({ args: ["--session", "mine"], env: { PAIRTTY_SESSION: undefined } });
   await v.until("No document yet");
@@ -161,7 +161,7 @@ test.failing("a viewer pinned on an empty session waits for that session, not fo
   await v.until("Words of A");
 });
 
-test.failing("another session's first doc badges a viewer that opened before any session had drawn", async () => {
+test("another session's first doc badges a viewer that opened before any session had drawn", async () => {
   const t = box.current;
   const v = t.viewer({ args: ["--session", "mine"], env: { PAIRTTY_SESSION: undefined } });
   await v.until("No document yet");

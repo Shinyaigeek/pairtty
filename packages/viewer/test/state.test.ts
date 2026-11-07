@@ -45,7 +45,7 @@ test("[ and ] move through history; a new doc while browsing history only shows 
   expect(s.follow).toBe(false);
   const r = reduce(s, { type: "docs", ids: ["d0", "d1", "d2"] as DocId[] });
   expect(r.effects).toEqual([]);
-  expect(r.state.notice).toContain("press ]");
+  expect(stripAnsi(frame(r.state).lines.at(-1)!)).toContain("2 newer");
   expect(reduce(r.state, { type: "key", key: ch("]") }).effects).toEqual([{ type: "load", id: "d1" as DocId }]);
 });
 
@@ -231,7 +231,7 @@ test("a new doc does not pull the user away from an unsent draft", () => {
   const r = reduce(s, { type: "docs", ids: ["d0", "d1", "d2"] as DocId[] });
   expect(r.effects).toEqual([]);
   expect(r.state.follow).toBe(false);
-  expect(r.state.notice).toContain("press ]");
+  expect(stripAnsi(frame(r.state).lines.at(-1)!)).toContain("1 newer");
   expect(r.state.drafts["comment:intro" as never]?.editor.text).toBe("x");
 });
 

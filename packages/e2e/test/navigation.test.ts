@@ -211,7 +211,7 @@ test("a new doc while in history shows a notice with the count and does not jump
   expect(position(s)).toBe("1/5");
 });
 
-test.failing("the footer keeps saying how many docs are newer while you scroll an older doc", async () => {
+test("the footer keeps saying how many docs are newer while you scroll an older doc", async () => {
   const t = box.current;
   t.show({ source: LONG });
   t.show({ source: `root = Text("second doc")` });
