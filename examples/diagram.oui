@@ -1,0 +1,50 @@
+// Diagram: Flow, top-down and left-to-right
+title = "Architecture"
+root = Stack([td, lr])
+td = Flow(
+  [
+    ["browser", "cdn", "HTTPS"],
+    ["cdn", "api", "cache miss"],
+    ["api", "auth", "JWT"],
+    ["api", "cache", "get/set"],
+    ["api", "db", "SQL"],
+    ["api", "queue", "enqueue"],
+    ["queue", "worker"],
+    ["worker", "db", "batch"]
+  ],
+  [
+    ["browser", "Browser"],
+    ["cdn", "CDN"],
+    ["api", "API server"],
+    ["auth", "Auth"],
+    ["cache", "Redis"],
+    ["db", "Postgres"],
+    ["queue", "Queue"],
+    ["worker", "Worker"]
+  ],
+  "TD",
+  "Request path (top-down)"
+)
+lr = Flow(
+  [
+    ["src", "parse", "text"],
+    ["parse", "check", "AST"],
+    ["check", "render", "nodes"],
+    ["check", "errors", "line: msg"],
+    ["render", "view", "Ink lines"],
+    ["errors", "agent"],
+    ["view", "feedback", "keys"]
+  ],
+  [
+    ["src", "OpenUI Lang"],
+    "parse",
+    "check",
+    "render",
+    ["view", "pairtty view"],
+    "errors",
+    "agent",
+    ["feedback", "feedback.jsonl"]
+  ],
+  "LR",
+  "Pipeline (left-to-right)"
+)
