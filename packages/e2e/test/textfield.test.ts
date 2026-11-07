@@ -538,3 +538,102 @@ test("the footer says how many docs are newer while a box holds you on an older 
   await v.until((x) => position(x) === "1/2");
   await v.until((x) => /\b1 newer doc\b/.test(footer(x)), 1500);
 });
+
+async function draftOnOlderDoc(t: Sandbox) {
+  t.show({ source: `root = Text("the older doc")` });
+  const v = t.viewer();
+  await v.until("the older doc");
+  v.keys("c");
+  await v.until("comment on root");
+  v.type("half written");
+  await v.until("half written");
+  t.show({ source: `root = Text("the newer doc")` });
+  await v.until((x) => position(x) === "1/2");
+  v.keys("Tab");
+  return v;
+}
+
+test("a draft survives ] and [: back on its doc the text is there and sends to that doc", async () => {
+  const t = box.current;
+  const v = await draftOnOlderDoc(t);
+  const id = t.docIds()[0];
+  v.keys("]");
+  const away = await v.until("the newer doc");
+  expect(away).not.toContain("half written");
+  v.keys("[");
+  await v.until("the older doc");
+  await v.until("half written");
+  v.click("half written");
+  v.keys("Enter");
+  expect(await t.onlyFeedback()).toMatchObject({ kind: "comment", statementId: "root", text: "half written", docId: id });
+});
+
+test("a draft survives the footer's history buttons", async () => {
+  const v = await draftOnOlderDoc(box.current);
+  v.click("[次 ▶]");
+  await v.until("the newer doc");
+  v.click("[◀ 前]");
+  await v.until("the older doc");
+  await v.until("half written");
+});
+
+test("a draft survives switching to another session and back", async () => {
+  const t = box.current;
+  t.show({ source: `root = Text("my doc")` });
+  const v = t.viewer();
+  await v.until("my doc");
+  t.show({ source: `root = Text("their doc")` }, { session: "agent-b" });
+  await v.until("● 1");
+  v.keys("c");
+  await v.until("comment on root");
+  v.type("half written");
+  await v.until("half written");
+  v.keys("Tab");
+  v.keys("s");
+  await v.until("their doc");
+  expect(v.screen()).not.toContain("half written");
+  v.keys("s");
+  await v.until("my doc");
+  await v.until("half written");
+});
+
+test("an Input's unsent text survives leaving its doc", async () => {
+  const t = box.current;
+  t.show({ source: `root = Stack([ttl])\nttl = Input("TTL?", "e.g. 24h")` });
+  t.show({ source: `root = Text("the newer doc")` });
+  const v = t.viewer();
+  await v.until("the newer doc");
+  v.keys("[");
+  await v.until("TTL?");
+  v.click("e.g. 24h");
+  v.type("48h");
+  await v.until("48h");
+  v.keys("Tab");
+  v.keys("]");
+  await v.until("the newer doc");
+  v.keys("[");
+  await v.until("TTL?");
+  await v.until("48h");
+});
+
+test("an empty box is not kept: nothing comes back and new docs still follow", async () => {
+  const t = box.current;
+  t.show({ source: `root = Text("the older doc")` });
+  t.show({ source: `root = Text("the newer doc")` });
+  const v = t.viewer();
+  await v.until("the newer doc");
+  v.keys("[");
+  await v.until("the older doc");
+  v.keys("c");
+  await v.until("comment on root");
+  v.keys("Tab");
+  v.keys("]");
+  await v.until("the newer doc");
+  v.keys("[");
+  const s = await v.until("the older doc");
+  expect(s).not.toContain("comment on root");
+  v.keys("]");
+  await v.until("the newer doc");
+  t.show({ source: `root = Text("the newest doc")` });
+  await v.until("the newest doc");
+});
