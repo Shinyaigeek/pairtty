@@ -1,0 +1,266 @@
+# pairtty
+
+pairtty is a screen you and your coding agent share in the terminal. The agent draws diagrams, tables, charts, diffs and questions in a pane next to it. You click an answer, comment on a block or ask something back, and the agent gets it right away.
+
+The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI defines for generative UI. pairtty validates it, and `pairtty view`, running in a pane you opened, draws it with thesys' own `@openuidev/react-lang` `Renderer`. Every component is a react-lang `defineComponent` whose renderer is an [Ink](https://github.com/vadimdemedes/ink) (React for the terminal) component, so a new component is one React component. There is no pairtty DSL.
+
+The price of React and Yoga is startup and memory: the compiled viewer paints its first frame about 81 ms after it starts and holds about 121 MB. See [Numbers](#numbers).
+
+pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one.
+
+## Install
+
+Requires Bun 1.3 or newer.
+
+```sh
+bun install
+bun run build                  # writes dist/pairtty, a single binary (about 112 MB, the Bun runtime is inside)
+ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
+```
+
+`bun src/cli.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
+
+## Use
+
+```sh
+pairtty view                     # in the pane where you want to see things
+pairtty show examples/diagram.oui
+echo 'root = Callout("Deploy finished", "success")' | pairtty show
+pairtty feedback --wait          # block until you answer, comment or ask in the viewer
+```
+
+| Command | What it does |
+| --- | --- |
+| `pairtty show [file\|-] [--title T]` | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1. |
+| `pairtty view` | The viewer. Shows the newest doc and follows new ones. |
+| `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout). |
+| `pairtty guide` | The OpenUI Lang guide, generated from the component library. |
+| `pairtty clear` | Delete this session's docs and feedback. |
+| `pairtty mcp` | Stdio MCP server for agents. |
+
+Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
+
+One viewer shows one session at a time. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`; press `s` or click it to switch. Answers and comments go back to the session on screen.
+
+State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.json`, `feedback.jsonl`, the consumed-feedback `cursor`, and `meta.json` (the agent's directory, for the label). `~/.pairtty/viewer.json` records which session the open viewer shows. There is no daemon; the filesystem is the bus.
+
+### Viewer: mouse and keys
+
+The viewer works with the mouse alone, and every action also has a key. It turns on SGR mouse reporting (any-motion, for hover) and bracketed paste, and turns both off on `q`, on a signal and after a crash. herdr and tmux forward the reports to the pane. While mouse reporting is on, the terminal's own text selection usually needs Shift (or Option in some Mac terminals) held; `PAIRTTY_MOUSE=0` leaves the mouse to the terminal.
+
+| Mouse | Action |
+| --- | --- |
+| Wheel | Scroll three lines |
+| Click a block | Focus it (the innermost block under the pointer) |
+| `💬` at the right edge of the hovered or focused block | Open a comment box under the block |
+| Click a Choice option, then `[送信]` | Pick it (toggle it in a multi Choice), then send |
+| Click an Input field, or its `✓ sent` line to change the answer | Type into it |
+| `[送信]` / `[キャンセル]` under a box | Send / discard it |
+| Footer `[◀ 前]` `[次 ▶]` `[質問]` `[解除]` | Previous / next doc, ask the agent a question, clear focus |
+
+| Key | Action |
+| --- | --- |
+| `j` / `k`, arrows | Scroll one line |
+| PgDn / PgUp, `space` / `b` | Scroll one page |
+| `g` / `G`, Home / End | Top / bottom |
+| `[` / `]` | Previous / next doc in history |
+| Tab / Shift-Tab | Focus the next / previous statement |
+| `c` | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
+| `a` | Ask the agent a free-form question |
+| arrows, `space`, Enter | On a focused Choice: move, select, send |
+| Enter | On a focused Input: start typing |
+| Esc | Unfocus |
+| `q` | Quit and restore the terminal |
+
+Comment, ask and Input boxes are one text field. It wraps at the pane width, counts wide characters as two cells, and puts the terminal's own caret where you type, so an IME composes in place. Enter sends, Esc cancels, and Ctrl-J (or Alt-Enter) breaks a line where the field allows it. A paste arrives in one piece. Left / Right, Home / End (also Ctrl-A / Ctrl-E), Up / Down between wrapped rows, Backspace, Delete, Ctrl-W, Ctrl-U and Ctrl-K edit, and a click in the text moves the caret. Clicking elsewhere leaves a box open with its text, and Tab moves on from it.
+
+While you look at an older doc, new docs do not pull you away. The footer says how many are newer and `]` gets there. The same holds while a box has text in it, so a new doc never throws away what you were typing.
+
+## OpenUI Lang
+
+A program is one statement per line. `root` is the entry point. Statement names are what the user focuses, comments on and answers, so they come back in feedback as `statementId`.
+
+```
+title = "Pick a database"
+root = Stack([context, pick_db])
+context = Text("Session store: ~2k writes/s, 24h TTL.")
+pick_db = Choice("Which one should I wire up?", ["Redis", "Postgres"])
+```
+
+Arguments are positional only, `null` skips an optional one, and a `"..."` string may span lines. OpenUI Lang has no named arguments and no `"""` strings; pairtty rejects both with a message that says so, because lang-core would otherwise misparse them quietly.
+
+lang-core is lenient. It drops an element it cannot validate and keeps going, and it does not check enums or tuples nested inside lists. `pairtty show` and `render_ui` therefore treat every lang-core error as fatal, then run each element's props through its zod schema, then the component's own check (an Image file exists, a Flow edge names a declared node). lang-core reports no positions, so pairtty rescans the source to put each error on its statement's line, and adds a did-you-mean for unknown components and undefined names:
+
+```
+<stdin>:2: unknown component `Txet` (did you mean Text?); run `pairtty guide` for the list
+<stdin>:1: `intro` is not defined (did you mean intor?)
+<stdin>:3: Steps argument `steps[0][1]`: Invalid option: expected one of "done"|"doing"|"todo"|"failed"
+<stdin>:2: OpenUI Lang has no named arguments (`key: value`); pass arguments by position and use null to skip an optional one
+```
+
+Components, grouped as in `examples/`:
+
+- Layout: `Stack`, `Row` (columns that stack when narrow), `Card`, `Heading`, `Text`, `Separator`, `Callout` (info, warn, error, success).
+- Structured: `Table`, `List`, `KV`, `Steps` (done, doing, todo, failed), `Tree`, `Compare`.
+- Diagram: `Flow`, a layered box-and-arrow diagram, top-down or left-to-right, with edge labels.
+- Charts: `BarChart`, `Sparkline`, `LineChart` (braille), `Progress`.
+- Code: `Code` with light highlighting, `Diff` for unified diffs.
+- Media: `Image` for PNG files.
+- Interactive: `Choice`, single or multi, and `Input`, a free-text answer. Any statement can take a comment.
+
+`pairtty guide` lists every argument with its type, description and an example, generated from the zod schemas. react-lang's own `library.prompt()` was not used: it drops the per-argument descriptions, prints tuples as `any[]`, and spends most of its length on streaming, forms and tool calls, which a terminal viewer does not have.
+
+## Adding a component
+
+Write one react-lang `defineComponent` whose renderer is an Ink component, wrap it with `pairtty()` for the guide group and an example, and add it to `COMPONENTS` in `src/registry.tsx`. This is `Progress`:
+
+```tsx
+// src/components/progress.tsx
+export const Progress = pairtty(
+  defineComponent({
+    name: "Progress",
+    description: "Labelled progress bars, one per row, e.g. migration or rollout progress.",
+    props: z.object({
+      items: z.array(z.tuple([z.string(), z.number(), z.number().optional()])).min(1).describe("rows as [label, done, total?]; total defaults to 100"),
+    }),
+    component: function Progress({ props }) {
+      const width = useWidth();
+      const labelW = Math.min(Math.max(...props.items.map(([l]) => Bun.stringWidth(l))), Math.floor(width / 3));
+      const barW = Math.max(1, width - labelW - 7);
+      return (
+        <Box flexDirection="column">
+          {props.items.map(([label, done, total = 100], i) => {
+            const frac = total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
+            const filled = Math.round(frac * barW);
+            return (
+              <Box key={i} gap={1}>
+                <Box width={labelW} flexShrink={0}>
+                  <Text color={color("muted")}>{truncate(label, labelW)}</Text>
+                </Box>
+                <Text>
+                  <Text color={color(frac === 1 ? "green" : "accent")}>{"█".repeat(filled)}</Text>
+                  <Text color={color("border")}>{"░".repeat(barW - filled)}</Text>
+                </Text>
+                <Text bold>{`${Math.round(frac * 100)}%`.padStart(4)}</Text>
+              </Box>
+            );
+          })}
+        </Box>
+      );
+    },
+  }),
+  { group: "charts", example: `root = Progress([["tables migrated", 2, 5], ["rollout", 40], ["テスト", 212, 212]])` },
+);
+```
+
+The zod schema is the single source. lang-core validates positional arguments against it, pairtty re-checks nested values with it, and `pairtty guide` prints it. The positional order is the key order of `z.object`. The tests then hold the component to the rest of the contract: its example must validate, some file in `examples/` must use it, and every example must render within 40, 80 and 160 cells with wide characters counted as 2. `bun run golden` writes the new golden text.
+
+What a component can use, all in `src/context.tsx` and `src/ink/`:
+
+- `useWidth()` is the cell width the component draws into. Ink only knows widths after layout, so containers that split space (`Row`, `Card`, `KV`) set it for their children with `<WithWidth width={n}>`.
+- `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup, breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
+- `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
+- `useRenderOpts()` gives the doc's `baseDir`, whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
+- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
+- A component that asks for free text passes `field: (props) => ({ placeholder, multiline })` instead. The viewer draws its text field under the statement and sends the answer as `input` feedback. The component reads `{ sent }` from `local` to show the answer. `Input` is the one example.
+- A `check(props, { baseDir })` in the metadata rejects what a schema cannot, at `show` time.
+
+Every statement is wrapped in an anchor (`src/registry.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
+
+## Feedback
+
+The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty feedback` and the MCP `await_feedback` tool read from a cursor, so each item is delivered once.
+
+```json
+{"docId":"0mw21ani8-0hxa7","statementId":"pick_db","kind":"choice","value":["Postgres"],"at":"2026-11-04T11:29:16.216Z"}
+{"docId":"0mw21ani8-0hxa7","statementId":"ttl","kind":"input","text":"48h","at":"..."}
+{"docId":"0mw21ani8-0hxa7","statementId":"context","kind":"comment","text":"5k writes/s, not 2k","at":"..."}
+{"docId":"0mw21ani8-0hxa7","kind":"ask","text":"why not both?","at":"..."}
+```
+
+## Claude Code
+
+```sh
+claude mcp add pairtty -- "$PWD/dist/pairtty" mcp
+```
+
+The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. To teach the agent when to use it, link the skill:
+
+```sh
+ln -s "$PWD/skills/pairtty" ~/.claude/skills/pairtty
+```
+
+The skill tells the agent to use pairtty only when you ask to see something, and never to claim it opened a pane.
+
+## Images
+
+Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty, WezTerm) `Image` transmits the PNG once and draws it with unicode placeholders. The placeholders are ordinary characters inside an Ink `<Text>` whose truecolor foreground encodes the image id, so they take part in layout, scroll and clip like any text. The encoding is in `src/viewer/kitty.ts`. The viewer asks the terminal at startup and reads the cell size in pixels to keep the aspect ratio. Other terminals see a labelled box with the file name and size. `PAIRTTY_IMAGES=0` or `1` overrides the detection.
+
+`bun scripts/herdr-kitty.ts` runs the viewer in a throwaway named herdr session and checks that herdr answers the query and the Image draws as placeholder cells. Whether the pixels reach your screen depends on the terminal herdr itself runs in, which this box cannot see.
+
+## How react-lang reaches Ink
+
+react-lang's web build wraps its output in `<div>`. Ink renders only its own host elements and silently drops the rest, so the screen stays blank. react-lang also ships a React Native build whose only host elements are `View`, `Text`, `Pressable` and `ActivityIndicator` from `react-native`. `tsconfig.json` points `@openuidev/react-lang` at that build and `react-native` at `src/ink/native.tsx`, where `View` is an Ink `Box`. Bun applies tsconfig paths at runtime, in `bun test` and in `bun build --compile`, so no bundler plugin is involved.
+
+Two more aliases live in the same block: `react-devtools-core`, which Ink imports, goes to a stub, and `string-width` goes to `src/ink/string-width.ts`, which calls `Bun.stringWidth` (see below). `test/seams.test.tsx` fails if any alias stops applying, if react-lang's web build stops emitting `<div>` (the seam may then be removable), or if the width table in `src/text/width.ts` and `Bun.stringWidth` disagree on any character pairtty draws.
+
+## Numbers
+
+Measured on a 16-core Linux box with `bun scripts/bench.ts`: 20 runs for `show` and `feedback`, 10 viewer starts in a 120x40 tmux pane rendering `examples/structured.oui`, images off.
+
+| | `dist/pairtty` | `bun src/cli.ts` |
+| --- | --- | --- |
+| `show` cold start, spawn to exit | 57.8 ms median, 65.8 ms p90 | 118.9 ms median |
+| `feedback` (loads no rendering code) | 30.9 ms median | 20.2 ms median |
+| `view` first paint, process start to first frame written | 80.9 ms median, 88.2 ms p90 | 161.0 ms median |
+| `view` first paint seen by tmux | 98.0 ms median | 180.6 ms median |
+| Viewer RSS after first paint | 121.4 MB | 150.3 MB |
+| Viewer RSS after 7 docs and history browsing | 113.5 MB | 141.8 MB |
+
+For scale, `bun -e 1` takes about 10 ms and an idle Bun process holds 31 MB.
+
+What dominates, from `bun scripts/build.ts scripts/breakdown.ts dist/breakdown && dist/breakdown` (compiled the same way as `dist/pairtty`, three runs agree within a few ms):
+
+| Step | Time | RSS after |
+| --- | --- | --- |
+| runtime start and loading the 1 MB bundle, before any pairtty code runs | about 25 ms | 57 MB |
+| import zod, lang-core, React | 4 ms | 60 MB |
+| import Ink (Yoga's WebAssembly, chalk, its dependency tree) | 13 to 14 ms | 75 MB |
+| import react-lang and pairtty's components, `createLibrary` | 3 ms | 78 MB |
+| `check()`: lang-core parser from the JSON schema, parse, zod, checks | 6 ms | 82 MB |
+| first `renderDoc()`: react-lang parse, React render, Yoga layout, Ink output | 26 to 32 ms | 120 MB |
+| a second `renderDoc()` (Choice keys and resizes pay this) | 10 to 13 ms | 123 to 136 MB |
+
+So `show` is runtime and bundle load plus Ink's import: the components import Ink at module top, and validation needs the component modules for their zod schemas. The viewer's first frame adds one cold React render with Yoga layout, which is also where the extra RSS comes from: the first render grows the heap by about 38 MB.
+
+Two fixes are already in these numbers. Ink measures every cell through the `string-width` package, whose per-grapheme `\p{RGI_Emoji}` regex was half of a frame's CPU time under Bun; aliasing it to `Bun.stringWidth` cut a warm render of the example from 23 ms to 7 ms in `bun src/cli.ts`. And `bun build --compile` alone bundles and runs React's development build; `scripts/build.ts` defines `NODE_ENV=production` and turns off development JSX together, and emits bytecode. The define alone crashes the viewer, because Bun still emits `jsxDEV` calls that production React does not export.
+
+## Development
+
+```sh
+bun test               # lang errors, guide, seams, reducer (keys and mouse), input parsing, text field, MCP, golden renders, overflow checks
+bun run golden         # rewrite test/golden after an intended rendering change
+bun run e2e            # the real viewer in a private tmux server: keys, SGR mouse, paste, split UTF-8, restore on quit and crash (add -- --bin dist/pairtty)
+bun run herdr-kitty    # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
+bun run bench          # the numbers above (run `bun run build` first)
+bun run typecheck
+```
+
+Layout of the code:
+
+- `src/registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor.
+- `src/lang.ts` is validation: lang-core, zod, component checks, line numbers and hints.
+- `src/render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout.
+- `src/viewer/` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
+- `src/store.ts` is the filesystem bus, `src/mcp.ts` the MCP server and `src/cli.ts` the command line.
+- `src/text/` holds the pure text renderers and the width table.
+
+## Limits
+
+- Every key or click that changes interactive state re-renders the whole doc through React and Yoga, 10 to 13 ms in the binary. Scrolling, hover and typing in a field do not; the rendered lines are memoized.
+- A comment box goes under the statement's outermost enclosing block that is not a Stack, so a comment on a Text inside a Card or a Row opens under the whole Card or Row.
+- The e2e types Japanese with `tmux send-keys`, including one character split across two reads. A macOS IME over SSH and herdr was only checked by hand.
+- `show` loads Ink, because the zod schemas live next to the Ink renderers. Splitting schemas from renderers would likely cut `show` by the 11 ms Ink import (an estimate from the breakdown, not measured), at the price of two files per component instead of one.
+- The aliases in `tsconfig.json` depend on react-lang shipping a React Native build with that small set of host elements. `test/seams.test.tsx` is the tripwire.
+- `Flow` uses a simple layered layout. Up to about 8 nodes it reads well.
+- Only PNG is supported.
