@@ -1,0 +1,7 @@
+// Media: Image (kitty graphics, text placeholder elsewhere)
+title = "Image"
+root = Stack([about, logo])
+about = Text(
+  "Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty) this is a real PNG drawn with unicode placeholders, so it scrolls with the text. Elsewhere you see a labelled box."
+)
+logo = Image("assets/pairtty.png", "pairtty: a brush stroke", 40)

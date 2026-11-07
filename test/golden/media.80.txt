@@ -1,0 +1,8 @@
+Inside a terminal with kitty graphics (herdr with kitty_graphics = true, kitty,
+Ghostty) this is a real PNG drawn with unicode placeholders, so it scrolls with
+the text. Elsewhere you see a labelled box.
+
+┌─image───────────────┐
+│ pairtty.png 320×160 │
+└─────────────────────┘
+pairtty: a brush stroke
