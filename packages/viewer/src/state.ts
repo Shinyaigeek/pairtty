@@ -25,6 +25,7 @@ export type State = {
   hover: StatementId | null;
   /** Open comment and ask boxes, and Input fields with typed text, by field key. */
   drafts: Record<FieldKey, Draft>;
+  draftsOfLeftDocs: Record<DocId, Record<FieldKey, Draft>>;
   /** The field that takes keystrokes; null while browsing. */
   active: FieldKey | null;
   local: Record<string, unknown>;
@@ -45,7 +46,7 @@ export type Event = { type: "docs"; ids: DocId[] } | { type: "sessions"; list: S
 export type Effect = { type: "load"; id: DocId } | { type: "switch"; session: string } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
 
 export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
-  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], notice: null, sessions: [], seen: null, ...opts };
+  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, draftsOfLeftDocs: {}, active: null, local: {}, commented: [], notice: null, sessions: [], seen: null, ...opts };
 }
 
 const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [] } satisfies Partial<State>;
@@ -82,8 +83,21 @@ function reveal(s: State): State {
   return revealRows(s, d.rowOfLine[f.start]!, d.rowOfLine[Math.max(f.start, f.end - 1)]! + 1);
 }
 
-function switchTo(s: State, name: string): Result {
-  if (name === s.session) return done(s);
+function keepDrafts(s: State): State {
+  if (!s.doc) return s;
+  const kept = Object.entries(s.drafts).filter(([, d]) => d.editor.text.trim());
+  const { [s.doc.id]: _, ...draftsOfLeftDocs } = s.draftsOfLeftDocs;
+  return { ...s, draftsOfLeftDocs: kept.length ? { ...draftsOfLeftDocs, [s.doc.id]: Object.fromEntries(kept) } : draftsOfLeftDocs };
+}
+
+function enterDoc(s: State, doc: Doc): State {
+  const { [doc.id]: drafts = {}, ...draftsOfLeftDocs } = s.draftsOfLeftDocs;
+  return { ...s, doc, ...FRESH, drafts, draftsOfLeftDocs };
+}
+
+function switchTo(s0: State, name: string): Result {
+  if (name === s0.session) return done(s0);
+  const s = keepDrafts(s0);
   const info = s.sessions.find((x) => x.name === name);
   const seen = { ...s.seen, [name]: info?.latest ?? null };
   return done({ ...s, ...FRESH, session: name, pinned: true, ids: [], index: -1, doc: null, follow: true, seen, notice: `session ${info?.label ?? name}` }, { type: "switch", session: name });
@@ -184,8 +198,7 @@ export function reduce(s: State, ev: Event): Result {
     }
     case "loaded": {
       if (s.ids[s.index] !== ev.doc.id) return done(s);
-      const same = s.doc?.id === ev.doc.id;
-      return done(clampScroll({ ...s, doc: ev.doc, ...(same ? {} : FRESH) }));
+      return done(clampScroll(s.doc?.id === ev.doc.id ? { ...s, doc: ev.doc } : enterDoc(keepDrafts(s), ev.doc)));
     }
     case "resize":
       return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows })));

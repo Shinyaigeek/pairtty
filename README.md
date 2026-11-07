@@ -74,7 +74,7 @@ The viewer works with the mouse alone, and every action also has a key. It turns
 
 Comment, ask and Input boxes are one text field. It wraps at the pane width, counts wide characters as two cells, and puts the terminal's own caret where you type, so an IME composes in place. Enter sends, Esc cancels, and Ctrl-J (or Alt-Enter) breaks a line where the field allows it. A paste arrives in one piece. Left / Right, Home / End (also Ctrl-A / Ctrl-E), Up / Down between wrapped rows, Backspace, Delete, Ctrl-W, Ctrl-U and Ctrl-K edit, and a click in the text moves the caret. Clicking elsewhere leaves a box open with its text, and Tab moves on from it.
 
-While you look at an older doc, new docs do not pull you away. The footer says how many are newer and `]` gets there. The same holds while a box has text in it, so a new doc never throws away what you were typing.
+While you look at an older doc, new docs do not pull you away. The footer says how many are newer and `]` gets there. The same holds while a box has text in it, so a new doc never throws away what you were typing. Text you leave in a box stays with its doc: go to another doc or session and back, and it is there. It lives in the viewer's memory, so quitting drops it.
 
 ## OpenUI Lang
 
