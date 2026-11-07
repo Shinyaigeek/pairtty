@@ -4,9 +4,13 @@
   "private": true,
   "description": "Generative UI for coding agents: OpenUI Lang rendered by react-lang into Ink, in the terminal.",
   "type": "module",
+  "bin": {
+    "pairtty": "./src/cli.ts"
+  },
   "scripts": {
     "test": "bun test",
     "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test test/golden.test.ts",
+    "e2e": "bun scripts/e2e.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
