@@ -245,6 +245,8 @@ PAIRTTY_BIN=$PWD/dist/pairtty bun run e2e   # the same suite against the compile
 bun run herdr-kitty                  # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
 bun run bench                        # the numbers above (run `bun run build` first)
 bun run typecheck
+bun run lint                         # oxlint; warnings fail it
+bun run fmt                          # oxfmt rewrites code and JSON in place (`bun run fmt:check` only checks, as CI does)
 ```
 
 `bun test` on its own runs both the unit tests and the e2e suite.
