@@ -10,13 +10,22 @@ export type Mouse =
 export type Input = { type: "key"; key: Key } | { type: "mouse"; mouse: Mouse } | { type: "paste"; text: string };
 
 const SEQ: Record<string, Key> = {
-  "\x1b[A": { name: "up" }, "\x1bOA": { name: "up" },
-  "\x1b[B": { name: "down" }, "\x1bOB": { name: "down" },
-  "\x1b[C": { name: "right" }, "\x1bOC": { name: "right" },
-  "\x1b[D": { name: "left" }, "\x1bOD": { name: "left" },
-  "\x1b[5~": { name: "pageup" }, "\x1b[6~": { name: "pagedown" },
-  "\x1b[H": { name: "home" }, "\x1b[1~": { name: "home" }, "\x1bOH": { name: "home" },
-  "\x1b[F": { name: "end" }, "\x1b[4~": { name: "end" }, "\x1bOF": { name: "end" },
+  "\x1b[A": { name: "up" },
+  "\x1bOA": { name: "up" },
+  "\x1b[B": { name: "down" },
+  "\x1bOB": { name: "down" },
+  "\x1b[C": { name: "right" },
+  "\x1bOC": { name: "right" },
+  "\x1b[D": { name: "left" },
+  "\x1bOD": { name: "left" },
+  "\x1b[5~": { name: "pageup" },
+  "\x1b[6~": { name: "pagedown" },
+  "\x1b[H": { name: "home" },
+  "\x1b[1~": { name: "home" },
+  "\x1bOH": { name: "home" },
+  "\x1b[F": { name: "end" },
+  "\x1b[4~": { name: "end" },
+  "\x1bOF": { name: "end" },
   "\x1b[3~": { name: "delete" },
   "\x1b[Z": { name: "backtab" },
 };
@@ -110,8 +119,7 @@ export function parseInput(input: string, final = false): { events: Input[]; res
 }
 
 /** Parse keys from a complete chunk. */
-export const parseKeys = (input: string): Key[] =>
-  parseInput(input, true).events.flatMap((e) => (e.type === "key" ? [e.key] : []));
+export const parseKeys = (input: string): Key[] => parseInput(input, true).events.flatMap((e) => (e.type === "key" ? [e.key] : []));
 
 /**
  * A stateful reader for raw stdin bytes. Multi-byte UTF-8 (the Mac IME sends Japanese this way) and

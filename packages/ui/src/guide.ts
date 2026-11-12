@@ -15,7 +15,9 @@ export function typeOf(s: z.ZodType): string {
     case "boolean":
       return "true | false";
     case "enum":
-      return Object.values(d.entries as Record<string, string>).map((v) => JSON.stringify(v)).join(" | ");
+      return Object.values(d.entries as Record<string, string>)
+        .map((v) => JSON.stringify(v))
+        .join(" | ");
     case "optional":
     case "default":
       return typeOf(d.innerType);
@@ -35,7 +37,11 @@ export function typeOf(s: z.ZodType): string {
   }
 }
 
-const indent = (text: string, pad: string) => text.split("\n").map((l) => pad + l).join("\n");
+const indent = (text: string, pad: string) =>
+  text
+    .split("\n")
+    .map((l) => pad + l)
+    .join("\n");
 
 /** The agent guide, generated from the zod schemas, descriptions and examples of every component. */
 export function guide(): string {
@@ -43,7 +49,9 @@ export function guide(): string {
   for (const c of COMPONENTS) {
     const shape = (c.props as z.ZodObject).shape as Record<string, z.ZodType>;
     const optional = (s: z.ZodType) => def(s).type === "optional";
-    const sig = Object.entries(shape).map(([k, s]) => (optional(s) ? `${k}?` : k)).join(", ");
+    const sig = Object.entries(shape)
+      .map(([k, s]) => (optional(s) ? `${k}?` : k))
+      .join(", ");
     const args = Object.entries(shape)
       .map(([k, s]) => `    ${optional(s) ? `${k}?` : k}: ${typeOf(s)}. ${s.description ?? ""}`.trimEnd())
       .join("\n");

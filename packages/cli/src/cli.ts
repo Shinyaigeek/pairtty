@@ -60,7 +60,11 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
     const v = r.viewer;
     console.log(
-      v === "here" ? `shown ${r.doc.id} in the open viewer` : v === "none" ? `stored ${r.doc.id}; no viewer is open (run \`pairtty view\` in a pane to see it)` : `stored ${r.doc.id} in session ${ch.name}; the open viewer is on ${v.other} (press s there to switch)`,
+      v === "here"
+        ? `shown ${r.doc.id} in the open viewer`
+        : v === "none"
+          ? `stored ${r.doc.id}; no viewer is open (run \`pairtty view\` in a pane to see it)`
+          : `stored ${r.doc.id} in session ${ch.name}; the open viewer is on ${v.other} (press s there to switch)`,
     );
   },
   async view(f) {

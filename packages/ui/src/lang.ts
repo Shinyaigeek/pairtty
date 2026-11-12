@@ -5,9 +5,7 @@ import { library, registry } from "./registry.tsx";
 /** A problem in an OpenUI Lang program, located by the line of the statement it belongs to. */
 export type LangError = { line: number; message: string };
 
-export type Checked =
-  | { ok: true; title?: string; statements: string[]; warnings: LangError[] }
-  | { ok: false; errors: LangError[] };
+export type Checked = { ok: true; title?: string; statements: string[]; warnings: LangError[] } | { ok: false; errors: LangError[] };
 
 let parser: ReturnType<typeof createParser> | undefined;
 const parse = (src: string): ParseResult => (parser ??= createParser(library.toJSONSchema(), "Stack")).parse(src);
@@ -130,14 +128,21 @@ export function check(src: string, opts: { baseDir: string }): Checked {
   const at = (id: string | undefined) => (id && s.statements.get(id)) || 1;
   const errors: LangError[] = [];
   if (s.tripleQuote) errors.push({ line: s.tripleQuote, message: 'OpenUI Lang has no """ strings; a normal "..." string may span several lines' });
-  if (s.namedArg) errors.push({ line: s.namedArg, message: "OpenUI Lang has no named arguments (`key: value`); pass arguments by position and use null to skip an optional one" });
+  if (s.namedArg)
+    errors.push({
+      line: s.namedArg,
+      message: "OpenUI Lang has no named arguments (`key: value`); pass arguments by position and use null to skip an optional one",
+    });
   if (s.unclosed) errors.push({ line: s.unclosed, message: "unclosed bracket or string starts here" });
   if (errors.length) return { ok: false, errors };
 
   const r = parse(src);
   for (const e of r.meta.errors) {
     if (e.code === "unknown-component") {
-      errors.push({ line: at(e.statementId), message: `unknown component \`${e.component}\`${didYouMean(e.component, Object.keys(registry))}; run \`pairtty guide\` for the list` });
+      errors.push({
+        line: at(e.statementId),
+        message: `unknown component \`${e.component}\`${didYouMean(e.component, Object.keys(registry))}; run \`pairtty guide\` for the list`,
+      });
     } else if (e.code === "no-root") {
       errors.push({ line: 1, message: "no `root = Component(...)` statement" });
     } else {
@@ -166,9 +171,7 @@ export function check(src: string, opts: { baseDir: string }): Checked {
   if (errors.length) return { ok: false, errors: dedupe(errors) };
 
   const titleM = /^title[ \t]*=[ \t]*("(?:[^"\\\n]|\\.)*")[ \t]*$/m.exec(src);
-  const warnings = r.meta.orphaned
-    .filter((o) => o !== "title")
-    .map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` }));
+  const warnings = r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` }));
   const statements = elements(r.root).flatMap(({ el }) => (el.statementId ? [el.statementId] : []));
   return { ok: true, title: titleM ? (JSON.parse(titleM[1]!) as string) : undefined, statements: [...new Set(statements)], warnings };
 }

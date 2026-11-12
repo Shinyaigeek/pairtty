@@ -10,7 +10,10 @@ export const BarChart = pairtty(
     name: "BarChart",
     description: "Horizontal bar chart with labels and values.",
     props: z.object({
-      data: z.array(z.tuple([z.string(), z.number()])).min(1).describe("bars as [label, value]"),
+      data: z
+        .array(z.tuple([z.string(), z.number()]))
+        .min(1)
+        .describe("bars as [label, value]"),
       title: z.string().optional().describe("chart title"),
       unit: z.string().optional().describe('suffix after each value, e.g. "ms"'),
     }),
@@ -41,7 +44,10 @@ export const LineChart = pairtty(
     name: "LineChart",
     description: "Braille line chart (2x4 dots per cell) with a y-axis and legend. Several series get distinct colours.",
     props: z.object({
-      series: z.array(z.tuple([z.string(), z.array(z.number()).min(2)])).min(1).describe("lines as [name, [values...]]"),
+      series: z
+        .array(z.tuple([z.string(), z.array(z.number()).min(2)]))
+        .min(1)
+        .describe("lines as [name, [values...]]"),
       title: z.string().optional().describe("chart title"),
       height: z.number().optional().describe("plot height in rows (default 8)"),
       labels: z.array(z.string()).optional().describe("x-axis labels: the first and last are shown under the axis"),

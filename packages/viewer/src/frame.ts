@@ -88,7 +88,13 @@ export function frame(s: State): Frame {
   const left = ` pairtty  ${truncate(title, Math.max(1, s.cols - strWidth(right) - strWidth(sessionText) - 10))}`;
   const gap = Math.max(1, s.cols - strWidth(left) - strWidth(right) - strWidth(sessionText) - 1);
   const header = bar(
-    [span(left, { bold: true, fg: "accent" }), span(" ".repeat(gap)), span(right, { fg: "muted" }), span(sessionText, fresh ? { fg: "yellow", bold: true } : { fg: "muted" }), span(" ")],
+    [
+      span(left, { bold: true, fg: "accent" }),
+      span(" ".repeat(gap)),
+      span(right, { fg: "muted" }),
+      span(sessionText, fresh ? { fg: "yellow", bold: true } : { fg: "muted" }),
+      span(" "),
+    ],
     s.cols,
   );
   const sx = strWidth(left) + gap + strWidth(right);
@@ -101,7 +107,10 @@ export function frame(s: State): Frame {
   } else {
     const screenRow = (displayRow: number) => 1 + displayRow - s.scroll;
     const visible = (displayRow: number) => displayRow >= s.scroll && displayRow < s.scroll + h;
-    const span_ = (a: { start: number; end: number }) => ({ top: d.rowOfLine[a.start]!, bottom: a.end > a.start ? d.rowOfLine[a.end - 1]! + 1 : d.rowOfLine[a.start]! });
+    const span_ = (a: { start: number; end: number }) => ({
+      top: d.rowOfLine[a.start]!,
+      bottom: a.end > a.start ? d.rowOfLine[a.end - 1]! + 1 : d.rowOfLine[a.start]!,
+    });
     const focus = v.focusables.find((f) => f.id === s.focus);
     const focusRows = focus ? span_(focus) : null;
     const commentedStarts = new Set(v.focusables.filter((f) => s.commented.includes(f.id)).map((f) => d.rowOfLine[f.start]));
@@ -113,11 +122,23 @@ export function frame(s: State): Frame {
     regions.push({ top: 1, bottom: 1 + h, left: 0, right: s.cols, hit: { kind: "block", id: null } });
     for (const a of v.focusables) {
       const { top, bottom } = span_(a);
-      regions.push({ top: screenRow(top), bottom: screenRow(bottom), left: a.left === 0 ? 0 : GUTTER + a.left, right: GUTTER + a.right, hit: { kind: "block", id: a.id } });
+      regions.push({
+        top: screenRow(top),
+        bottom: screenRow(bottom),
+        left: a.left === 0 ? 0 : GUTTER + a.left,
+        right: GUTTER + a.right,
+        hit: { kind: "block", id: a.id },
+      });
     }
     for (const r of v.layout.regions) {
       const { top, bottom } = span_(r);
-      regions.push({ top: screenRow(top), bottom: screenRow(bottom), left: GUTTER + r.left, right: GUTTER + r.right, hit: { kind: "component", id: r.id, action: r.action } });
+      regions.push({
+        top: screenRow(top),
+        bottom: screenRow(bottom),
+        left: GUTTER + r.left,
+        right: GUTTER + r.right,
+        hit: { kind: "component", id: r.id, action: r.action },
+      });
     }
 
     const marked = [...new Set([s.focus, s.hover])].flatMap((id) => v.focusables.filter((f) => f.id === id));

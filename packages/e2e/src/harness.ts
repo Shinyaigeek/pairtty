@@ -190,7 +190,10 @@ export class Sandbox {
   }
   feedback(session?: string): any[] {
     const r = this.cli(["feedback", ...(session ? ["--session", session] : [])]);
-    return r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    return r.out
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
   }
   async nextFeedback(s = WAIT_MS / 1000, session?: string): Promise<any> {
     const r = await this.cliAsync(["feedback", "--wait", "--timeout", String(s), ...(session ? ["--session", session] : [])]);
@@ -217,12 +220,18 @@ export class Sandbox {
   }
   docIds(session = "agent-a"): string[] {
     const dir = join(this.home, session, "docs");
-    return existsSync(dir) ? readdirSync(dir).map((f) => f.replace(/\.json$/, "")).sort() : [];
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .map((f) => f.replace(/\.json$/, ""))
+          .sort()
+      : [];
   }
 
   viewer(opts: { cols?: number; rows?: number; args?: string[]; env?: Env } = {}): Viewer {
     const name = `v${++this.panes}`;
-    const prefix = Object.entries(opts.env ?? {}).map(([k, v]) => (v === undefined ? `-u ${k}` : `${k}=${v}`)).join(" ");
+    const prefix = Object.entries(opts.env ?? {})
+      .map(([k, v]) => (v === undefined ? `-u ${k}` : `${k}=${v}`))
+      .join(" ");
     const cmd = `${prefix ? `env ${prefix} ` : ""}${[...PAIRTTY, "view", ...(opts.args ?? [])].join(" ")}; echo VIEWER-EXITED $?; cat -v`;
     const r = this.tmux("new-session", "-d", "-s", name, "-x", String(opts.cols ?? 100), "-y", String(opts.rows ?? 30), cmd);
     if (r.code !== 0) throw new Error(`tmux: ${r.err}`);

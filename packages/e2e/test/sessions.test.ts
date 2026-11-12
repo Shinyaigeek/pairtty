@@ -14,7 +14,12 @@ pick = Choice("Pick for B", ["left", "right"])`;
 const SRC = `root = Stack([pick])
 pick = Choice("ok?", ["y", "n"])`;
 
-const agent = (vars: { PAIRTTY_SESSION?: string; HERDR_PANE_ID?: string; TMUX_PANE?: string }): Env => ({ PAIRTTY_SESSION: undefined, HERDR_PANE_ID: undefined, TMUX_PANE: undefined, ...vars });
+const agent = (vars: { PAIRTTY_SESSION?: string; HERDR_PANE_ID?: string; TMUX_PANE?: string }): Env => ({
+  PAIRTTY_SESSION: undefined,
+  HERDR_PANE_ID: undefined,
+  TMUX_PANE: undefined,
+  ...vars,
+});
 
 const showAs = (t: Sandbox, vars: Parameters<typeof agent>[0], extra: string[] = []) => t.cli(["show", ...extra, "-"], { stdin: SRC, env: agent(vars) });
 const unpinned = (t: Sandbox, opts: { cols?: number; rows?: number } = {}) => t.viewer({ ...opts, env: { PAIRTTY_SESSION: undefined } });

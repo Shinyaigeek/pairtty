@@ -13,11 +13,23 @@ const errs = (src: string) => {
 test.each([
   ["unknown component, with a did-you-mean", `root = Stack([a])\na = Txet("x")`, "2: unknown component `Txet` (did you mean Text?)"],
   ["unknown inline component, located at its statement", `root = Stack([intro])\nintro = Card([Txt("x")])`, "2: unknown component `Txt` (did you mean Text?)"],
-  ["undefined reference, at the line that uses it", `root = Stack([intro, body])\nintor = Text("x")\nbody = Text("y")`, "1: `intro` is not defined (did you mean intor?)"],
+  [
+    "undefined reference, at the line that uses it",
+    `root = Stack([intro, body])\nintor = Text("x")\nbody = Text("y")`,
+    "1: `intro` is not defined (did you mean intor?)",
+  ],
   ["missing required argument", `root = Stack([a])\na = Heading()`, '2: Heading: missing required field "/text"'],
-  ["wrong enum value", `root = Stack([a])\na = Callout("x", "fatal")`, '2: Callout: field "/kind" expects one of ["info", "warn", "error", "success"] but got "fatal"'],
+  [
+    "wrong enum value",
+    `root = Stack([a])\na = Callout("x", "fatal")`,
+    '2: Callout: field "/kind" expects one of ["info", "warn", "error", "success"] but got "fatal"',
+  ],
   ["wrong type", `root = Stack([a])\na = Sparkline("1,2,3")`, '2: Sparkline: field "/values" expects array but got string'],
-  ["enum nested in a tuple (zod checks what lang-core skips)", `root = Stack([plan])\nplan = Steps([["x", "dun"]])`, '2: Steps argument `steps[0][1]`: Invalid option: expected one of "done"|"doing"|"todo"|"failed"'],
+  [
+    "enum nested in a tuple (zod checks what lang-core skips)",
+    `root = Stack([plan])\nplan = Steps([["x", "dun"]])`,
+    '2: Steps argument `steps[0][1]`: Invalid option: expected one of "done"|"doing"|"todo"|"failed"',
+  ],
   ["tuple arity", `root = KV([["k"]])`, "1: KV argument `pairs[0]`: Too small"],
   ["too many arguments", `root = Stack([a])\na = Text("x", "normal", "extra")`, "2: Text takes 2 arg(s), got 3"],
   ["named arguments", `root = Stack([a])\na = Callout("x", kind: "warn")`, "2: OpenUI Lang has no named arguments"],
@@ -32,7 +44,12 @@ test.each([
 
 test("a valid program yields its title, statement ids and unreachable-statement warnings", () => {
   const r = check(`title = "Hi"\nroot = Stack([a, pick])\na = Text("x")\npick = Choice("q", ["y", "n"])\nstray = Text("z")`, { baseDir: ROOT });
-  expect(r).toEqual({ ok: true, title: "Hi", statements: ["root", "a", "pick"], warnings: [{ line: 5, message: "`stray` is defined but not reachable from root" }] });
+  expect(r).toEqual({
+    ok: true,
+    title: "Hi",
+    statements: ["root", "a", "pick"],
+    warnings: [{ line: 5, message: "`stray` is defined but not reachable from root" }],
+  });
 });
 
 test("null skips an optional positional argument; strings may span lines", () => {

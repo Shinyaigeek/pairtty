@@ -11,7 +11,10 @@ export const Progress = pairtty(
     name: "Progress",
     description: "Labelled progress bars, one per row, e.g. migration or rollout progress.",
     props: z.object({
-      items: z.array(z.tuple([z.string(), z.number(), z.number().optional()])).min(1).describe("rows as [label, done, total?]; total defaults to 100"),
+      items: z
+        .array(z.tuple([z.string(), z.number(), z.number().optional()]))
+        .min(1)
+        .describe("rows as [label, done, total?]; total defaults to 100"),
     }),
     component: function Progress({ props }) {
       const width = useWidth();

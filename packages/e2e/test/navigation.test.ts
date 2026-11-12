@@ -13,7 +13,11 @@ const first = (screen: string) => items(screen)[0];
 const last = (screen: string) => items(screen).at(-1);
 
 const header = (screen: string) => screen.split("\n")[0]!;
-const footer = (screen: string) => screen.split("\n").filter((l) => l.trim()).at(-1)!;
+const footer = (screen: string) =>
+  screen
+    .split("\n")
+    .filter((l) => l.trim())
+    .at(-1)!;
 const position = (screen: string) => /(\d+\/\d+)/.exec(header(screen))?.[1];
 const inHistory = (screen: string) => header(screen).includes("history");
 

@@ -20,12 +20,19 @@ function png(w: number, h: number, px: (x: number, y: number) => [number, number
   ihdr.writeUInt32BE(w, 0);
   ihdr.writeUInt32BE(h, 4);
   ihdr.set([8, 6, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
-const W = 320, H = 160;
+const W = 320,
+  H = 160;
 const img = png(W, H, (x, y) => {
-  const u = x / W, v = y / H;
+  const u = x / W,
+    v = y / H;
   const stroke = Math.abs(v - 0.5 - 0.25 * Math.sin(u * Math.PI * 2)) < 0.12 * (1 - u * 0.7);
   if (stroke) return [20 + 40 * u, 24, 60 + 120 * (1 - u), 255];
   return [245 - 30 * v, 236 - 20 * u, 220, 255].map(Math.round) as [number, number, number, number];

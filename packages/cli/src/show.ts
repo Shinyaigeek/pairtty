@@ -5,9 +5,7 @@ import type { Doc } from "@pairtty/store/types";
 /** Whether the user sees the doc now: the viewer shows this session, another one, or no viewer runs. */
 export type Viewer = "here" | { other: string } | "none";
 
-export type Shown =
-  | { ok: true; doc: Doc; statements: string[]; warnings: LangError[]; viewer: Viewer }
-  | { ok: false; errors: LangError[] };
+export type Shown = { ok: true; doc: Doc; statements: string[]; warnings: LangError[]; viewer: Viewer } | { ok: false; errors: LangError[] };
 
 /** Validate and store a doc. Shared by `pairtty show` and the MCP render_ui tool. Never starts a viewer. */
 export function showSource(ch: Session, source: string, opts: { baseDir: string; title?: string }): Shown {

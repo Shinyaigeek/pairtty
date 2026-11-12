@@ -74,7 +74,10 @@ test("a doc that crashes rendering exits 1 and still restores the terminal", asy
   const v = t.viewer({ args: ["--session", "crash"] });
   await v.until("No document yet");
   expect(v.modes().mouse).toBe(true);
-  writeFileSync(join(t.home, "crash", "docs", "zzzzzzzzz-crash.json"), JSON.stringify({ id: "zzzzzzzzz-crash", channel: "crash", source: "root = Nope()", baseDir: "/", createdAt: new Date().toISOString() }));
+  writeFileSync(
+    join(t.home, "crash", "docs", "zzzzzzzzz-crash.json"),
+    JSON.stringify({ id: "zzzzzzzzz-crash", channel: "crash", source: "root = Nope()", baseDir: "/", createdAt: new Date().toISOString() }),
+  );
   expect(await v.exit()).toBe(1);
   expect(v.modes()).toEqual({ mouse: false, alternate: false, cursor: true });
   v.paste("AFTERCRASH");

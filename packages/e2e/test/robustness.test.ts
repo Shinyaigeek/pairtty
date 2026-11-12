@@ -12,7 +12,11 @@ const RESTORED = { mouse: false, alternate: false, cursor: true };
 
 const docFile = (t: Sandbox, id: string, session = "agent-a") => join(t.home, session, "docs", `${id}.json`);
 const ask = (text: string) => ({ docId: "d1", kind: "ask", text, at: "2026-11-04T11:29:16.216Z" });
-const items = (out: string) => out.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const items = (out: string) =>
+  out
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
 
 const deadPid = () => Bun.spawnSync(["true"]).pid;
 
@@ -243,23 +247,19 @@ test("items landing around a blocked feedback --wait are each delivered once and
   expect([...items(r.out), ...rest]).toEqual([ask("one"), ask("two")]);
 });
 
-test(
-  "a blocked feedback --wait in several processes delivers an item once",
-  async () => {
-    const t = box.current;
-    const WAITERS = 8;
-    for (let round = 0; round < RACE_ROUNDS; round++) {
-      const session = `race-${round}`;
-      const waiters = Array.from({ length: WAITERS }, () => t.cliAsync(["feedback", "--session", session, "--wait", "--timeout", "0.5"]));
-      await Bun.sleep(WAITERS_BLOCKED_MS);
-      t.appendFeedback(session, ask("once"));
-      const results = await Promise.all(waiters);
-      expect(results.flatMap((r) => items(r.out))).toEqual([ask("once")]);
-      expect(results.filter((r) => r.code === 2)).toHaveLength(WAITERS - 1);
-    }
-  },
-  60_000,
-);
+test("a blocked feedback --wait in several processes delivers an item once", async () => {
+  const t = box.current;
+  const WAITERS = 8;
+  for (let round = 0; round < RACE_ROUNDS; round++) {
+    const session = `race-${round}`;
+    const waiters = Array.from({ length: WAITERS }, () => t.cliAsync(["feedback", "--session", session, "--wait", "--timeout", "0.5"]));
+    await Bun.sleep(WAITERS_BLOCKED_MS);
+    t.appendFeedback(session, ask("once"));
+    const results = await Promise.all(waiters);
+    expect(results.flatMap((r) => items(r.out))).toEqual([ask("once")]);
+    expect(results.filter((r) => r.code === 2)).toHaveLength(WAITERS - 1);
+  }
+}, 60_000);
 
 test("a doc of 2000 rows scrolls by the documented steps, reaches both ends, and quits", async () => {
   const t = box.current;

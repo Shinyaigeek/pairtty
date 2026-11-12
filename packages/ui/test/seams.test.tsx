@@ -15,7 +15,12 @@ const program = `root = Stack([a, b])\na = T("日本語 hello")\nb = T("second")
 
 async function renderWith(mod: typeof import("@openuidev/react-lang")) {
   const { Box, Text } = await import("ink");
-  const Stack = mod.defineComponent({ name: "Stack", description: "s", props: z.object({ children: z.array(z.any()) }), component: ({ props, renderNode }) => <Box flexDirection="column">{renderNode(props.children)}</Box> });
+  const Stack = mod.defineComponent({
+    name: "Stack",
+    description: "s",
+    props: z.object({ children: z.array(z.any()) }),
+    component: ({ props, renderNode }) => <Box flexDirection="column">{renderNode(props.children)}</Box>,
+  });
   const T = mod.defineComponent({ name: "T", description: "t", props: z.object({ text: z.string() }), component: ({ props }) => <Text>{props.text}</Text> });
   const library = mod.createLibrary({ root: "Stack", components: [Stack, T] });
   return renderToString(<mod.Renderer response={program} library={library} />, { columns: 40 });
@@ -49,6 +54,8 @@ test("the width table and Bun.stringWidth agree on every character the examples 
   const sources = [...exampleFiles().map((f) => f.src), await Bun.file(join(ROOT, "packages/ui/test/render.test.ts")).text()];
   for (const f of new Bun.Glob("packages/*/src/**/*.{ts,tsx}").scanSync(ROOT)) sources.push(await Bun.file(join(ROOT, f)).text());
   const chars = new Set([...sources.join("")].filter((c) => c.codePointAt(0)! >= 0x20 && c !== "\u{10EEEE}"));
-  const differ = [...chars].filter((c) => charWidth(c) !== Bun.stringWidth(c)).map((c) => `${c} U+${c.codePointAt(0)!.toString(16)} ${charWidth(c)}/${Bun.stringWidth(c)}`);
+  const differ = [...chars]
+    .filter((c) => charWidth(c) !== Bun.stringWidth(c))
+    .map((c) => `${c} U+${c.codePointAt(0)!.toString(16)} ${charWidth(c)}/${Bun.stringWidth(c)}`);
   expect(differ).toEqual([]);
 });

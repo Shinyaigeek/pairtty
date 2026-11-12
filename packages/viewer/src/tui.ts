@@ -51,7 +51,13 @@ export async function runViewer(pin: string | null) {
   const images = await detectImages();
   out((process.env.PAIRTTY_MOUSE === "0" ? "" : MOUSE_ON) + PASTE_ON);
 
-  let state: State = initial({ cols: process.stdout.columns || 80, rows: process.stdout.rows || 24, images, session: ch.name, pinned: pin !== null || listSessions().length > 0 });
+  let state: State = initial({
+    cols: process.stdout.columns || 80,
+    rows: process.stdout.rows || 24,
+    images,
+    session: ch.name,
+    pinned: pin !== null || listSessions().length > 0,
+  });
   const sent = new Set<number>();
   let trace = process.env.PAIRTTY_TRACE;
   let quitting = false;

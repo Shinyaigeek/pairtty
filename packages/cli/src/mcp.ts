@@ -31,8 +31,12 @@ const tools: Record<string, Tool> = {
     },
     call(args, ch) {
       if (typeof args.source !== "string") return text("render_ui needs a `source` string", true);
-      const r = showSource(ch, args.source, { baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(), title: typeof args.title === "string" ? args.title : undefined });
-      if (!r.ok) return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
+      const r = showSource(ch, args.source, {
+        baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(),
+        title: typeof args.title === "string" ? args.title : undefined,
+      });
+      if (!r.ok)
+        return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
       const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
       return text(`Rendered doc ${r.doc.id}. ${whereText(ch, r.viewer)}\nStatement ids: ${r.statements.join(", ")}${warn}`);
     },
@@ -114,7 +118,8 @@ export async function runMcp(ch: Session) {
       const result = await handle(req, ch, AbortSignal.any([clientGone.signal, cancelled.signal]));
       if (isRequest && !cancelled.signal.aborted) send({ jsonrpc: "2.0", id: req.id!, result: result ?? {} });
     } catch (e) {
-      if (isRequest && !cancelled.signal.aborted) send({ jsonrpc: "2.0", id: req.id!, error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
+      if (isRequest && !cancelled.signal.aborted)
+        send({ jsonrpc: "2.0", id: req.id!, error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
     } finally {
       if (inFlight.get(req.id) === cancelled) inFlight.delete(req.id);
     }

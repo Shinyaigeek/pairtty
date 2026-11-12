@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "description": "Generative UI for coding agents: OpenUI Lang rendered by react-lang into Ink, in the terminal.",
-  "type": "module",
   "workspaces": [
     "packages/*"
   ],
+  "type": "module",
   "scripts": {
     "test": "bun test --path-ignore-patterns='packages/e2e/**'",
     "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test packages/ui/test/golden.test.ts",

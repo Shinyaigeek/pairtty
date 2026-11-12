@@ -46,7 +46,12 @@ export function drawTable(props: { columns: string[]; rows: string[][]; title?: 
   const natural = columns.map((c, i) => Math.max(strWidth(c), ...rows.map((r) => strWidth(cells(r)[i]!.replace(/\*\*|`/g, ""))), 1));
   const widths = fitColumns(natural, avail);
   if (avail < n * 3 || widths.some((w, i) => w < Math.min(natural[i]!, 8))) {
-    const recs = rows.map((r) => kvLines(columns.map((c, i) => [c, cells(r)[i]!]), width));
+    const recs = rows.map((r) =>
+      kvLines(
+        columns.map((c, i) => [c, cells(r)[i]!]),
+        width,
+      ),
+    );
     return [...caption, ...recs.flatMap((l, i) => (i ? [[span("─".repeat(width), B)], ...l] : l))];
   }
   const rule = (l: string, m: string, r: string): Line => [span(l + widths.map((w) => "─".repeat(w + 2)).join(m) + r, B)];
