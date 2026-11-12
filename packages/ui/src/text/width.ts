@@ -13,7 +13,7 @@ const WIDE: [number, number][] = [
   [0x1f680, 0x1f6ff], [0x1f7e0, 0x1f7eb], [0x1f90c, 0x1f9ff], [0x1fa70, 0x1faff], [0x20000, 0x3fffd],
 ];
 
-const ZERO = /[\p{Mn}\p{Me}​-‏⁠︀-️]/u;
+const ZERO = /[\p{Mn}\p{Me}\u200B-\u200F\u2060]/u;
 
 /** Terminal cell width of one code point: 0, 1 or 2 (East Asian Wide/Fullwidth = 2). */
 export function charWidth(ch: string): number {

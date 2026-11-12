@@ -327,7 +327,10 @@ for (const [name, steps, expected] of EDITS) {
   test(`${name}: the agent receives the edited text`, async () => {
     const t = box.current;
     const v = await commentBox(t);
-    for (const step of steps) "type" in step ? v.type(step.type) : v.keys(...step.keys);
+    for (const step of steps) {
+      if ("type" in step) v.type(step.type);
+      else v.keys(...step.keys);
+    }
     v.keys("Enter");
     expect((await t.onlyFeedback()).text).toBe(expected);
   });
