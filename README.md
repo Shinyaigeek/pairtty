@@ -249,6 +249,8 @@ bun run typecheck
 
 `bun test` on its own runs both the unit tests and the e2e suite.
 
+Every pull request that changes code adds an ADR. See [docs/adr](docs/adr/README.md).
+
 ### Packages
 
 Dependencies point one way, and `test/boundaries.test.ts` fails on an import that goes against them or that a package does not declare.
