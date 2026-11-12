@@ -111,7 +111,12 @@ export function drawLineChart(props: { series: [string, number[]][]; title?: str
   if (labels && labels.length) {
     const first = truncate(labels[0]!, Math.floor(w / 2));
     const last = labels.length > 1 ? truncate(labels[labels.length - 1]!, w - strWidth(first) - 1) : "";
-    lines.push([span(" ".repeat(axisW + 1)), span(first, { fg: "muted" }), span(" ".repeat(Math.max(1, w - strWidth(first) - strWidth(last)))), span(last, { fg: "muted" })]);
+    lines.push([
+      span(" ".repeat(axisW + 1)),
+      span(first, { fg: "muted" }),
+      span(" ".repeat(Math.max(1, w - strWidth(first) - strWidth(last)))),
+      span(last, { fg: "muted" }),
+    ]);
   }
   const legend: Line = [];
   series.forEach(([name], si) => legend.push(span(si ? "   " : ""), span("━━ ", { fg: PALETTE[si % PALETTE.length] }), span(name)));

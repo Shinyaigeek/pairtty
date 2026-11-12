@@ -70,11 +70,22 @@ const BUTTONS = [
   ["[キャンセル]", "cancel"],
 ] as const;
 
-function drawBox(title: string, layout: EditorLayout, placeholder: string | undefined, empty: boolean, active: boolean, width: number): { lines: Line[]; hits: FieldHit[] } {
+function drawBox(
+  title: string,
+  layout: EditorLayout,
+  placeholder: string | undefined,
+  empty: boolean,
+  active: boolean,
+  width: number,
+): { lines: Line[]; hits: FieldHit[] } {
   const inner = Math.max(1, width - 4);
   const edge = active ? "accent" : "border";
   const label = title ? ` ${truncate(title, Math.max(0, width - 6))} ` : "";
-  const top: Line = [span("╭─", { fg: edge }), span(label, { fg: active ? "accent" : "muted", bold: active }), span("─".repeat(Math.max(0, width - 3 - strWidth(label))) + "╮", { fg: edge })];
+  const top: Line = [
+    span("╭─", { fg: edge }),
+    span(label, { fg: active ? "accent" : "muted", bold: active }),
+    span("─".repeat(Math.max(0, width - 3 - strWidth(label))) + "╮", { fg: edge }),
+  ];
   const rows: Line[] = layout.rows.map((r, i) => {
     const show = empty && i === 0 && placeholder ? truncate(placeholder, inner) : r.text;
     const pad = " ".repeat(Math.max(0, inner - fieldWidth(show)));

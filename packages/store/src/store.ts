@@ -1,4 +1,17 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, openSync, readSync, closeSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  openSync,
+  readSync,
+  closeSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import type { Doc, DocId, Feedback } from "./types.ts";
@@ -78,7 +91,13 @@ export function listDocs(ch: Session): DocId[] {
 export function loadDoc(ch: Session, id: DocId): Doc | null {
   try {
     const doc = JSON.parse(readFileSync(join(ch.docs, `${id}.json`), "utf8"));
-    return typeof doc?.id === "string" && typeof doc.source === "string" && typeof doc.baseDir === "string" && typeof doc.createdAt === "string" && (doc.title === undefined || typeof doc.title === "string") ? (doc as Doc) : null;
+    return typeof doc?.id === "string" &&
+      typeof doc.source === "string" &&
+      typeof doc.baseDir === "string" &&
+      typeof doc.createdAt === "string" &&
+      (doc.title === undefined || typeof doc.title === "string")
+      ? (doc as Doc)
+      : null;
   } catch {
     return null;
   }
@@ -124,7 +143,12 @@ function readNewFeedback(ch: Session): { items: Feedback[]; next: number } | nul
   }
   const end = buf.lastIndexOf(0x0a);
   if (end < 0) return null;
-  const items = buf.subarray(0, end).toString("utf8").split("\n").filter(Boolean).flatMap((l) => parseFeedback(ch, l));
+  const items = buf
+    .subarray(0, end)
+    .toString("utf8")
+    .split("\n")
+    .filter(Boolean)
+    .flatMap((l) => parseFeedback(ch, l));
   return { items, next: from + end + 1 };
 }
 

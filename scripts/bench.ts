@@ -7,7 +7,6 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dir, "..");
 const N = Number(process.env.N ?? 20);
 
-
 const stats = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const q = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))]!;
@@ -30,7 +29,20 @@ async function viewer(cmd: string[], home: string, t: Target) {
   for (let i = 0; i < Math.min(N, 10); i++) {
     rmSync(trace, { force: true });
     const t0 = performance.now();
-    Bun.spawnSync(["tmux", "-L", sock, "new-session", "-d", "-s", "b", "-x", "120", "-y", "40", `PAIRTTY_HOME=${home} PAIRTTY_TRACE=${trace} PAIRTTY_IMAGES=0 ${cmd.join(" ")} view`]);
+    Bun.spawnSync([
+      "tmux",
+      "-L",
+      sock,
+      "new-session",
+      "-d",
+      "-s",
+      "b",
+      "-x",
+      "120",
+      "-y",
+      "40",
+      `PAIRTTY_HOME=${home} PAIRTTY_TRACE=${trace} PAIRTTY_IMAGES=0 ${cmd.join(" ")} view`,
+    ]);
     while (!Bun.spawnSync(["tmux", "-L", sock, "capture-pane", "-p", "-t", "b"]).stdout.toString().includes("Latency by service")) await Bun.sleep(2);
     outside.push(performance.now() - t0);
     while (!existsSync(trace)) await Bun.sleep(5);
@@ -40,7 +52,8 @@ async function viewer(cmd: string[], home: string, t: Target) {
       const vmrss = () => Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, "utf8"))![1]) / 1024;
       await Bun.sleep(300);
       rss.first = vmrss();
-      for (const f of ["layout", "diagram", "charts", "code", "interactive", "structured"]) Bun.spawnSync([...cmd, "show", join(t.root, `examples/${f}.oui`)], { env: { ...process.env, PAIRTTY_HOME: home } });
+      for (const f of ["layout", "diagram", "charts", "code", "interactive", "structured"])
+        Bun.spawnSync([...cmd, "show", join(t.root, `examples/${f}.oui`)], { env: { ...process.env, PAIRTTY_HOME: home } });
       for (let k = 0; k < 6; k++) Bun.spawnSync(["tmux", "-L", sock, "send-keys", "-t", "b", "["]);
       await Bun.sleep(1500);
       rss.after = vmrss();

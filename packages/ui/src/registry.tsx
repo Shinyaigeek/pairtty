@@ -14,13 +14,29 @@ import type { StatementId } from "@pairtty/store/types";
 
 /** Every component, in guide order. Validation, rendering, the guide and the tests all read this list. */
 export const COMPONENTS: PairttyComponent[] = [
-  Stack, Row, Card, Heading, Text, Separator, Callout,
-  Table, List, KV, Steps, Tree, Compare,
+  Stack,
+  Row,
+  Card,
+  Heading,
+  Text,
+  Separator,
+  Callout,
+  Table,
+  List,
+  KV,
+  Steps,
+  Tree,
+  Compare,
   Flow,
-  BarChart, Sparkline, LineChart, Progress,
-  Code, Diff,
+  BarChart,
+  Sparkline,
+  LineChart,
+  Progress,
+  Code,
+  Diff,
   Image,
-  Choice, Input,
+  Choice,
+  Input,
 ];
 
 export const registry: Record<string, PairttyComponent> = Object.fromEntries(COMPONENTS.map((c) => [c.name, c]));

@@ -347,7 +347,11 @@ for (const [how, flags, env] of BAD_NAMES) {
     const innerDoc = t.file("inner/docs/keep.json", "{}");
     const scoped = { ...env, PAIRTTY_HOME: inner };
 
-    for (const args of [["show", ...flags, example("layout")], ["feedback", ...flags], ["clear", ...flags]]) {
+    for (const args of [
+      ["show", ...flags, example("layout")],
+      ["feedback", ...flags],
+      ["clear", ...flags],
+    ]) {
       const r = t.cli(args, { env: scoped });
       expect(r.code).not.toBe(0);
       expect(r.out).toBe("");
@@ -384,7 +388,12 @@ test("a rejected session name is reported without a stack trace", () => {
 test.skipIf(process.env.HERDR_ENV !== "1")("inside herdr, show does not open a pane", () => {
   const t = box.current;
   const herdrEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("HERDR")));
-  const panes = () => (Bun.spawnSync(["herdr", "pane", "list"]).stdout.toString().match(/"pane_id"/g) ?? []).length;
+  const panes = () =>
+    (
+      Bun.spawnSync(["herdr", "pane", "list"])
+        .stdout.toString()
+        .match(/"pane_id"/g) ?? []
+    ).length;
   const before = panes();
   expect(before).toBeGreaterThan(0);
   const r = t.cli(["show", "--session", "herdr-check", example("code")], { env: herdrEnv });

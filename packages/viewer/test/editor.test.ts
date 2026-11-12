@@ -30,7 +30,10 @@ test("layout wraps at cell width with wide chars as 2 cells, and the caret follo
   expect(l.rows.map((r) => r.text)).toEqual(["あいうえお", "か"]);
   expect(l.cursor).toEqual({ row: 1, col: 2 });
   expect(layoutEditor({ text: "あいうえお", cursor: 5 }, 10)).toEqual({
-    rows: [{ text: "あいうえお", start: 0, end: 5 }, { text: "", start: 5, end: 5 }],
+    rows: [
+      { text: "あいうえお", start: 0, end: 5 },
+      { text: "", start: 5, end: 5 },
+    ],
     cursor: { row: 1, col: 0 },
   });
   expect(layoutEditor({ text: "ab\ncd", cursor: 2 }, 10).cursor).toEqual({ row: 0, col: 2 });

@@ -45,7 +45,9 @@ describe("no line exceeds the width (wide chars count as 2 cells)", () => {
 });
 
 test("every component is used by some example file, and every group has one", () => {
-  const all = exampleFiles().map((f) => f.src).join("\n");
+  const all = exampleFiles()
+    .map((f) => f.src)
+    .join("\n");
   expect(COMPONENTS.map((c) => c.name).filter((n) => !new RegExp(`\\b${n}\\(`).test(all))).toEqual([]);
   const files = new Set(exampleFiles().map((f) => f.name));
   for (const g of new Set(COMPONENTS.map((c) => c.group))) expect(files.has(g)).toBe(true);
@@ -59,7 +61,10 @@ test("statements report the rows they occupy, nested ones inside their parent", 
 });
 
 test("an image in kitty mode reports its placement and draws placeholder cells", () => {
-  const out = renderDoc(`root = Stack([t, img])\nt = Text("above")\nimg = Image("examples/assets/pairtty.png", "cap", 20)`, 60, { baseDir: ROOT, images: { w: 9, h: 18 } });
+  const out = renderDoc(`root = Stack([t, img])\nt = Text("above")\nimg = Image("examples/assets/pairtty.png", "cap", 20)`, 60, {
+    baseDir: ROOT,
+    images: { w: 9, h: 18 },
+  });
   expect(out.images).toHaveLength(1);
   const im = out.images[0]!;
   expect(im).toMatchObject({ line: 2, col: 0, cols: 20 });

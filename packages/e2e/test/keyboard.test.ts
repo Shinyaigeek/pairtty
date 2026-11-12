@@ -137,7 +137,13 @@ test("c comments on the focused statement, Japanese text intact", async () => {
   await caretShown(v);
   v.type("ここは 2k writes/s じゃなくて 5k です");
   v.keys("Enter");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "context", kind: "comment", text: "ここは 2k writes/s じゃなくて 5k です", at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "context",
+    kind: "comment",
+    text: "ここは 2k writes/s じゃなくて 5k です",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("c with nothing focused comments on root", async () => {

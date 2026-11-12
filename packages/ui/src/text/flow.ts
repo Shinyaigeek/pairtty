@@ -11,19 +11,40 @@ type V = { key: string; real: boolean; layer: number; lines: string[]; pExt: num
 /** One hop of an edge between adjacent layers. */
 type Seg = { edge: number; from: V; to: V; sFrom: number; sTo: number; track: number };
 
-const U = 1, D = 2, L = 4, R = 8;
+const U = 1,
+  D = 2,
+  L = 4,
+  R = 8;
 const BOX_CHARS: Record<number, string> = {
-  [U]: "│", [D]: "│", [U | D]: "│", [L]: "─", [R]: "─", [L | R]: "─",
-  [D | R]: "╭", [D | L]: "╮", [U | R]: "╰", [U | L]: "╯",
-  [U | D | R]: "├", [U | D | L]: "┤", [L | R | D]: "┬", [L | R | U]: "┴", [U | D | L | R]: "┼",
+  [U]: "│",
+  [D]: "│",
+  [U | D]: "│",
+  [L]: "─",
+  [R]: "─",
+  [L | R]: "─",
+  [D | R]: "╭",
+  [D | L]: "╮",
+  [U | R]: "╰",
+  [U | L]: "╯",
+  [U | D | R]: "├",
+  [U | D | L]: "┤",
+  [L | R | D]: "┬",
+  [L | R | U]: "┴",
+  [U | D | L | R]: "┼",
 };
 
 type Cell = { ch: string; fg?: string; bold?: boolean; bits: number; owner: number };
-const BOX = -1, TEXT = -3, SHARED = -2, EMPTY = -9;
+const BOX = -1,
+  TEXT = -3,
+  SHARED = -2,
+  EMPTY = -9;
 
 class Grid {
   cells: Cell[][] = [];
-  constructor(readonly w: number, readonly h: number) {
+  constructor(
+    readonly w: number,
+    readonly h: number,
+  ) {
     for (let y = 0; y < h; y++) this.cells.push(Array.from({ length: w }, () => ({ ch: " ", bits: 0, owner: EMPTY })));
   }
   at(x: number, y: number): Cell | undefined {
@@ -142,18 +163,19 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
     (ins.get(s.to) ?? ins.set(s.to, []).get(s.to)!).push(s);
   }
 
-  for (const ls of layers) for (const v of ls) {
-    if (!v.real) continue;
-    const ports = Math.max(ins.get(v)?.length ?? 0, outs.get(v)?.length ?? 0, 1);
-    const textW = Math.max(...v.lines.map(strWidth));
-    if (td) {
-      v.sExt = Math.max(textW, ports * 2 - 1) + 4;
-      v.pExt = v.lines.length + 2;
-    } else {
-      v.pExt = textW + 4;
-      v.sExt = Math.max(v.lines.length, ports * 2 - 1) + 2;
+  for (const ls of layers)
+    for (const v of ls) {
+      if (!v.real) continue;
+      const ports = Math.max(ins.get(v)?.length ?? 0, outs.get(v)?.length ?? 0, 1);
+      const textW = Math.max(...v.lines.map(strWidth));
+      if (td) {
+        v.sExt = Math.max(textW, ports * 2 - 1) + 4;
+        v.pExt = v.lines.length + 2;
+      } else {
+        v.pExt = textW + 4;
+        v.sExt = Math.max(v.lines.length, ports * 2 - 1) + 2;
+      }
     }
-  }
 
   layers.forEach((ls) => ls.forEach((v, i) => (v.order = i)));
   const bary = (v: V, up: boolean) => {
@@ -181,13 +203,26 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
     const drift = ls.reduce((a, v) => a + (center(v) - want(v)), 0) / Math.max(1, ls.length);
     for (const v of ls) v.s -= Math.round(drift);
   };
-  for (const ls of layers) place(ls, (v) => {
-    const i = ls.indexOf(v);
-    return ls.slice(0, i).reduce((a, u) => a + u.sExt + gap, 0) + v.sExt / 2;
-  });
+  for (const ls of layers)
+    place(ls, (v) => {
+      const i = ls.indexOf(v);
+      return ls.slice(0, i).reduce((a, u) => a + u.sExt + gap, 0) + v.sExt / 2;
+    });
   for (let it = 0; it < 4; it++) {
-    for (let l = 1; l < nLayers; l++) place(layers[l]!, (v) => mean((ins.get(v) ?? []).map((s) => center(s.from)), center(v)));
-    for (let l = nLayers - 2; l >= 0; l--) place(layers[l]!, (v) => mean((outs.get(v) ?? []).map((s) => center(s.to)), center(v)));
+    for (let l = 1; l < nLayers; l++)
+      place(layers[l]!, (v) =>
+        mean(
+          (ins.get(v) ?? []).map((s) => center(s.from)),
+          center(v),
+        ),
+      );
+    for (let l = nLayers - 2; l >= 0; l--)
+      place(layers[l]!, (v) =>
+        mean(
+          (outs.get(v) ?? []).map((s) => center(s.to)),
+          center(v),
+        ),
+      );
   }
   const minS = Math.min(...layers.flat().map((v) => v.s));
   for (const v of layers.flat()) v.s -= minS;
@@ -214,7 +249,8 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
   // Nudge a vertex by a cell or two when that turns its only incoming (or outgoing) hop into a straight line.
   const nudge = (v: V, delta: number, ls: V[]) => {
     const i = ls.indexOf(v);
-    const prev = ls[i - 1], next = ls[i + 1];
+    const prev = ls[i - 1],
+      next = ls[i + 1];
     const s = v.s + delta;
     if (prev && s < prev.s + prev.sExt + 1) return false;
     if (next && s + v.sExt + 1 > next.s) return false;
@@ -295,10 +331,12 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
     for (let i = 0; i < xyPts.length - 1; i++) {
       const [x0, y0] = xyPts[i]!;
       const [x1, y1] = xyPts[i + 1]!;
-      const dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0);
+      const dx = Math.sign(x1 - x0),
+        dy = Math.sign(y1 - y0);
       const n = Math.abs(x1 - x0) + Math.abs(y1 - y0);
       for (let k = 0; k < n; k++) {
-        const x = x0 + dx * k, y = y0 + dy * k;
+        const x = x0 + dx * k,
+          y = y0 + dy * k;
         grid.line(x, y, dx > 0 ? R : dx < 0 ? L : dy > 0 ? D : U, edge);
         grid.line(x + dx, y + dy, dx > 0 ? L : dx < 0 ? R : dy > 0 ? U : D, edge);
       }
@@ -319,7 +357,8 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
   for (const { edge, pts } of polylines) {
     const label = g.edges[edge]!.label;
     if (!label) continue;
-    if (!placeLabel(grid, pts, label, edge)) legend.push(`${g.labels.get(g.edges[edge]!.from) ?? g.edges[edge]!.from} → ${g.labels.get(g.edges[edge]!.to) ?? g.edges[edge]!.to}: ${label}`);
+    if (!placeLabel(grid, pts, label, edge))
+      legend.push(`${g.labels.get(g.edges[edge]!.from) ?? g.edges[edge]!.from} → ${g.labels.get(g.edges[edge]!.to) ?? g.edges[edge]!.to}: ${label}`);
   }
   return { grid, legend };
 }
@@ -359,9 +398,9 @@ function assignTracks(segs: Seg[]) {
   const done: Seg[] = [];
   for (const s of sorted) {
     for (let k = 0; ; k++) {
-      const clash = done.some((o) =>
-        (o.track === k && lo(s) <= hi(o) + 1 && lo(o) <= hi(s) + 1) ||
-        (s.sFrom === o.sTo && k >= o.track) || (s.sTo === o.sFrom && k <= o.track));
+      const clash = done.some(
+        (o) => (o.track === k && lo(s) <= hi(o) + 1 && lo(o) <= hi(s) + 1) || (s.sFrom === o.sTo && k >= o.track) || (s.sTo === o.sFrom && k <= o.track),
+      );
       if (!clash || k > segs.length * 2) {
         s.track = k;
         break;
@@ -403,8 +442,14 @@ function placeLabel(grid: Grid, pts: [number, number][], label: string, edge: nu
     const [y0, y1] = [Math.min(r.a[1], r.b[1]), Math.max(r.a[1], r.b[1])];
     const rows = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i).sort((p, q) => Math.abs(p - (y0 + y1) / 2) - Math.abs(q - (y0 + y1) / 2));
     for (const y of rows) {
-      for (const [lx, near, far] of [[x + 2, x + 1, x + 2 + len], [x - 1 - len, x - 1, x - 2 - len]] as const) {
-        const clear = (cx: number) => { const c = grid.at(cx, y); return !c || c.owner === EMPTY || c.owner === edge; };
+      for (const [lx, near, far] of [
+        [x + 2, x + 1, x + 2 + len],
+        [x - 1 - len, x - 1, x - 2 - len],
+      ] as const) {
+        const clear = (cx: number) => {
+          const c = grid.at(cx, y);
+          return !c || c.owner === EMPTY || c.owner === edge;
+        };
         if (lx >= 0 && lx + len <= grid.w && fits(lx, y, false) && grid.at(near, y)?.owner === EMPTY && clear(far)) {
           grid.text(lx, y, label, TEXT, { fg: "label" });
           return true;
@@ -420,7 +465,11 @@ function asList(g: Graph, width: number): Line[] {
   const lines: Line[] = [];
   const linked = new Set(g.edges.flatMap((e) => [e.from, e.to]));
   for (const e of g.edges) {
-    lines.push(...wrapSpans([span(name(e.from), { bold: true }), span(e.label ? ` ─${e.label}→ ` : " → ", { fg: "edge" }), span(name(e.to), { bold: true })], width, [span("    ")]));
+    lines.push(
+      ...wrapSpans([span(name(e.from), { bold: true }), span(e.label ? ` ─${e.label}→ ` : " → ", { fg: "edge" }), span(name(e.to), { bold: true })], width, [
+        span("    "),
+      ]),
+    );
   }
   for (const id of g.ids) if (!linked.has(id)) lines.push(...wrapSpans([span(name(id), { bold: true })], width));
   return lines;
@@ -437,7 +486,8 @@ export type FlowProps = {
 export function checkFlow(props: FlowProps): string | undefined {
   if (!props.nodes) return undefined;
   const known = new Set(props.nodes.map((n) => (typeof n === "string" ? n : n[0])));
-  for (const [a, b] of props.edges) for (const id of [a, b]) if (!known.has(id)) return `edge refers to unknown node "${id}" (declared nodes: ${[...known].join(", ")})`;
+  for (const [a, b] of props.edges)
+    for (const id of [a, b]) if (!known.has(id)) return `edge refers to unknown node "${id}" (declared nodes: ${[...known].join(", ")})`;
   return undefined;
 }
 
@@ -456,7 +506,15 @@ export function drawFlow(props: FlowProps, width: number): Line[] {
   const g: Graph = { ids, labels, edges: edges.map(([from, to, label]) => ({ from, to, label: label ?? "" })) };
   const lines: Line[] = props.title ? wrapSpans(inline(props.title, { bold: true }), width) : [];
   const other = direction === "TD" ? "LR" : "TD";
-  for (const [dir, maxLabel] of [[direction, 20], [direction, 14], [direction, 10], [other, 14], [other, 10], [direction, 7], [other, 7]] as const) {
+  for (const [dir, maxLabel] of [
+    [direction, 20],
+    [direction, 14],
+    [direction, 10],
+    [other, 14],
+    [other, 10],
+    [direction, 7],
+    [other, 7],
+  ] as const) {
     const res = layout(g, dir, maxLabel);
     if (res.grid.w <= width) {
       lines.push(...res.grid.toLines());

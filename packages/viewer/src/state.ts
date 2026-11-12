@@ -43,12 +43,35 @@ export type State = {
   seen: Record<string, DocId | null> | null;
 };
 
-export type Event = { type: "docs"; ids: DocId[] } | { type: "sessions"; list: SessionInfo[] } | { type: "loaded"; doc: Doc } | { type: "resize"; cols: number; rows: number } | Input;
+export type Event =
+  | { type: "docs"; ids: DocId[] }
+  | { type: "sessions"; list: SessionInfo[] }
+  | { type: "loaded"; doc: Doc }
+  | { type: "resize"; cols: number; rows: number }
+  | Input;
 
 export type Effect = { type: "load"; id: DocId } | { type: "switch"; session: string } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
 
 export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
-  return { ids: [], index: -1, doc: null, follow: true, scroll: 0, focus: null, hover: null, drafts: {}, draftsOfLeftDocs: {}, draftDocOfSession: {}, active: null, local: {}, commented: [], notice: null, sessions: [], seen: null, ...opts };
+  return {
+    ids: [],
+    index: -1,
+    doc: null,
+    follow: true,
+    scroll: 0,
+    focus: null,
+    hover: null,
+    drafts: {},
+    draftsOfLeftDocs: {},
+    draftDocOfSession: {},
+    active: null,
+    local: {},
+    commented: [],
+    notice: null,
+    sessions: [],
+    seen: null,
+    ...opts,
+  };
 }
 
 const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [] } satisfies Partial<State>;
@@ -103,7 +126,22 @@ function switchTo(s0: State, name: string): Result {
   const draftDocOfSession = s0.doc && s.draftsOfLeftDocs[s0.doc.id] ? { ...s.draftDocOfSession, [s0.session]: s0.doc.id } : s.draftDocOfSession;
   const info = s.sessions.find((x) => x.name === name);
   const seen = { ...s.seen, [name]: info?.latest ?? null };
-  return done({ ...s, ...FRESH, draftDocOfSession, session: name, pinned: true, ids: [], index: -1, doc: null, follow: true, seen, notice: `session ${info?.label ?? name}` }, { type: "switch", session: name });
+  return done(
+    {
+      ...s,
+      ...FRESH,
+      draftDocOfSession,
+      session: name,
+      pinned: true,
+      ids: [],
+      index: -1,
+      doc: null,
+      follow: true,
+      seen,
+      notice: `session ${info?.label ?? name}`,
+    },
+    { type: "switch", session: name },
+  );
 }
 
 /** The next session after this one, newest-drawn first; unread ones come before read ones. */
@@ -163,10 +201,10 @@ function submit(s: State, key: FieldKey): Result {
         { type: "emit", feedback: { docId, statementId: target.id, kind: "comment", text } },
       );
     case "input":
-      return done(
-        clampScroll({ ...closed, local: { ...s.local, [target.id]: { sent: text } satisfies FieldState }, notice: `answer sent for ${target.id}` }),
-        { type: "emit", feedback: { docId, statementId: target.id, kind: "input", text } },
-      );
+      return done(clampScroll({ ...closed, local: { ...s.local, [target.id]: { sent: text } satisfies FieldState }, notice: `answer sent for ${target.id}` }), {
+        type: "emit",
+        feedback: { docId, statementId: target.id, kind: "input", text },
+      });
   }
 }
 

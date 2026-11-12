@@ -29,14 +29,14 @@ echo 'root = Callout("Deploy finished", "success")' | pairtty show
 pairtty feedback --wait          # block until you answer, comment or ask in the viewer
 ```
 
-| Command | What it does |
-| --- | --- |
-| `pairtty show [file\|-] [--title T]` | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1. |
-| `pairtty view` | The viewer. Shows the newest doc and follows new ones. |
+| Command                                            | What it does                                                                                    |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `pairtty show [file\|-] [--title T]`               | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1.               |
+| `pairtty view`                                     | The viewer. Shows the newest doc and follows new ones.                                          |
 | `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout). |
-| `pairtty guide` | The OpenUI Lang guide, generated from the component library. |
-| `pairtty clear` | Delete this session's docs and feedback. |
-| `pairtty mcp` | Stdio MCP server for agents. |
+| `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                    |
+| `pairtty clear`                                    | Delete this session's docs and feedback.                                                        |
+| `pairtty mcp`                                      | Stdio MCP server for agents.                                                                    |
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
@@ -48,29 +48,29 @@ State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.
 
 The viewer works with the mouse alone, and every action also has a key. It turns on SGR mouse reporting (any-motion, for hover) and bracketed paste, and turns both off on `q`, on a signal and after a crash. herdr and tmux forward the reports to the pane. While mouse reporting is on, the terminal's own text selection usually needs Shift (or Option in some Mac terminals) held; `PAIRTTY_MOUSE=0` leaves the mouse to the terminal.
 
-| Mouse | Action |
-| --- | --- |
-| Wheel | Scroll three lines |
-| Click a block | Focus it (the innermost block under the pointer) |
-| `💬` at the right edge of the hovered or focused block | Open a comment box under the block |
-| Click a Choice option, then `[送信]` | Pick it (toggle it in a multi Choice), then send |
-| Click an Input field, or its `✓ sent` line to change the answer | Type into it |
-| `[送信]` / `[キャンセル]` under a box | Send / discard it |
-| Footer `[◀ 前]` `[次 ▶]` `[質問]` `[解除]` | Previous / next doc, ask the agent a question, clear focus |
+| Mouse                                                           | Action                                                     |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| Wheel                                                           | Scroll three lines                                         |
+| Click a block                                                   | Focus it (the innermost block under the pointer)           |
+| `💬` at the right edge of the hovered or focused block          | Open a comment box under the block                         |
+| Click a Choice option, then `[送信]`                            | Pick it (toggle it in a multi Choice), then send           |
+| Click an Input field, or its `✓ sent` line to change the answer | Type into it                                               |
+| `[送信]` / `[キャンセル]` under a box                           | Send / discard it                                          |
+| Footer `[◀ 前]` `[次 ▶]` `[質問]` `[解除]`                      | Previous / next doc, ask the agent a question, clear focus |
 
-| Key | Action |
-| --- | --- |
-| `j` / `k`, arrows | Scroll one line |
-| PgDn / PgUp, `space` / `b` | Scroll one page |
-| `g` / `G`, Home / End | Top / bottom |
-| `[` / `]` | Previous / next doc in history |
-| Tab / Shift-Tab | Focus the next / previous statement |
-| `c` | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
-| `a` | Ask the agent a free-form question |
-| arrows, `space`, Enter | On a focused Choice: move, select, send |
-| Enter | On a focused Input: start typing |
-| Esc | Unfocus |
-| `q` | Quit and restore the terminal |
+| Key                        | Action                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `j` / `k`, arrows          | Scroll one line                                                                      |
+| PgDn / PgUp, `space` / `b` | Scroll one page                                                                      |
+| `g` / `G`, Home / End      | Top / bottom                                                                         |
+| `[` / `]`                  | Previous / next doc in history                                                       |
+| Tab / Shift-Tab            | Focus the next / previous statement                                                  |
+| `c`                        | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
+| `a`                        | Ask the agent a free-form question                                                   |
+| arrows, `space`, Enter     | On a focused Choice: move, select, send                                              |
+| Enter                      | On a focused Input: start typing                                                     |
+| Esc                        | Unfocus                                                                              |
+| `q`                        | Quit and restore the terminal                                                        |
 
 Comment, ask and Input boxes are one text field. It wraps at the pane width, counts wide characters as two cells, and puts the terminal's own caret where you type, so an IME composes in place. Enter sends, Esc cancels, and Ctrl-J (or Alt-Enter) breaks a line where the field allows it. A paste arrives in one piece. Left / Right, Home / End (also Ctrl-A / Ctrl-E), Up / Down between wrapped rows, Backspace, Delete, Ctrl-W, Ctrl-U and Ctrl-K edit, and a click in the text moves the caret. Clicking elsewhere leaves a box open with its text, and Tab moves on from it.
 
@@ -121,7 +121,10 @@ export const Progress = pairtty(
     name: "Progress",
     description: "Labelled progress bars, one per row, e.g. migration or rollout progress.",
     props: z.object({
-      items: z.array(z.tuple([z.string(), z.number(), z.number().optional()])).min(1).describe("rows as [label, done, total?]; total defaults to 100"),
+      items: z
+        .array(z.tuple([z.string(), z.number(), z.number().optional()]))
+        .min(1)
+        .describe("rows as [label, done, total?]; total defaults to 100"),
     }),
     component: function Progress({ props }) {
       const width = useWidth();
@@ -208,28 +211,28 @@ Two more aliases live in the same block: `react-devtools-core`, which Ink import
 
 Measured on a 16-core Linux box with `bun scripts/bench.ts`: 20 runs for `show` and `feedback`, 10 viewer starts in a 120x40 tmux pane rendering `examples/structured.oui`, images off.
 
-| | `dist/pairtty` | `bun packages/cli/src/cli.ts` |
-| --- | --- | --- |
-| `show` cold start, spawn to exit | 57.8 ms median, 65.8 ms p90 | 118.9 ms median |
-| `feedback` (loads no rendering code) | 30.9 ms median | 20.2 ms median |
-| `view` first paint, process start to first frame written | 80.9 ms median, 88.2 ms p90 | 161.0 ms median |
-| `view` first paint seen by tmux | 98.0 ms median | 180.6 ms median |
-| Viewer RSS after first paint | 121.4 MB | 150.3 MB |
-| Viewer RSS after 7 docs and history browsing | 113.5 MB | 141.8 MB |
+|                                                          | `dist/pairtty`              | `bun packages/cli/src/cli.ts` |
+| -------------------------------------------------------- | --------------------------- | ----------------------------- |
+| `show` cold start, spawn to exit                         | 57.8 ms median, 65.8 ms p90 | 118.9 ms median               |
+| `feedback` (loads no rendering code)                     | 30.9 ms median              | 20.2 ms median                |
+| `view` first paint, process start to first frame written | 80.9 ms median, 88.2 ms p90 | 161.0 ms median               |
+| `view` first paint seen by tmux                          | 98.0 ms median              | 180.6 ms median               |
+| Viewer RSS after first paint                             | 121.4 MB                    | 150.3 MB                      |
+| Viewer RSS after 7 docs and history browsing             | 113.5 MB                    | 141.8 MB                      |
 
 For scale, `bun -e 1` takes about 10 ms and an idle Bun process holds 31 MB.
 
 What dominates, from `bun scripts/build.ts scripts/breakdown.ts dist/breakdown && dist/breakdown` (compiled the same way as `dist/pairtty`, three runs agree within a few ms):
 
-| Step | Time | RSS after |
-| --- | --- | --- |
-| runtime start and loading the 1 MB bundle, before any pairtty code runs | about 25 ms | 57 MB |
-| import zod, lang-core, React | 4 ms | 60 MB |
-| import Ink (Yoga's WebAssembly, chalk, its dependency tree) | 13 to 14 ms | 75 MB |
-| import react-lang and pairtty's components, `createLibrary` | 3 ms | 78 MB |
-| `check()`: lang-core parser from the JSON schema, parse, zod, checks | 6 ms | 82 MB |
-| first `renderDoc()`: react-lang parse, React render, Yoga layout, Ink output | 26 to 32 ms | 120 MB |
-| a second `renderDoc()` (Choice keys and resizes pay this) | 10 to 13 ms | 123 to 136 MB |
+| Step                                                                         | Time        | RSS after     |
+| ---------------------------------------------------------------------------- | ----------- | ------------- |
+| runtime start and loading the 1 MB bundle, before any pairtty code runs      | about 25 ms | 57 MB         |
+| import zod, lang-core, React                                                 | 4 ms        | 60 MB         |
+| import Ink (Yoga's WebAssembly, chalk, its dependency tree)                  | 13 to 14 ms | 75 MB         |
+| import react-lang and pairtty's components, `createLibrary`                  | 3 ms        | 78 MB         |
+| `check()`: lang-core parser from the JSON schema, parse, zod, checks         | 6 ms        | 82 MB         |
+| first `renderDoc()`: react-lang parse, React render, Yoga layout, Ink output | 26 to 32 ms | 120 MB        |
+| a second `renderDoc()` (Choice keys and resizes pay this)                    | 10 to 13 ms | 123 to 136 MB |
 
 So `show` is runtime and bundle load plus Ink's import: the components import Ink at module top, and validation needs the component modules for their zod schemas. The viewer's first frame adds one cold React render with Yoga layout, which is also where the extra RSS comes from: the first render grows the heap by about 38 MB.
 

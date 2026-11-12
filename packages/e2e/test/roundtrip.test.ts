@@ -3,7 +3,11 @@ import { useSandbox, type Viewer } from "../src/harness.ts";
 
 const box = useSandbox();
 
-const jsonLines = (text: string) => text.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const jsonLines = (text: string) =>
+  text
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
 
 const QUESTION = `title = "Pick a store"
 root = Stack([pick])

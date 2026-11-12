@@ -6,7 +6,11 @@ const SLOW_LINK_GAP_MS = 100;
 const SEPARATE_READS_MS = 60;
 
 const NOTE = `root = Text("a short doc")`;
-const footer = (screen: string) => screen.split("\n").filter((l) => l.trim()).at(-1)!;
+const footer = (screen: string) =>
+  screen
+    .split("\n")
+    .filter((l) => l.trim())
+    .at(-1)!;
 const position = (screen: string) => /(\d+\/\d+)/.exec(screen.split("\n")[0]!)?.[1];
 
 function rows(screen: string): string[] {

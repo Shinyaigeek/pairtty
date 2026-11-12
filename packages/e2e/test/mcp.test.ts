@@ -221,7 +221,7 @@ test("each item is delivered once between await_feedback and `pairtty feedback`"
 test("a malformed JSON line does not kill the server", async () => {
   const w = new Wire(box.current);
   w.send("this is { not json");
-  w.send("{\"jsonrpc\":\"2.0\",\"id\":");
+  w.send('{"jsonrpc":"2.0","id":');
   w.send(ping(7));
   expect((await w.reply(7)).result).toEqual({});
 });

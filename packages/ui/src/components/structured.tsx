@@ -46,7 +46,14 @@ export const List = pairtty(
             const marker = props.ordered ? `${counters[depth]}. ` : ["• ", "◦ ", "▪ "][depth % 3]!;
             const pad = "  ".repeat(depth);
             if (strWidth(pad + marker) >= width) return <Para key={i} text={raw.trim()} />;
-            return <Para key={i} text={raw.trim()} prefix={[{ text: pad }, { text: marker, fg: "accent" }]} indent={[{ text: " ".repeat(strWidth(pad + marker)) }]} />;
+            return (
+              <Para
+                key={i}
+                text={raw.trim()}
+                prefix={[{ text: pad }, { text: marker, fg: "accent" }]}
+                indent={[{ text: " ".repeat(strWidth(pad + marker)) }]}
+              />
+            );
           })}
         </Box>
       );
@@ -105,26 +112,28 @@ export const Steps = pairtty(
     component: function Steps({ props }) {
       const width = useWidth();
       return (
-      <Box flexDirection="column">
-        {props.steps.map(([label, status, detail], i) => {
-          const s = STEP[status];
-          const last = i === props.steps.length - 1;
-          return (
-            <Box key={i}>
-              <Box width={2} flexShrink={0} flexDirection="column">
-                <Text color={color(s.fg)} bold>
-                  {s.icon}
-                </Text>
-                {last ? null : <Box flexGrow={1} borderStyle={LINE} borderTop={false} borderBottom={false} borderRight={false} borderLeftColor={color("border")} />}
+        <Box flexDirection="column">
+          {props.steps.map(([label, status, detail], i) => {
+            const s = STEP[status];
+            const last = i === props.steps.length - 1;
+            return (
+              <Box key={i}>
+                <Box width={2} flexShrink={0} flexDirection="column">
+                  <Text color={color(s.fg)} bold>
+                    {s.icon}
+                  </Text>
+                  {last ? null : (
+                    <Box flexGrow={1} borderStyle={LINE} borderTop={false} borderBottom={false} borderRight={false} borderLeftColor={color("border")} />
+                  )}
+                </Box>
+                <WithWidth width={Math.max(1, width - 2)}>
+                  <Para text={label} style={status === "todo" ? { fg: "muted" } : { bold: status === "doing" }} />
+                  {detail ? <Para text={detail} style={{ fg: "muted" }} /> : null}
+                </WithWidth>
               </Box>
-              <WithWidth width={Math.max(1, width - 2)}>
-                <Para text={label} style={status === "todo" ? { fg: "muted" } : { bold: status === "doing" }} />
-                {detail ? <Para text={detail} style={{ fg: "muted" }} /> : null}
-              </WithWidth>
-            </Box>
-          );
-        })}
-      </Box>
+            );
+          })}
+        </Box>
       );
     },
   }),

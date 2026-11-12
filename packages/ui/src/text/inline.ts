@@ -115,6 +115,5 @@ function merge(line: Line): Line {
 }
 
 function sameStyle(a: Span, b: Span): boolean {
-  return a.fg === b.fg && a.bg === b.bg && !!a.bold === !!b.bold && !!a.dim === !!b.dim &&
-    !!a.italic === !!b.italic && !!a.underline === !!b.underline;
+  return a.fg === b.fg && a.bg === b.bg && !!a.bold === !!b.bold && !!a.dim === !!b.dim && !!a.italic === !!b.italic && !!a.underline === !!b.underline;
 }

@@ -2,10 +2,10 @@
   "name": "pairtty",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "bin": {
     "pairtty": "./src/cli.ts"
   },
+  "type": "module",
   "dependencies": {
     "@pairtty/store": "workspace:*",
     "@pairtty/ui": "workspace:*",

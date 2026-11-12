@@ -3,10 +3,23 @@ import { inputReader, parseInput, parseKeys } from "../src/keys.ts";
 
 test("escape sequences, control keys and UTF-8 text become key events", () => {
   expect(parseKeys("\x1b[A\x1b[B\x1b[5~\x1b[6~\t\x1b[Z\r\x7f\x1b[3~\n\x1b\r")).toEqual([
-    { name: "up" }, { name: "down" }, { name: "pageup" }, { name: "pagedown" }, { name: "tab" }, { name: "backtab" }, { name: "enter" }, { name: "backspace" },
-    { name: "delete" }, { name: "newline" }, { name: "newline" },
+    { name: "up" },
+    { name: "down" },
+    { name: "pageup" },
+    { name: "pagedown" },
+    { name: "tab" },
+    { name: "backtab" },
+    { name: "enter" },
+    { name: "backspace" },
+    { name: "delete" },
+    { name: "newline" },
+    { name: "newline" },
   ]);
-  expect(parseKeys("日本😀")).toEqual([{ name: "char", ch: "日" }, { name: "char", ch: "本" }, { name: "char", ch: "😀" }]);
+  expect(parseKeys("日本😀")).toEqual([
+    { name: "char", ch: "日" },
+    { name: "char", ch: "本" },
+    { name: "char", ch: "😀" },
+  ]);
   expect(parseKeys("\x1b")).toEqual([{ name: "escape" }]);
   expect(parseKeys("\x1b_Gi=31;OK\x1b\\q")).toEqual([{ name: "char", ch: "q" }]);
 });
