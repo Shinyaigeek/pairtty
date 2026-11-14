@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Components, Define } from "./config.ts";
 import { COMPONENTS } from "./registry.tsx";
 
 type Def = { type: string; [k: string]: any };
@@ -43,21 +44,41 @@ const indent = (text: string, pad: string) =>
     .map((l) => pad + l)
     .join("\n");
 
-/** The agent guide, generated from the zod schemas, descriptions and examples of every component. */
-export function guide(): string {
+const entry = (name: string, description: string, args: { name: string; optional: boolean; type: string; description?: string }[], example: string) => {
+  const arg = (a: { name: string; optional: boolean }) => (a.optional ? `${a.name}?` : a.name);
+  const lines = args.map((a) => `    ${arg(a)}: ${a.type}. ${a.description ?? ""}`.trimEnd());
+  return [`  ${name}(${args.map(arg).join(", ")})`, `    ${description}`, ...lines, "    example:", indent(example, "      ")].join("\n");
+};
+
+const builtIn = (c: (typeof COMPONENTS)[number]) => {
+  const shape = (c.props as z.ZodObject).shape as Record<string, z.ZodType>;
+  const args = Object.entries(shape).map(([name, s]) => ({ name, optional: def(s).type === "optional", type: typeOf(s), description: s.description }));
+  return entry(c.name, c.description ?? "", args, c.example);
+};
+
+const custom = (d: Define) => entry(d.name, d.description, d.args, d.example);
+
+const SYNTAX_EXAMPLE = ["Stack", "Heading", "Steps", "Choice"];
+
+/**
+ * The agent guide, generated from the zod schemas, descriptions and examples of every component the
+ * agent may call. Without `components`, that is every built-in.
+ */
+export function guide(components?: Components): string {
+  const on = (name: string) => !components || components.enabled.has(name);
   const groups = new Map<string, string[]>();
-  for (const c of COMPONENTS) {
-    const shape = (c.props as z.ZodObject).shape as Record<string, z.ZodType>;
-    const optional = (s: z.ZodType) => def(s).type === "optional";
-    const sig = Object.entries(shape)
-      .map(([k, s]) => (optional(s) ? `${k}?` : k))
-      .join(", ");
-    const args = Object.entries(shape)
-      .map(([k, s]) => `    ${optional(s) ? `${k}?` : k}: ${typeOf(s)}. ${s.description ?? ""}`.trimEnd())
-      .join("\n");
-    const entry = `  ${c.name}(${sig})\n    ${c.description}\n${args}\n    example:\n${indent(c.example, "      ")}`;
-    groups.set(c.group, [...(groups.get(c.group) ?? []), entry]);
-  }
+  for (const c of COMPONENTS.filter((c) => on(c.name))) groups.set(c.group, [...(groups.get(c.group) ?? []), builtIn(c)]);
+  if (components?.defines.size) groups.set("Custom", [...components.defines.values()].map(custom));
+  const example = SYNTAX_EXAMPLE.every(on)
+    ? `
+Example:
+  title = "Deploy plan"
+  root = Stack([head, steps, pick])
+  head = Heading("Deploy plan")
+  steps = Steps([["Build", "done"], ["Migrate", "doing", "2 of 5 tables"], ["Switch traffic", "todo"]])
+  pick = Choice("Roll out now?", ["Yes", "Wait for review"])
+`
+    : "";
   return `# pairtty: OpenUI Lang for the terminal
 
 Write an OpenUI Lang program. pairtty validates it and draws it in a terminal pane the user opened with \`pairtty view\`.
@@ -74,14 +95,7 @@ Syntax:
   optional argument, and leave trailing optional arguments out.
 - There are no """triple-quoted""" strings. \`//\` starts a comment.
 - Inline markup in text: **bold**, \`code\`, _em_. Japanese and other wide text is measured as 2 cells.
-
-Example:
-  title = "Deploy plan"
-  root = Stack([head, steps, pick])
-  head = Heading("Deploy plan")
-  steps = Steps([["Build", "done"], ["Migrate", "doing", "2 of 5 tables"], ["Switch traffic", "todo"]])
-  pick = Choice("Roll out now?", ["Yes", "Wait for review"])
-
+${example}
 Errors come back as \`line: message\`, with the line of the statement at fault. Fix those statements and render again.
 
 ## Components
