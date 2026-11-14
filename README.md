@@ -6,7 +6,7 @@ The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI 
 
 The price of React and Yoga is startup and memory: the compiled viewer paints its first frame about 81 ms after it starts and holds about 121 MB. See [Numbers](#numbers).
 
-pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one.
+By default pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one. Inside herdr, the [config file](#config) can have pairtty open the viewer in a new pane instead.
 
 ## Install
 
@@ -45,6 +45,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                    |
 | `pairtty clear`                                    | Delete this session's docs and feedback.                                                        |
 | `pairtty mcp`                                      | Stdio MCP server for agents.                                                                    |
+| `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
@@ -189,6 +190,35 @@ The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty f
 {"docId":"0mw21ani8-0hxa7","kind":"ask","text":"why not both?","at":"..."}
 ```
 
+## Config
+
+pairtty reads `$PAIRTTY_CONFIG`, else `${XDG_CONFIG_HOME:-~/.config}/pairtty/config.toml`. Without the file, every built-in component is on and pairtty never opens a viewer. `show`, `guide` and every MCP tool call read the file again, so an edit applies without restarting the MCP server. `pairtty config` checks it. Each error names the file and the key, for example `config.toml: components.define[0].name: must be PascalCase, like Risk`, and unknown keys are errors.
+
+```toml
+[components]
+only = ["Stack", "Heading", "Text", "Table", "Callout"] # optional: the built-ins to keep
+exclude = ["Image"] # optional: applied after only
+
+[[components.define]]
+name = "Risk"
+description = "A risk the user should weigh, with how bad it is."
+args = [{ name = "text", type = "string", description = "what can go wrong" }, { name = "severity", type = '"warn" | "error"', optional = true }]
+body = 'Callout(text, severity)'
+example = 'root = Risk("The migration locks the users table", "error")'
+
+[viewer]
+open = "herdr" # "never" (the default) or "herdr"
+direction = "right" # where the new pane goes: right or down
+ratio = 0.4 # optional, passed to herdr --ratio
+focus = false # whether the new pane takes focus
+```
+
+A turned-off built-in is gone from `pairtty guide` and `get_ui_guide`, and a program that calls it is rejected with ``<stdin>:3: `Image` is turned off in ~/.config/pairtty/config.toml``.
+
+A custom component is a macro. Before validation, pairtty replaces each call with its `body`, putting each argument's text where the body names it. A missing optional argument becomes `null`. The body may call a built-in that is turned off, so `exclude` plus a define gives the agent a narrower version of a component. A body may also call another custom component. The guide lists custom components under Custom, with their arguments and example. Each `example` must pass `pairtty show`, or the config is rejected. The stored doc holds the expanded program, so the viewer needs no config, and a doc drawn earlier still shows after the config changes.
+
+With `open = "herdr"`, a render that finds no viewer running inside a herdr pane (`HERDR_PANE_ID` is set) runs `herdr pane split` on the agent's pane and starts `pairtty view --session <this session>` in the new pane. `HERDR_BIN_PATH` points at another `herdr`. `pairtty show` and `render_ui` say that pairtty opened the pane. A render within 5 seconds of a launch does not open a second pane while the first viewer starts. If herdr fails, the doc is stored and the message says why no pane opened. Outside herdr, `open = "herdr"` changes nothing.
+
 ## Agents
 
 In Claude Code, install the plugin. It brings the skill and the MCP server:
@@ -199,7 +229,7 @@ In Claude Code, install the plugin. It brings the skill and the MCP server:
 
 Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add Shinyaigeek/pairtty`, then `/plugin install pairtty@pairtty`.
 
-The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and never to claim it opened a pane. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
+The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and to say a pane opened only when `render_ui` or `pairtty show` reports that pairtty opened one. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
 
 Other agents that read Agent Skills (Codex, Gemini CLI, opencode, pi) use the same skill through the CLI. Copy or link `skills/pairtty` into the agent's skills directory, for example `~/.agents/skills/pairtty`.
 
@@ -275,9 +305,9 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 ```
 
 - `packages/store` is the filesystem bus and the `Doc` and `Feedback` types.
-- `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
+- `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
 - `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
-- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc.
+- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `herdr.ts` opens a viewer pane in herdr.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
 
 A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module.
