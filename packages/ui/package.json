@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./config": "./src/config.ts",
     "./context": "./src/context.tsx",
     "./guide": "./src/guide.ts",
     "./ink/lines": "./src/ink/lines.tsx",

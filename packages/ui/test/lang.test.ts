@@ -43,9 +43,10 @@ test.each([
 });
 
 test("a valid program yields its title, statement ids and unreachable-statement warnings", () => {
-  const r = check(`title = "Hi"\nroot = Stack([a, pick])\na = Text("x")\npick = Choice("q", ["y", "n"])\nstray = Text("z")`, { baseDir: ROOT });
-  expect(r).toEqual({
+  const source = `title = "Hi"\nroot = Stack([a, pick])\na = Text("x")\npick = Choice("q", ["y", "n"])\nstray = Text("z")`;
+  expect(check(source, { baseDir: ROOT })).toEqual({
     ok: true,
+    source,
     title: "Hi",
     statements: ["root", "a", "pick"],
     warnings: [{ line: 5, message: "`stray` is defined but not reachable from root" }],

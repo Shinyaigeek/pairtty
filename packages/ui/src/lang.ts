@@ -1,11 +1,14 @@
 import { createParser, type ElementNode, type ParseResult } from "@openuidev/lang-core";
 import type { z } from "zod";
+import type { Components } from "./config.ts";
+import { expand } from "./expand.ts";
 import { library, registry } from "./registry.tsx";
 
 /** A problem in an OpenUI Lang program, located by the line of the statement it belongs to. */
 export type LangError = { line: number; message: string };
 
-export type Checked = { ok: true; title?: string; statements: string[]; warnings: LangError[] } | { ok: false; errors: LangError[] };
+/** On success `source` is the program with custom components expanded, which is what the viewer renders. */
+export type Checked = { ok: true; source: string; title?: string; statements: string[]; warnings: LangError[] } | { ok: false; errors: LangError[] };
 
 let parser: ReturnType<typeof createParser> | undefined;
 const parse = (src: string): ParseResult => (parser ??= createParser(library.toJSONSchema(), "Stack")).parse(src);
@@ -15,6 +18,8 @@ type Scan = {
   statements: Map<string, number>;
   /** Identifier -> first line it is used on outside its own `name =`. */
   uses: Map<string, number>;
+  /** Called name -> first line it is called on. */
+  calls: Map<string, number>;
   /** Line of an argument written as `name: value`, which OpenUI Lang does not have. */
   namedArg?: number;
   /** Line of a `"""` string. */
@@ -25,7 +30,7 @@ type Scan = {
 
 /** lang-core's tokens carry no offsets, so locate statements, references and common mistakes by rescanning. */
 export function scan(src: string): Scan {
-  const out: Scan = { statements: new Map(), uses: new Map() };
+  const out: Scan = { statements: new Map(), uses: new Map(), calls: new Map() };
   const opens: number[] = [];
   let line = 1;
   let quote = "";
@@ -66,7 +71,9 @@ export function scan(src: string): Scan {
       const word = /^[A-Za-z_$][\w$]*/.exec(src.slice(i))![0];
       const after = src.slice(i + word.length).match(/^[ \t]*(.)/)?.[1];
       if (after === ":" && opens.length) out.namedArg ??= line;
-      else if (after !== "(" && !out.uses.has(word)) out.uses.set(word, line);
+      else if (after === "(") {
+        if (!out.calls.has(word)) out.calls.set(word, line);
+      } else if (!out.uses.has(word)) out.uses.set(word, line);
       i += word.length - 1;
     }
   }
@@ -116,16 +123,23 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
   return out;
 }
 
-const issuePath = (path: PropertyKey[]) => path.map((p, i) => (typeof p === "number" ? `[${p}]` : i ? `.${String(p)}` : String(p))).join("");
+export const issuePath = (path: PropertyKey[]) => path.map((p, i) => (typeof p === "number" ? `[${p}]` : i ? `.${String(p)}` : String(p))).join("");
 
 /**
  * Validate a program the way `show` and `render_ui` need: every lang-core error is fatal (it would
  * silently drop the element), then each element's props go through its zod schema, which also checks
  * the tuples and enums nested inside lists, then each component's own `check`.
+ *
+ * Custom components are expanded first. Lines always come from a scan of `src` as written, so an
+ * argument that spans lines and appears twice in a body does not shift the lines after it.
+ * Without `components`, every built-in is on and there are no custom components.
  */
-export function check(src: string, opts: { baseDir: string }): Checked {
+export function check(src: string, opts: { baseDir: string; components?: Components }): Checked {
   const s = scan(src);
   const at = (id: string | undefined) => (id && s.statements.get(id)) || 1;
+  const statementAt = (line: number) => Math.max(1, ...[...s.statements.values()].filter((l) => l <= line));
+  const c = opts.components;
+  const defines = c?.defines ?? new Map();
   const errors: LangError[] = [];
   if (s.tripleQuote) errors.push({ line: s.tripleQuote, message: 'OpenUI Lang has no """ strings; a normal "..." string may span several lines' });
   if (s.namedArg)
@@ -136,12 +150,21 @@ export function check(src: string, opts: { baseDir: string }): Checked {
   if (s.unclosed) errors.push({ line: s.unclosed, message: "unclosed bracket or string starts here" });
   if (errors.length) return { ok: false, errors };
 
-  const r = parse(src);
+  // A define's body may use a built-in the agent cannot call directly, so only the source as written is checked.
+  for (const [name, line] of s.calls)
+    if (c && registry[name] && !c.enabled.has(name))
+      errors.push({ line: statementAt(line), message: `\`${name}\` is turned off in ${c.from}; run \`pairtty guide\` for the list` });
+  const expanded = expand(src, defines);
+  if (!expanded.ok) for (const e of expanded.errors) errors.push({ line: statementAt(e.line), message: e.message });
+  if (errors.length || !expanded.ok) return { ok: false, errors: dedupe(errors) };
+
+  const callable = [...(c?.enabled ?? Object.keys(registry)), ...defines.keys()];
+  const r = parse(expanded.src);
   for (const e of r.meta.errors) {
     if (e.code === "unknown-component") {
       errors.push({
         line: at(e.statementId),
-        message: `unknown component \`${e.component}\`${didYouMean(e.component, Object.keys(registry))}; run \`pairtty guide\` for the list`,
+        message: `unknown component \`${e.component}\`${didYouMean(e.component, callable)}; run \`pairtty guide\` for the list`,
       });
     } else if (e.code === "no-root") {
       errors.push({ line: 1, message: "no `root = Component(...)` statement" });
@@ -173,7 +196,13 @@ export function check(src: string, opts: { baseDir: string }): Checked {
   const titleM = /^title[ \t]*=[ \t]*("(?:[^"\\\n]|\\.)*")[ \t]*$/m.exec(src);
   const warnings = r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` }));
   const statements = elements(r.root).flatMap(({ el }) => (el.statementId ? [el.statementId] : []));
-  return { ok: true, title: titleM ? (JSON.parse(titleM[1]!) as string) : undefined, statements: [...new Set(statements)], warnings };
+  return {
+    ok: true,
+    source: expanded.src,
+    title: titleM ? (JSON.parse(titleM[1]!) as string) : undefined,
+    statements: [...new Set(statements)],
+    warnings,
+  };
 }
 
 function dedupe(errors: LangError[]): LangError[] {
