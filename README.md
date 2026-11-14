@@ -10,11 +10,19 @@ pairtty never opens a pane, window or browser on its own. If no viewer is runnin
 
 ## Install
 
+```sh
+curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh
+```
+
+`install.sh` downloads the binary for your OS and CPU (Linux or macOS, x64 or arm64) from the latest GitHub Release into `~/.local/bin`. `PAIRTTY_VERSION=v0.1.0` pins a release, and `PAIRTTY_INSTALL_DIR` changes the directory. The binary is about 112 MB because the Bun runtime is inside it.
+
+### From source
+
 Requires Bun 1.3.13 or newer.
 
 ```sh
 bun install
-bun run build                  # writes dist/pairtty, a single binary (about 112 MB, the Bun runtime is inside)
+bun run build                  # writes dist/pairtty
 ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
 ```
 
@@ -181,19 +189,19 @@ The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty f
 {"docId":"0mw21ani8-0hxa7","kind":"ask","text":"why not both?","at":"..."}
 ```
 
-## Claude Code
+## Agents
 
-```sh
-claude mcp add pairtty -- "$PWD/dist/pairtty" mcp
+In Claude Code, install the plugin. It brings the skill and the MCP server:
+
+```
+/plugin install pairtty --marketplace Shinyaigeek/pairtty
 ```
 
-The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. To teach the agent when to use it, link the skill:
+Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add Shinyaigeek/pairtty`, then `/plugin install pairtty@pairtty`.
 
-```sh
-ln -s "$PWD/skills/pairtty" ~/.claude/skills/pairtty
-```
+The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and never to claim it opened a pane. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
 
-The skill tells the agent to use pairtty only when you ask to see something, and never to claim it opened a pane.
+Other agents that read Agent Skills (Codex, Gemini CLI, opencode, pi) use the same skill through the CLI. Copy or link `skills/pairtty` into the agent's skills directory, for example `~/.agents/skills/pairtty`.
 
 ## Images
 
@@ -253,6 +261,8 @@ bun run fmt                          # oxfmt rewrites code and JSON in place (`b
 ```
 
 `bun test` on its own runs both the unit tests and the e2e suite.
+
+To release, set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`, merge, and push the tag `v<version>`. `.github/workflows/release.yml` builds the four binaries on native runners, installs each through `install.sh` and renders a doc with it, then attaches them to a GitHub Release. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts` or the plugin run the same builds without releasing.
 
 Every pull request that changes code adds an ADR. See [docs/adr](docs/adr/README.md).
 

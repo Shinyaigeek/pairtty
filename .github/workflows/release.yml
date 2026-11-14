@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - install.sh
+      - scripts/build.ts
+      - .claude-plugin/**
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The CLI, the plugin and the tag agree on the version
+        run: |
+          cli=$(jq -r .version packages/cli/package.json)
+          plugin=$(jq -r .version .claude-plugin/plugin.json)
+          echo "cli=$cli plugin=$plugin ref=$GITHUB_REF_NAME"
+          test "$cli" = "$plugin"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$cli"; fi
+
+  build:
+    needs: versions
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-26.04, asset: pairtty-linux-x64 }
+          - { runner: ubuntu-26.04-arm, asset: pairtty-linux-arm64 }
+          - { runner: macos-latest, asset: pairtty-darwin-arm64 }
+          - { runner: macos-15-intel, asset: pairtty-darwin-x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.13
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: mkdir -p out && mv dist/pairtty out/${{ matrix.asset }}
+      - name: install.sh installs the binary and it renders a doc
+        run: |
+          PAIRTTY_BASE_URL="file://$PWD/out" PAIRTTY_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
+          echo 'root = Callout("ok", "success")' | PAIRTTY_HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP/bin/pairtty" show
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.asset }}
+          path: out/${{ matrix.asset }}
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

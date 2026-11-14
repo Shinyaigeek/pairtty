@@ -1,0 +1,14 @@
+{
+  "name": "pairtty",
+  "owner": {
+    "name": "Shinyaigeek"
+  },
+  "description": "pairtty: generative UI for coding agents, drawn in the terminal.",
+  "plugins": [
+    {
+      "name": "pairtty",
+      "source": "./",
+      "description": "Draw diagrams, tables, charts and clickable questions for the user in a pairtty terminal pane, and read their answers back."
+    }
+  ]
+}
