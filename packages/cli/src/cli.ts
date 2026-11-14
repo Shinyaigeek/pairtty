@@ -12,10 +12,14 @@ const USAGE = `pairtty: generative UI for coding agents, OpenUI Lang drawn in th
   pairtty guide                       print the OpenUI Lang guide for the components
   pairtty clear                       remove all docs and feedback for this session
   pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
+  pairtty config                      check the config file and print what it turns on and off
 
   Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID or
   TMUX_PANE). --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
-  session drawn most recently unless --session pins one.`;
+  session drawn most recently unless --session pins one.
+
+  The config file ($PAIRTTY_CONFIG, else $XDG_CONFIG_HOME/pairtty/config.toml) can turn
+  components off, add your own, and have show open a viewer in a herdr pane when none runs.`;
 
 function fail(message: string): never {
   console.error(`pairtty: ${message}`);
@@ -38,10 +42,21 @@ function parseArgs(argv: string[]): Flags {
   return { positional, flags };
 }
 
+/** The config, or exit 1 with its errors. */
+async function config() {
+  const { formatConfigErrors, loadConfig } = await import("./config.ts");
+  const r = loadConfig();
+  if (!r.ok) {
+    console.error(formatConfigErrors(r).replace(/^/gm, "pairtty: "));
+    process.exit(1);
+  }
+  return r.config;
+}
+
 // Commands that render or validate load React, Ink and react-lang; feedback and clear do not.
 const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
   async show(f, ch) {
-    const { showSource } = await import("./show.ts");
+    const { showLine, showSource } = await import("./show.ts");
     const { formatErrors } = await import("@pairtty/ui/lang");
     const file = f.positional[0] ?? "-";
     const name = file === "-" ? "<stdin>" : file;
@@ -52,20 +67,18 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
       fail(`cannot read ${name}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
     }
     const title = f.flags.get("title");
-    const r = showSource(ch, source, { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined });
+    const r = showSource(
+      ch,
+      source,
+      { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined },
+      await config(),
+    );
     if (!r.ok) {
       console.error(formatErrors(r.errors).replace(/^/gm, `${name}:`));
       process.exit(1);
     }
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
-    const v = r.viewer;
-    console.log(
-      v === "here"
-        ? `shown ${r.doc.id} in the open viewer`
-        : v === "none"
-          ? `stored ${r.doc.id}; no viewer is open (run \`pairtty view\` in a pane to see it)`
-          : `stored ${r.doc.id} in session ${ch.name}; the open viewer is on ${v.other} (press s there to switch)`,
-    );
+    console.log(showLine(ch, r.doc.id, r.viewer));
   },
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui");
@@ -83,7 +96,12 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   },
   async guide() {
     const { guide } = await import("@pairtty/ui/guide");
-    process.stdout.write(guide());
+    process.stdout.write(guide((await config()).components));
+  },
+  async config() {
+    const c = await config();
+    const { configSummary } = await import("./config.ts");
+    console.log(`${c.path}\nok: ${configSummary(c)}`);
   },
   clear(_f, ch) {
     clearSession(ch);

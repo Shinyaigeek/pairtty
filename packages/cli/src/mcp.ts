@@ -1,3 +1,4 @@
+import { formatConfigErrors, loadConfig, type Config } from "./config.ts";
 import { showSource, whereText } from "./show.ts";
 import { guide } from "@pairtty/ui/guide";
 import { formatErrors } from "@pairtty/ui/lang";
@@ -7,18 +8,35 @@ type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Request = { jsonrpc: "2.0"; id?: number | string | null; method: string; params?: Record<string, unknown> };
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
-const INSTRUCTIONS = `pairtty draws UI in a terminal pane the user opens themselves with \`pairtty view\`.
-Use it only when the user asks to see something visually (a diagram, table, chart, comparison, a choice to click).
-Never claim a pane or window was opened; pairtty never opens one. Call get_ui_guide once for the OpenUI Lang guide, then render_ui.`;
+const USE = "Use it only when the user asks to see something visually (a diagram, table, chart, comparison, a choice to click).";
+const START = "Call get_ui_guide once for the OpenUI Lang guide, then render_ui.";
+
+/** Server instructions. A config with errors gets the default wording, which never claims a pane opened. */
+function instructions(): string {
+  const loaded = loadConfig();
+  if (loaded.ok && loaded.config.viewer.open === "herdr")
+    return `pairtty draws UI in a terminal pane running \`pairtty view\`. When none is running, pairtty opens one in a new herdr pane, and render_ui says when it did.
+${USE}
+Say a pane was opened only when render_ui reports that pairtty opened one. ${START}`;
+  return `pairtty draws UI in a terminal pane the user opens themselves with \`pairtty view\`.
+${USE}
+Never claim a pane or window was opened; pairtty never opens one. ${START}`;
+}
 
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: "text", text: t }], ...(isError ? { isError } : {}) });
+
+/** Read the config on every call, so edits apply without restarting the server. */
+function withConfig(fn: (c: Config) => ToolResult): ToolResult {
+  const r = loadConfig();
+  return r.ok ? fn(r.config) : text(`pairtty's config file has errors, which the user needs to fix:\n${formatConfigErrors(r)}`, true);
+}
 
 type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session, stop: AbortSignal): Promise<ToolResult> | ToolResult };
 
 const tools: Record<string, Tool> = {
   render_ui: {
     description:
-      "Render an OpenUI Lang program in the user's pairtty viewer (a terminal pane they opened). Call get_ui_guide first for the components. " +
+      "Render an OpenUI Lang program in the user's pairtty viewer. Call get_ui_guide first for the components. " +
       "Errors come back as `line N: message`: fix those statements and call again. Statement names are the statementId in feedback.",
     inputSchema: {
       type: "object",
@@ -30,21 +48,25 @@ const tools: Record<string, Tool> = {
       required: ["source"],
     },
     call(args, ch) {
-      if (typeof args.source !== "string") return text("render_ui needs a `source` string", true);
-      const r = showSource(ch, args.source, {
+      const source = args.source;
+      if (typeof source !== "string") return text("render_ui needs a `source` string", true);
+      const opts = {
         baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(),
         title: typeof args.title === "string" ? args.title : undefined,
+      };
+      return withConfig((config) => {
+        const r = showSource(ch, source, opts, config);
+        if (!r.ok)
+          return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
+        const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
+        return text(`Rendered doc ${r.doc.id}. ${whereText(ch, r.viewer)}\nStatement ids: ${r.statements.join(", ")}${warn}`);
       });
-      if (!r.ok)
-        return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
-      const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
-      return text(`Rendered doc ${r.doc.id}. ${whereText(ch, r.viewer)}\nStatement ids: ${r.statements.join(", ")}${warn}`);
     },
   },
   get_ui_guide: {
     description: "Return the pairtty guide: OpenUI Lang syntax, every component with its arguments, and examples.",
     inputSchema: { type: "object", properties: {} },
-    call: () => text(guide()),
+    call: () => withConfig((c) => text(guide(c.components))),
   },
   await_feedback: {
     description:
@@ -80,7 +102,7 @@ async function handle(req: Request, ch: Session, stop: AbortSignal): Promise<Jso
         protocolVersion: typeof req.params?.protocolVersion === "string" ? req.params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "pairtty", version: "0.1.0" },
-        instructions: INSTRUCTIONS,
+        instructions: instructions(),
       };
     case "ping":
       return {};

@@ -9,6 +9,7 @@
   "dependencies": {
     "@pairtty/store": "workspace:*",
     "@pairtty/ui": "workspace:*",
-    "@pairtty/viewer": "workspace:*"
+    "@pairtty/viewer": "workspace:*",
+    "zod": "^4"
   }
 }
