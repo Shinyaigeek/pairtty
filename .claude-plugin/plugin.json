@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "pairtty",
+  "version": "0.1.0",
+  "description": "Draw diagrams, tables, charts and clickable questions for the user in a pairtty terminal pane, and read their answers back.",
+  "author": {
+    "name": "Shinyaigeek"
+  },
+  "repository": "https://github.com/Shinyaigeek/pairtty",
+  "skills": ["./skills/pairtty"],
+  "mcpServers": {
+    "pairtty": {
+      "command": "pairtty",
+      "args": ["mcp"]
+    }
+  }
+}

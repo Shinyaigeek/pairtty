@@ -15,6 +15,16 @@ pairtty renders an OpenUI Lang program in a terminal pane. The user opens that p
 - Each agent has its own session, named after its terminal pane, so you never see another agent's docs or feedback. If the tool reports the viewer is on another session, add one short line: "It's in your session; press `s` in pairtty to switch."
 - Keep the chat reply short. The drawing carries the detail; do not restate it.
 
+## Setup
+
+pairtty is a separate binary. If `command -v pairtty` finds nothing, or the MCP tools fail to start, do not draw. Tell the user that pairtty is not installed and give them this command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh
+```
+
+It puts the binary for their OS and CPU in `~/.local/bin`. Run it only if the user says to. In Claude Code, the MCP tools start working after `/mcp` reconnects them or a new session starts. Until then, use the CLI below.
+
 ## How
 
 With the pairtty MCP server (tools `render_ui`, `get_ui_guide`, `await_feedback`, `clear_ui`):
