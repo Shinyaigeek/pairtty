@@ -14,9 +14,10 @@ Requires Bun 1.3.13 or newer.
 
 ```sh
 bun install
-bun run build                  # writes dist/pairtty, a single binary (about 112 MB, the Bun runtime is inside)
-ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
+bun run install-local          # builds dist/pairtty and links the CLI, the skill and the Claude Code MCP server
 ```
+
+`dist/pairtty` is a single binary of about 112 MB, because the Bun runtime is inside it. `bun run install-local` links `~/.local/bin/pairtty` to it. It links `skills/pairtty` into `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills`, for each of those agents that is installed. It also registers the MCP server in Claude Code at user scope. Every link points into the checkout, so after a change you run `bun run build` and nothing else. You can run the script again, and it never overwrites a real file. The `install-locally` skill in `.agents/skills` (linked from `.claude/skills`) teaches an agent to run it.
 
 `bun packages/cli/src/cli.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
 
@@ -183,17 +184,7 @@ The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty f
 
 ## Claude Code
 
-```sh
-claude mcp add pairtty -- "$PWD/dist/pairtty" mcp
-```
-
-The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. To teach the agent when to use it, link the skill:
-
-```sh
-ln -s "$PWD/skills/pairtty" ~/.claude/skills/pairtty
-```
-
-The skill tells the agent to use pairtty only when you ask to see something, and never to claim it opened a pane.
+`bun run install-local` registers the MCP server and links the skill. The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and never to claim it opened a pane.
 
 ## Images
 

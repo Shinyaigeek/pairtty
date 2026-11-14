@@ -17,7 +17,8 @@
     "herdr-kitty": "bun scripts/herdr-kitty.ts",
     "lint": "oxlint --deny-warnings",
     "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "fmt:check": "oxfmt --check",
+    "install-local": "bun scripts/install-local.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",
