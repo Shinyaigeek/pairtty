@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -22,7 +22,8 @@ export type Cell = { x: number; y: number };
 const matches = (screen: string, m: Matcher) => (typeof m === "string" ? screen.includes(m) : m instanceof RegExp ? m.test(screen) : m(screen));
 
 function cleanEnv(home: string): Env {
-  const env: Env = { ...process.env, PAIRTTY_HOME: home, PAIRTTY_IMAGES: "0", PAIRTTY_SESSION: "agent-a" };
+  // The user's own config must not reach a test; a test writes `config.toml` into the sandbox to use one.
+  const env: Env = { ...process.env, PAIRTTY_HOME: home, PAIRTTY_IMAGES: "0", PAIRTTY_SESSION: "agent-a", PAIRTTY_CONFIG: join(home, "config.toml") };
   for (const k of Object.keys(env)) if (/^(TMUX|HERDR)/.test(k)) delete env[k];
   delete env.PAIRTTY_MOUSE;
   return env;
@@ -148,6 +149,28 @@ export class McpClient {
 
 let sandboxes = 0;
 
+const FAKE_HERDR = `#!/usr/bin/env bun
+import { appendFileSync, readFileSync } from "node:fs";
+const args = process.argv.slice(2);
+const log = process.env.FAKE_HERDR_LOG;
+const calls = (() => { try { return readFileSync(log, "utf8").split("\\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } })();
+appendFileSync(log, JSON.stringify(args) + "\\n");
+if (args[0] === "pane" && args[1] === "split") {
+  if (process.env.FAKE_HERDR_FAIL) {
+    console.log(JSON.stringify({ error: { code: "pane_not_found", message: "pane not found" }, id: "cli:pane:split" }));
+    process.exit(1);
+  }
+  const n = calls.filter((c) => c[1] === "split").length + 2;
+  console.log(JSON.stringify({ id: "cli:pane:split", result: { pane: { agent_status: "unknown", cwd: "/", focused: false, pane_id: "w1:p" + n, tab_id: "w1:t1", workspace_id: "w1" }, type: "pane_info" } }));
+} else if (args[0] === "pane" && args[1] === "run" && !process.env.FAKE_HERDR_STALL) {
+  const split = calls.filter((c) => c[1] === "split").at(-1) ?? [];
+  const env = split.filter((_, i) => split[i - 1] === "--env").map((kv) => "'" + kv.replaceAll("'", "'\\\\''") + "' ");
+  const name = "herdr-" + args[2].replace(/\\W/g, "_");
+  const cmd = (env.length ? "env " + env.join("") : "") + args.slice(3).join(" ");
+  Bun.spawnSync(["tmux", "-L", process.env.FAKE_HERDR_TMUX, "new-session", "-d", "-s", name, "-x", "100", "-y", "30", cmd]);
+}
+`;
+
 const HOMES = join(tmpdir(), `pairtty-e2e-${process.getuid!()}`);
 const LEFTOVER_MS = 10 * 60_000;
 mkdirSync(HOMES, { recursive: true });
@@ -253,6 +276,32 @@ export class Sandbox {
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, content);
     return p;
+  }
+  /**
+   * A stand-in for herdr, for HERDR_BIN_PATH. It logs each call's argv, answers `pane split` the way
+   * herdr 0.9.5 does, and runs `pane run`'s command in a new pane of this sandbox's tmux server with
+   * the split's `--env`, the way herdr types it into the new pane's shell. With `fail`, split fails as
+   * herdr does for a pane that does not exist. With `stall`, run starts nothing, like a viewer still starting.
+   */
+  fakeHerdr(opts: { fail?: boolean; stall?: boolean } = {}): { bin: string; calls(): string[][]; pane(id: string): Pane } {
+    const log = join(this.home, "herdr-calls.jsonl");
+    const bin = this.file("fake-herdr.ts", FAKE_HERDR);
+    chmodSync(bin, 0o755);
+    this.env.FAKE_HERDR_LOG = log;
+    this.env.FAKE_HERDR_TMUX = this.sock;
+    if (opts.fail) this.env.FAKE_HERDR_FAIL = "1";
+    if (opts.stall) this.env.FAKE_HERDR_STALL = "1";
+    return {
+      bin,
+      calls: () =>
+        existsSync(log)
+          ? readFileSync(log, "utf8")
+              .split("\n")
+              .filter(Boolean)
+              .map((l) => JSON.parse(l))
+          : [],
+      pane: (id: string) => new Pane(this, `herdr-${id.replace(/\W/g, "_")}`),
+    };
   }
   appendFeedback(session: string, item: object) {
     mkdirSync(join(this.home, session), { recursive: true });
