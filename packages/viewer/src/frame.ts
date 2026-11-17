@@ -47,10 +47,10 @@ const labelOf = (s: State) => s.sessions.find((x) => x.name === s.session)?.labe
 
 function footerButtons(s: State): { text: string; action: FooterAction; on: boolean }[] {
   return [
-    { text: "[◀ 前]", action: "back", on: s.index > 0 },
-    { text: "[次 ▶]", action: "forward", on: s.index < s.ids.length - 1 },
-    { text: "[質問]", action: "ask", on: !!s.doc },
-    { text: "[解除]", action: "unfocus", on: s.focus !== null || s.active !== null },
+    { text: "[Prev]", action: "back", on: s.index > 0 },
+    { text: "[Next]", action: "forward", on: s.index < s.ids.length - 1 },
+    { text: "[Ask]", action: "ask", on: !!s.doc },
+    { text: "[Unfocus]", action: "unfocus", on: s.focus !== null || s.active !== null },
   ];
 }
 

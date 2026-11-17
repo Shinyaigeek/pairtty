@@ -66,8 +66,8 @@ export const FIELD_TOP = 1;
 export const FIELD_LEFT = 2;
 
 const BUTTONS = [
-  ["[送信]", "send"],
-  ["[キャンセル]", "cancel"],
+  ["[Send]", "send"],
+  ["[Cancel]", "cancel"],
 ] as const;
 
 function drawBox(

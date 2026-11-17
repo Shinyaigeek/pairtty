@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "description": "Generative UI for coding agents: OpenUI Lang rendered by react-lang into Ink, in the terminal.",
+  "license": "MIT",
+  "repository": "github:Shinyaigeek/pairtty",
   "workspaces": [
     "packages/*"
   ],

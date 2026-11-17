@@ -56,7 +56,7 @@ export const Choice = pairtty(
   defineComponent({
     name: "Choice",
     description:
-      "Question the user answers in the viewer by clicking options and 送信 (or Tab, arrows, space, Enter). The answer arrives as choice feedback with this statement's name. Give it its own statement.",
+      "Question the user answers in the viewer by clicking options and Send (or Tab, arrows, space, Enter). The answer arrives as choice feedback with this statement's name. Give it its own statement.",
     props: z.object({
       question: z.string().describe("what you are asking the user"),
       options: z.array(z.string()).min(1).describe("answers to pick from"),
@@ -83,7 +83,7 @@ export const Choice = pairtty(
           <Box gap={2}>
             <Hit id={id} action="send">
               <WithWidth width={SEND_W}>
-                <Para text="[送信]" style={BUTTON} />
+                <Para text="[Send]" style={BUTTON} />
               </WithWidth>
             </Hit>
             <WithWidth width={Math.max(1, width - SEND_W - 2)}>

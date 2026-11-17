@@ -7,6 +7,8 @@
     "name": "Shinyaigeek"
   },
   "repository": "https://github.com/Shinyaigeek/pairtty",
+  "license": "MIT",
+  "homepage": "https://github.com/Shinyaigeek/pairtty",
   "skills": ["./skills/pairtty"],
   "mcpServers": {
     "pairtty": {

@@ -80,5 +80,5 @@ test("Choice reports a click target per option and one for its send button", () 
     ["p", "option:1", 6, 7, 0, 20],
     ["p", "send", 7, 8, 0, 6],
   ]);
-  expect(stripAnsi(out.lines[7]!)).toStartWith("[送信]");
+  expect(stripAnsi(out.lines[7]!)).toStartWith("[Send]");
 });

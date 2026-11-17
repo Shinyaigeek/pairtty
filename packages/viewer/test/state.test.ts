@@ -145,36 +145,36 @@ test("hovering a block shows 💬 at its right edge; clicking it opens a comment
   expect(s.active).toBe("comment:intro" as never);
   const lines = screenText(s);
   expect(lines[2]).toContain("╭─ comment on intro ─");
-  expect(lines[4]).toMatch(/╰─+ \[送信\] \[キャンセル\] ╯/);
+  expect(lines[4]).toMatch(/╰─+ \[Send\] \[Cancel\] ╯/);
   s = drive(s, keys(ch("日"), ch("本"), ch("x"))).state;
   expect(frame(s).cursor).toEqual({ row: 3, col: 2 + 2 + 5 });
-  const sent = clickOn(s, "[送信]");
+  const sent = clickOn(s, "[Send]");
   expect(sent.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "日本x" } }]);
   expect(screenText(sent.state).join("\n")).not.toContain("comment on intro");
   expect(sent.state.commented).toEqual(["intro" as never]);
 });
 
-test("キャンセル and Esc close a comment box without sending", () => {
+test("Cancel and Esc close a comment box without sending", () => {
   const s = drive(mouseDoc(), keys({ name: "tab" }, ch("c"), ch("x"))).state;
-  const r = clickOn(s, "[キャンセル]");
+  const r = clickOn(s, "[Cancel]");
   expect(r.effects).toEqual([]);
   expect(r.state.drafts).toEqual({});
   expect(drive(s, keys({ name: "escape" })).state.drafts).toEqual({});
 });
 
-test("clicking Choice options picks one (single) or toggles (multi); 送信 sends and the answer stays visible", () => {
+test("clicking Choice options picks one (single) or toggles (multi); Send sends and the answer stays visible", () => {
   let s = clickOn(mouseDoc(), "( ) B").state;
   s = clickOn(s, "( ) C").state;
   expect(s.focus).toBe("pick" as never);
   expect(screenText(s).join("\n")).toContain("(•) C");
-  const one = clickOn(s, "[送信]");
+  const one = clickOn(s, "[Send]");
   expect(one.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "pick" as never, kind: "choice", value: ["C"] } }]);
   expect(screenText(one.state).join("\n")).toContain("✓ sent: C");
   s = clickOn(one.state, "[ ] x").state;
   s = clickOn(s, "[ ] z").state;
   s = clickOn(s, "[x] x").state;
   s = clickOn(s, "[ ] y").state;
-  const many = clickOn(s, "[送信]", 1);
+  const many = clickOn(s, "[Send]", 1);
   expect(many.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "many" as never, kind: "choice", value: ["y", "z"] } }]);
 });
 
@@ -203,15 +203,15 @@ test("a click in a field's text moves the caret there, counting wide chars as 2 
   expect(frame(s).cursor).toEqual({ row: at.y, col: at.x + 2 });
 });
 
-test("footer buttons: 質問 opens the ask box, ◀ 前 goes back, 解除 clears focus", () => {
+test("footer buttons: Ask opens the ask box, Prev goes back, Unfocus clears focus", () => {
   let s = drive(mouseDoc(), keys({ name: "tab" })).state;
   expect(s.focus).not.toBeNull();
-  expect(clickOn(s, "[解除]").state.focus).toBeNull();
-  s = clickOn(s, "[質問]").state;
+  expect(clickOn(s, "[Unfocus]").state.focus).toBeNull();
+  s = clickOn(s, "[Ask]").state;
   expect(s.active).toBe("ask" as never);
   const asked = drive(s, keys(ch("w"), ch("h"), ch("y"), { name: "enter" }));
   expect(asked.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, kind: "ask", text: "why" } }]);
-  expect(clickOn(s, "[◀ 前]").effects).toEqual([{ type: "load", id: "d0" as DocId }]);
+  expect(clickOn(s, "[Prev]").effects).toEqual([{ type: "load", id: "d0" as DocId }]);
 });
 
 test("hit-testing a frame is pure: the same cell maps to the same target", () => {
@@ -223,7 +223,7 @@ test("hit-testing a frame is pure: the same cell maps to the same target", () =>
   expect(hitAt(f, 1, 0)).toBeNull();
   const field = where(s, "e.g. 24h");
   expect(hitAt(f, field.x, field.y)).toEqual({ kind: "field", key: "input:ttl" as never, row: 0 });
-  expect(hitAt(f, where(s, "[質問]").x, 39)).toEqual({ kind: "footer", action: "ask" });
+  expect(hitAt(f, where(s, "[Ask]").x, 39)).toEqual({ kind: "footer", action: "ask" });
 });
 
 test("a new doc does not pull the user away from an unsent draft", () => {

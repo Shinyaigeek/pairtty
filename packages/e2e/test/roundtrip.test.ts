@@ -20,7 +20,7 @@ const answerSecondOptionWithKeys = async (v: Viewer) => {
 const answerWithMouse = async (v: Viewer, option: string, question = "Which store?") => {
   v.click(`( ) ${option}`);
   await v.until(`(•) ${option}`);
-  v.click("[送信]", { below: question });
+  v.click("[Send]", { below: question });
   await v.until(`sent: ${option}`);
 };
 
@@ -66,7 +66,7 @@ test("MCP: a multi Choice sends every toggled option, clicked on and off", async
   await v.until("[x] alerts");
   v.click("[x] alerts");
   await v.until("[ ] alerts");
-  v.click("[送信]", { below: "Also set up:" });
+  v.click("[Send]", { below: "Also set up:" });
   expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "extras", kind: "choice", value: ["metrics", "runbook"], at: expect.any(String) }]);
 });
 
@@ -95,10 +95,10 @@ test("MCP: an Input answered with the mouse comes back as input feedback", async
   await v.until("What TTL?");
   const reply = m.tool("await_feedback", { timeout_s: 15 });
   v.click("e.g. 24h");
-  await v.until("[送信]");
+  await v.until("[Send]");
   v.type("二日");
   await v.until("二日");
-  v.click("[送信]", { below: "What TTL?" });
+  v.click("[Send]", { below: "What TTL?" });
   expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "ttl", kind: "input", text: "二日", at: expect.any(String) }]);
 });
 
@@ -117,7 +117,7 @@ test("MCP: a comment on a statement, typed with keys, carries that statement's i
   expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "context", kind: "comment", text: "ここは 5k です", at: expect.any(String) }]);
 });
 
-test("MCP: a comment through the hover 💬 and 送信 carries that statement's id", async () => {
+test("MCP: a comment through the hover 💬 and Send carries that statement's id", async () => {
   const t = box.current;
   const m = t.mcp();
   await m.tool("render_ui", { source: `root = Stack([head, context])\nhead = Heading("Facts")\ncontext = Text("~2k writes/s")` });
@@ -128,10 +128,10 @@ test("MCP: a comment through the hover 💬 and 送信 carries that statement's 
   v.hover(v.locate("~2k writes/s"));
   await v.until("💬");
   v.click("💬", { below: "~2k writes/s" });
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("5k, not 2k");
   await v.until("5k, not 2k");
-  v.click("[送信]", { below: "~2k writes/s" });
+  v.click("[Send]", { below: "~2k writes/s" });
   expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "context", kind: "comment", text: "5k, not 2k", at: expect.any(String) }]);
 });
 
@@ -149,7 +149,7 @@ test("MCP: a comment with nothing focused lands on root", async () => {
   expect(jsonLines((await reply).text)).toMatchObject([{ statementId: "root", kind: "comment", text: "the whole thing" }]);
 });
 
-test("MCP: a question through the footer 質問 has no statementId", async () => {
+test("MCP: a question through the footer Ask has no statementId", async () => {
   const t = box.current;
   const m = t.mcp();
   await m.tool("render_ui", { source: QUESTION });
@@ -157,11 +157,11 @@ test("MCP: a question through the footer 質問 has no statementId", async () =>
   const v = t.viewer();
   await v.until("Which store?");
   const reply = m.tool("await_feedback", { timeout_s: 15 });
-  v.click("[質問]");
-  await v.until("[キャンセル]");
+  v.click("[Ask]");
+  await v.until("[Cancel]");
   v.type("why not both?");
   await v.until("why not both?");
-  v.click("[送信]", { below: "why not both?" });
+  v.click("[Send]", { below: "why not both?" });
   expect(jsonLines((await reply).text)).toEqual([{ docId: doc, kind: "ask", text: "why not both?", at: expect.any(String) }]);
 });
 
@@ -171,7 +171,7 @@ test("a cancelled comment sends nothing", async () => {
   const v = t.viewer();
   await v.until("~2k writes/s");
   v.keys("Tab", "c");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("never mind");
   await v.until("never mind");
   v.keys("Escape");

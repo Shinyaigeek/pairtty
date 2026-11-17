@@ -1,0 +1,36 @@
+# Contributing
+
+Thanks for helping with pairtty. Issues and pull requests are welcome.
+
+## Set up
+
+Requires Bun 1.3.13 or newer and tmux for the e2e suite.
+
+```sh
+bun install
+bun run test          # unit tests, golden renders, package boundaries
+bun run e2e           # the real CLI, MCP server and viewer, in private tmux servers
+bun run typecheck
+bun run lint
+bun run fmt
+```
+
+The [Development](README.md#development) section of the README explains each script and how the packages depend on each other.
+
+## Send a change
+
+1. Branch from `main`. `main` is protected, so every change lands through a pull request.
+2. Keep the pull request to one change. A fix and an unrelated cleanup go in two pull requests.
+3. If the change touches code, add an ADR in `docs/adr`. [docs/adr/README.md](docs/adr/README.md) has the template. One paragraph is often enough.
+4. If the change alters what a component draws, run `bun run golden` and commit the updated files under `packages/ui/test/golden`.
+5. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
+
+Pull requests are rebase-merged, so keep the history clean and write commit messages that say what changed and why.
+
+## Report a bug
+
+Open an issue with the pairtty version (`pairtty --version` or the commit), your OS and terminal, the OpenUI Lang program if one is involved, and what you expected to see.
+
+## Add a component
+
+[Adding a component](README.md#adding-a-component) in the README walks through it. One React component, one zod schema, one example in `examples/`, and the tests hold it to the rest of the contract.
