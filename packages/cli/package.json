@@ -2,6 +2,9 @@
   "name": "pairtty",
   "version": "0.1.0",
   "private": true,
+  "description": "The pairtty command: show, view, feedback, guide, clear, config and the MCP server.",
+  "license": "MIT",
+  "repository": "github:Shinyaigeek/pairtty",
   "bin": {
     "pairtty": "./src/cli.ts"
   },

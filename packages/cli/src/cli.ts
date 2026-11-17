@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { agentSessionName, clearSession, session, takeFeedback, waitFeedback, type Session } from "@pairtty/store/store";
+import { version } from "../package.json" with { type: "json" };
 
-const USAGE = `pairtty: generative UI for coding agents, OpenUI Lang drawn in the terminal
+const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang drawn in the terminal
 
   pairtty show [file|-] [--title T]   validate and store a doc (shown in a running viewer)
   pairtty view                        open the viewer in this terminal (s switches session)
@@ -115,6 +116,10 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
 
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (cmd === "--version" || cmd === "-v") {
+    console.log(version);
+    process.exit(0);
+  }
   const run = cmd ? commands[cmd] : undefined;
   if (!run) {
     console.log(USAGE);

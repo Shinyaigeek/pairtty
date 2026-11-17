@@ -37,7 +37,7 @@ async function untilFeedback(t: Sandbox, session: string): Promise<any[]> {
 
 async function ask(v: Pane, text: string) {
   v.keys("a");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type(text);
   await v.until(text);
   v.keys("Enter");
@@ -190,7 +190,7 @@ test("feedback goes to the session on screen, and the other agent gets none of i
 
   v.click("( ) right");
   await v.until("(•) right");
-  v.click("[送信]", { below: "Pick for B" });
+  v.click("[Send]", { below: "Pick for B" });
   expect(await untilFeedback(t, "agent-b")).toMatchObject([{ kind: "choice", statementId: "pick", value: ["right"] }]);
   expect(t.cli(["feedback", "--wait", "--timeout", "0.2"]).code).toBe(2);
 

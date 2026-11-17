@@ -577,9 +577,9 @@ test("a draft survives ] and [: back on its doc the text is there and sends to t
 
 test("a draft survives the footer's history buttons", async () => {
   const v = await draftOnOlderDoc(box.current);
-  v.click("[次 ▶]");
+  v.click("[Next]");
   await v.until("the newer doc");
-  v.click("[◀ 前]");
+  v.click("[Prev]");
   await v.until("the older doc");
   await v.until("half written");
 });

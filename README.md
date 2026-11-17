@@ -46,6 +46,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty clear`                                    | Delete this session's docs and feedback.                                                        |
 | `pairtty mcp`                                      | Stdio MCP server for agents.                                                                    |
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
+| `pairtty --version`                                | Print the version.                                                                              |
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
@@ -62,10 +63,10 @@ The viewer works with the mouse alone, and every action also has a key. It turns
 | Wheel                                                           | Scroll three lines                                         |
 | Click a block                                                   | Focus it (the innermost block under the pointer)           |
 | `💬` at the right edge of the hovered or focused block          | Open a comment box under the block                         |
-| Click a Choice option, then `[送信]`                            | Pick it (toggle it in a multi Choice), then send           |
+| Click a Choice option, then `[Send]`                            | Pick it (toggle it in a multi Choice), then send           |
 | Click an Input field, or its `✓ sent` line to change the answer | Type into it                                               |
-| `[送信]` / `[キャンセル]` under a box                           | Send / discard it                                          |
-| Footer `[◀ 前]` `[次 ▶]` `[質問]` `[解除]`                      | Previous / next doc, ask the agent a question, clear focus |
+| `[Send]` / `[Cancel]` under a box                               | Send / discard it                                          |
+| Footer `[Prev]` `[Next]` `[Ask]` `[Unfocus]`                    | Previous / next doc, ask the agent a question, clear focus |
 
 | Key                        | Action                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------ |
@@ -323,3 +324,11 @@ A package's `exports` in its `package.json` is its public surface. There are no 
 - The aliases in `tsconfig.json` depend on react-lang shipping a React Native build with that small set of host elements. `packages/ui/test/seams.test.tsx` is the tripwire.
 - `Flow` uses a simple layered layout. Up to about 8 nodes it reads well.
 - Only PNG is supported.
+
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks to run and the ADR rule. [SECURITY.md](SECURITY.md) says how to report a vulnerability.
+
+## License
+
+[MIT](LICENSE).

@@ -16,7 +16,7 @@ Latency by service
 branch         master
 commit         a1b2c3d
 tests          212 passed, 0 failed
-担当者         s9k
+担当者         ops
 deploy window  Thu 10:00-11:00 JST, after the db maintenance
 
 ✓ Parse the DSL

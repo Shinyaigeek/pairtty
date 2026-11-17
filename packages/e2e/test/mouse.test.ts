@@ -27,7 +27,7 @@ async function commentOn(v: Pane, text: string) {
   v.hover(v.locate(text));
   await v.until("💬");
   v.click("💬");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
 }
 
 const THREE = `root = Stack([above, target, below])
@@ -75,7 +75,7 @@ inner = Text("Inner words")`,
   expect(focusedRows(s)).not.toContain(rowOf(s, "Card title"));
   expect(focusedRows(s)).not.toContain(rowOf(s, "Intro words"));
   v.keys("c");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("on inner");
   v.keys("Enter");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "inner", text: "on inner" }]);
@@ -84,7 +84,7 @@ inner = Text("Inner words")`,
   s = await v.until((x) => focusedRows(x).includes(rowOf(x, "Card title")));
   expect(focusedRows(s)).toContain(rowOf(s, "Inner words"));
   v.keys("c");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("on card");
   v.keys("Enter");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "card", text: "on card" }]);
@@ -122,20 +122,20 @@ test("the focused block keeps its 💬 after the pointer leaves, next to the hov
   expect(markers(s)).toEqual([rowOf(s, "Target words")]);
 });
 
-test("clicking a hovered block's 💬 opens a comment box under the block, and 送信 sends it", async () => {
+test("clicking a hovered block's 💬 opens a comment box under the block, and Send sends it", async () => {
   const { t, v } = await open(THREE, "Target words");
   await commentOn(v, "Target words");
   const s = v.screen();
-  const buttons = rowOf(s, "[送信]");
-  expect(lines(s)[buttons]).toMatch(/\[送信\] \[キャンセル\]/);
+  const buttons = rowOf(s, "[Send]");
+  expect(lines(s)[buttons]).toMatch(/\[Send\] \[Cancel\]/);
   expect(buttons).toBeGreaterThan(rowOf(s, "Target words"));
   expect(buttons).toBeLessThan(rowOf(s, "Below words"));
   v.type("直してほしい");
   await v.until("直してほしい");
   expect(v.modes().cursor).toBe(true);
-  v.click("[送信]");
+  v.click("[Send]");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "直してほしい" }]);
-  await v.until((x) => !x.includes("[キャンセル]"));
+  await v.until((x) => !x.includes("[Cancel]"));
 });
 
 test("the focused block's 💬 opens a comment box on that block after the pointer has moved away", async () => {
@@ -145,7 +145,7 @@ test("the focused block's 💬 opens a comment box on that block after the point
   v.hover({ x: 1, y: 1 });
   await v.until((s) => markers(s).length === 1);
   v.click("💬");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("focused");
   v.keys("Enter");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "focused" }]);
@@ -162,23 +162,23 @@ after = Text("After words")`,
   );
   await commentOn(v, "Inner words");
   const s = v.screen();
-  expect(rowOf(s, "[送信]")).toBeGreaterThan(rowOf(s, "More words") + 1);
-  expect(rowOf(s, "[送信]")).toBeLessThan(rowOf(s, "After words"));
+  expect(rowOf(s, "[Send]")).toBeGreaterThan(rowOf(s, "More words") + 1);
+  expect(rowOf(s, "[Send]")).toBeLessThan(rowOf(s, "After words"));
 });
 
-test("キャンセル closes the box, throws its text away and sends nothing", async () => {
+test("Cancel closes the box, throws its text away and sends nothing", async () => {
   const { t, v } = await open(THREE, "Target words");
   await commentOn(v, "Target words");
   v.type("discard me");
   await v.until("discard me");
-  v.click("[キャンセル]");
-  const s = await v.until((x) => !x.includes("[キャンセル]"));
+  v.click("[Cancel]");
+  const s = await v.until((x) => !x.includes("[Cancel]"));
   expect(s).not.toContain("discard me");
 
   await commentOn(v, "Target words");
   expect(v.screen()).not.toContain("discard me");
   v.type("keep me");
-  v.click("[送信]");
+  v.click("[Send]");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "keep me" }]);
 });
 
@@ -193,23 +193,23 @@ test("a click inside the text moves the caret there, counting wide characters as
   await v.until(() => v.caret().x === typed.x - 1 + 6 && v.caret().y === typed.y - 1);
   v.type("!");
   await v.until("ここは!日本語");
-  v.click("[送信]");
+  v.click("[Send]");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "ここは!日本語" }]);
 });
 
-test("clicking a single Choice option only picks it, and 送信 sends the last pick", async () => {
+test("clicking a single Choice option only picks it, and Send sends the last pick", async () => {
   const { t, v } = await open(PICKS, "Which store?");
   v.click("( ) Redis");
   await v.until("(•) Redis");
   v.click("( ) Postgres");
   expect(await v.until("(•) Postgres")).toContain("( ) Redis");
   expect(t.feedback()).toEqual([]);
-  v.click("[送信]", { below: "Which store?" });
+  v.click("[Send]", { below: "Which store?" });
   await v.until("✓ sent: Postgres");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "pick", value: ["Postgres"] }]);
 });
 
-test("clicks toggle a multi Choice, and 送信 sends what stayed on", async () => {
+test("clicks toggle a multi Choice, and Send sends what stayed on", async () => {
   const { t, v } = await open(PICKS, "Also set up:");
   v.click("[ ] metrics");
   await v.until("[x] metrics");
@@ -220,7 +220,7 @@ test("clicks toggle a multi Choice, and 送信 sends what stayed on", async () =
   v.click("[x] alerts");
   await v.until("[ ] alerts");
   expect(t.feedback()).toEqual([]);
-  v.click("[送信]", { below: "Also set up:" });
+  v.click("[Send]", { below: "Also set up:" });
   await v.until("✓ sent: metrics, runbook");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "many", value: ["metrics", "runbook"] }]);
 });
@@ -248,35 +248,35 @@ test("clicking the ✓ sent line of an Input reopens the answer to change and re
   expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "48h" }]);
 
   v.click("✓ sent: 48h");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type(" or so");
   await v.until("48h or so");
-  v.click("[送信]", { below: "TTL はどれくらい?" });
+  v.click("[Send]", { below: "TTL はどれくらい?" });
   await v.until("✓ sent: 48h or so");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "48h or so" }]);
 });
 
-test("footer ◀ 前 goes back to the previous doc, and 次 ▶ forward again", async () => {
+test("footer Prev goes back to the previous doc, and Next forward again", async () => {
   const t = box.current;
   t.show({ file: example("interactive") });
   t.show({ source: THREE });
   const v = t.viewer({ cols: COLS, rows: 30 });
   await v.until("Target words");
-  v.click("[◀ 前]");
+  v.click("[Prev]");
   const s = await v.until("Pick a database");
   expect(s).toContain("history");
   expect(s).not.toContain("Target words");
-  v.click("[次 ▶]");
+  v.click("[Next]");
   expect(await v.until("Target words")).not.toContain("Pick a database");
 });
 
-test("footer 質問 opens a box whose 送信 asks the agent", async () => {
+test("footer Ask opens a box whose Send asks the agent", async () => {
   const { t, v } = await open(THREE, "Target words");
-  v.click("[質問]");
-  await v.until("[キャンセル]");
+  v.click("[Ask]");
+  await v.until("[Cancel]");
   v.type("なぜ?");
   await v.until("なぜ?");
-  v.click("[送信]");
+  v.click("[Send]");
   const [ask, ...rest] = await t.pollFeedback();
   expect(rest).toEqual([]);
   expect(ask.kind).toBe("ask");
@@ -284,14 +284,14 @@ test("footer 質問 opens a box whose 送信 asks the agent", async () => {
   expect(ask.statementId).toBeUndefined();
 });
 
-test("footer 解除 clears the focus, so a comment then goes on the whole doc", async () => {
+test("footer Unfocus clears the focus, so a comment then goes on the whole doc", async () => {
   const { t, v } = await open(THREE, "Target words");
   v.click("Target words");
   await v.until((s) => focusedRows(s).includes(rowOf(s, "Target words")));
-  v.click("[解除]");
+  v.click("[Unfocus]");
   await v.until((s) => focusedRows(s).length === 0);
   v.keys("c");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("whole doc");
   v.keys("Enter");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "root", text: "whole doc" }]);
@@ -305,7 +305,7 @@ test("clicking elsewhere leaves a comment box open with its text, and it can sti
   v.click("Below words");
   const s = await v.until((x) => focusedRows(x).includes(rowOf(x, "Below words")));
   expect(s).toContain("half done");
-  expect(s).toContain("[キャンセル]");
+  expect(s).toContain("[Cancel]");
   expect(t.feedback()).toEqual([]);
 
   const text = v.locate("half done");
@@ -313,7 +313,7 @@ test("clicking elsewhere leaves a comment box open with its text, and it can sti
   await v.until(() => v.modes().cursor);
   v.type(" now");
   await v.until("half done now");
-  v.click("[送信]");
+  v.click("[Send]");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "half done now" }]);
 });
 
@@ -327,7 +327,7 @@ test("clicking elsewhere leaves an Input field open with its text", async () => 
   const s = await v.until((x) => focusedRows(x).includes(rowOf(x, "Plain words")));
   expect(s).toContain("a week");
   expect(t.feedback()).toEqual([]);
-  v.click("[送信]", { below: "TTL はどれくらい?" });
+  v.click("[Send]", { below: "TTL はどれくらい?" });
   await v.until("✓ sent: a week");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "a week" }]);
 });
@@ -343,10 +343,10 @@ for (const [name, button] of [
     const v = t.viewer({ cols: COLS, rows: 30 });
     await v.until("Plain words");
     pressButton(v, button, v.locate("[ ] metrics"));
-    pressButton(v, button, v.locate("[送信]", { below: "Also set up:" }));
+    pressButton(v, button, v.locate("[Send]", { below: "Also set up:" }));
     pressButton(v, button, v.locate("Plain words"));
-    pressButton(v, button, v.locate("[◀ 前]"));
-    pressButton(v, button, v.locate("[質問]"));
+    pressButton(v, button, v.locate("[Prev]"));
+    pressButton(v, button, v.locate("[Ask]"));
     v.hover(v.locate("Plain words"));
     pressButton(v, button, (await v.until("💬"), v.locate("💬")));
 
@@ -355,11 +355,11 @@ for (const [name, button] of [
     expect(s).toContain("[ ] metrics");
     expect(s).toContain("Plain words");
     expect(s).not.toContain("history");
-    expect(s).not.toContain("[キャンセル]");
+    expect(s).not.toContain("[Cancel]");
     expect(focusedRows(s)).not.toContain(rowOf(s, "Plain words"));
     expect(t.feedback()).toEqual([]);
 
-    v.click("[送信]", { below: "Also set up:" });
+    v.click("[Send]", { below: "Also set up:" });
     expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "many", value: ["runbook"] }]);
   });
 
@@ -368,12 +368,12 @@ for (const [name, button] of [
     await commentOn(v, "Target words");
     v.type("still here");
     await v.until("still here");
-    pressButton(v, button, v.locate("[送信]"));
-    pressButton(v, button, v.locate("[キャンセル]"));
+    pressButton(v, button, v.locate("[Send]"));
+    pressButton(v, button, v.locate("[Cancel]"));
     v.type("!");
     await v.until("still here!");
     expect(t.feedback()).toEqual([]);
-    v.click("[送信]");
+    v.click("[Send]");
     expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "still here!" }]);
   });
 }

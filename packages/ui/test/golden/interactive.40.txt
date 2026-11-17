@@ -12,12 +12,12 @@ Redis                Postgres
 › ( ) Redis
   ( ) Postgres
   ( ) Let me think
-[送信]  click to pick
+[Send]  click to pick
 
 ? Also set up:
 › [ ] metrics
   [ ] alerts
   [ ] a runbook
-[送信]  click to toggle
+[Send]  click to toggle
 
 ? What TTL should sessions get?

@@ -33,6 +33,14 @@ for (const flag of ["help", "--help", "-h"]) {
   });
 }
 
+for (const flag of ["--version", "-v"]) {
+  test(`${flag} prints the version from packages/cli/package.json and exits 0`, () => {
+    const r = box.current.cli([flag]);
+    expect(r.code).toBe(0);
+    expect(r.out.trim()).toBe(JSON.parse(readFileSync(join(ROOT, "packages/cli/package.json"), "utf8")).version);
+  });
+}
+
 test("an unknown command prints the usage, exits 1 and stores nothing", () => {
   const t = box.current;
   const r = t.cli(["shwo", example("layout")]);

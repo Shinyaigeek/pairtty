@@ -62,7 +62,7 @@ for (const name of NAMES) {
       expect(lines(s)[0]).toContain("pairtty");
       for (const screen of await pages(v, bottom)) {
         expect(widest(screen)).toBeLessThanOrEqual(cols);
-        expect(lines(screen)[23]).toContain("[◀ 前]");
+        expect(lines(screen)[23]).toContain("[Prev]");
       }
     });
 
@@ -96,7 +96,7 @@ test("shrinking the pane re-renders at the new size, and clicks land on what is 
   const v = t.viewer({ cols: 100, rows: 30 });
   await v.until("Redis");
   v.resize(44, 20);
-  const s = await v.until((x) => boxClosed(x) && lines(x)[19]!.includes("[◀ 前]"));
+  const s = await v.until((x) => boxClosed(x) && lines(x)[19]!.includes("[Prev]"));
   expect(lines(s)[0]).toContain("pairtty");
   expect(s).toContain("Redis");
   expect(widest(s)).toBeLessThanOrEqual(44);
@@ -112,7 +112,7 @@ test("growing the pane re-renders out to the new width", async () => {
   v.resize(120, 30);
   const s = await v.until((x) => {
     const row = lines(x).find((l) => l.includes("╮"));
-    return !!row && Bun.stringWidth(row) > 100 && lines(x)[29]!.includes("[◀ 前]");
+    return !!row && Bun.stringWidth(row) > 100 && lines(x)[29]!.includes("[Prev]");
   });
   expect(s).toContain("Card title");
 });
@@ -126,12 +126,12 @@ test("a comment box with text survives a resize, rewrapped, and sends all of it"
   v.keys("Tab");
   await v.until("▌");
   v.keys("c");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type(text);
   await v.until(text);
 
   v.resize(44, 20);
-  const s = await v.until((x) => lines(x).some((l) => l.includes("[キャンセル]") && l.trimEnd().endsWith("╯")) && lines(x)[19]!.includes("[◀ 前]"));
+  const s = await v.until((x) => lines(x).some((l) => l.includes("[Cancel]") && l.trimEnd().endsWith("╯")) && lines(x)[19]!.includes("[Prev]"));
   expect(widest(s)).toBeLessThanOrEqual(44);
   const rows = lines(s)
     .map((l) => /│ (.*?) *│\s*$/.exec(l)?.[1])
@@ -176,7 +176,7 @@ test("a box stays usable in a 10x4 pane, and comes back whole when the pane grow
   const v = t.viewer({ cols: 100, rows: 30 });
   await v.until("Redis");
   v.keys("c");
-  await v.until("[キャンセル]");
+  await v.until("[Cancel]");
   v.type("tiny");
   await v.until("tiny");
   v.resize(10, 4);
