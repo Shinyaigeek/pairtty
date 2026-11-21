@@ -7,6 +7,8 @@ import { inputReader } from "./keys.ts";
 import type { CellPx } from "@pairtty/ui/context";
 import { statementSource } from "@pairtty/ui/lang";
 import type { Doc, FeedbackDraft } from "@pairtty/store/types";
+import { setTheme, type Theme } from "@pairtty/ui/ink/lines";
+import { BACKGROUND_QUERY, themeFromReply, themeSetting, type ThemeSetting } from "./theme.ts";
 import { initial, reduce, type Effect, type Event, type State } from "./state.ts";
 
 const out = (s: string) => process.stdout.write(s);
@@ -46,24 +48,30 @@ function about(doc: Doc | null, fb: FeedbackDraft): { statement?: string; title?
   return "statementId" in fb ? { statement: statementSource(doc.source, fb.statementId), title: doc.title } : { title: doc.title };
 }
 
-/** Ask the terminal whether it speaks kitty graphics and how big a cell is. PAIRTTY_IMAGES=1/0 overrides. */
-async function detectImages(): Promise<CellPx | false> {
-  if (process.env.PAIRTTY_IMAGES === "0") return false;
+/**
+ * Ask the terminal, in one round trip that the DA1 answer ends, whether it speaks kitty graphics and how big a cell
+ * is (unless PAIRTTY_IMAGES=0), and its background colour when the theme is `auto`. PAIRTTY_IMAGES=1 forces images.
+ */
+async function askTerminal(setting: ThemeSetting): Promise<{ images: CellPx | false; theme: Theme }> {
+  const images = process.env.PAIRTTY_IMAGES !== "0";
+  const fixed = setting === "auto" ? null : setting;
+  if (!images && fixed) return { images: false, theme: fixed };
   let buf = "";
   const onData = (d: Buffer) => (buf += d.toString("latin1"));
   process.stdin.on("data", onData);
-  out(QUERY + "\x1b[16t");
+  out((fixed ? "" : BACKGROUND_QUERY) + (images ? QUERY + "\x1b[16t" : "\x1b[c"));
   const deadline = Date.now() + 400;
   while (Date.now() < deadline && !/\x1b\[\?[\d;]*c/.test(buf)) await Bun.sleep(10);
   await Bun.sleep(20);
   process.stdin.off("data", onData);
-  if (!answersQuery(buf) && process.env.PAIRTTY_IMAGES !== "1") return false;
+  const theme = fixed ?? themeFromReply(buf) ?? "dark";
+  if (!images || (!answersQuery(buf) && process.env.PAIRTTY_IMAGES !== "1")) return { images: false, theme };
   const m = /\x1b\[6;(\d+);(\d+)t/.exec(buf);
-  return m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { w: Number(m[2]), h: Number(m[1]) } : DEFAULT_CELL;
+  return { images: m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { w: Number(m[2]), h: Number(m[1]) } : DEFAULT_CELL, theme };
 }
 
-/** Open the viewer on `pin`, or, with no pin, on whichever session draws most recently. */
-export async function runViewer(pin: string | null) {
+/** Open the viewer on `pin`, or, with no pin, on whichever session draws most recently. `theme` is the config file's. */
+export async function runViewer(pin: string | null, theme: ThemeSetting) {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     console.error("pairtty view needs an interactive terminal");
     process.exit(1);
@@ -76,7 +84,9 @@ export async function runViewer(pin: string | null) {
   process.stdin.setRawMode(true);
   process.stdin.resume();
   out("\x1b[?1049h\x1b[?25l\x1b[2J");
-  const images = await detectImages();
+  const asked = await askTerminal(themeSetting(process.env.PAIRTTY_THEME, theme));
+  setTheme(asked.theme);
+  const images = asked.images;
   out((process.env.PAIRTTY_MOUSE === "0" ? "" : MOUSE_ON) + PASTE_ON);
 
   let state: State = initial({

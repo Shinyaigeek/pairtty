@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration } from "@pairtty/store/prune";
 import { configErrors, DEFAULTS, parseComponents, type Components, type ConfigError } from "@pairtty/ui/config";
+import { THEME_SETTINGS, type ThemeSetting } from "@pairtty/viewer/theme";
 
 /** The multiplexers pairtty can split a pane in, innermost first, in the order of PANE_VARS. */
 export const MULTIPLEXERS = ["herdr", "tmux", "zellij", "wezterm", "kitty"] as const;
@@ -16,7 +17,7 @@ export type ViewerOpen = { open: "never" } | ({ open: "pane" | Multiplexer } & P
 
 export type Store = { dailyPrune: boolean; olderThanMs: number };
 
-export type Config = { path: string; components: Components; viewer: ViewerOpen; store: Store };
+export type Config = { path: string; components: Components; viewer: ViewerOpen; theme: ThemeSetting; store: Store };
 
 export type Loaded = { ok: true; config: Config } | { ok: false; path: string; errors: ConfigError[] };
 
@@ -28,8 +29,9 @@ const viewer = z
     direction: z.enum(["right", "down"]).default("right"),
     ratio: z.number().gt(0).lt(1).optional(),
     focus: z.boolean().default(false),
+    theme: z.enum(THEME_SETTINGS).default("auto"),
   })
-  .transform(({ open, ...rest }): ViewerOpen => (open === "never" ? { open } : { open, ...rest }));
+  .transform(({ open, theme, ...rest }) => ({ open: (open === "never" ? { open } : { open, ...rest }) as ViewerOpen, theme }));
 
 const DEFAULT_STORE: Store = { dailyPrune: true, olderThanMs: DEFAULT_OLDER_THAN_MS };
 
@@ -49,7 +51,7 @@ const store = z
   })
   .transform((s) => s.prune);
 
-const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.default({ open: "never" }), store: store.default(DEFAULT_STORE) });
+const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.prefault({}), store: store.default(DEFAULT_STORE) });
 
 /** Read the config file. A missing file is the defaults. Read on every call, so edits apply without a restart. */
 export function loadConfig(): Loaded {
@@ -59,7 +61,7 @@ export function loadConfig(): Loaded {
     text = readFileSync(path, "utf8");
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT")
-      return { ok: true, config: { path, components: DEFAULTS, viewer: { open: "never" }, store: DEFAULT_STORE } };
+      return { ok: true, config: { path, components: DEFAULTS, viewer: { open: "never" }, theme: "auto", store: DEFAULT_STORE } };
     return { ok: false, path, errors: [{ path: "", message: `cannot read: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}` }] };
   }
   let raw: unknown;
@@ -71,7 +73,10 @@ export function loadConfig(): Loaded {
   const parsed = file.safeParse(raw);
   const components = parseComponents((raw as { components?: unknown }).components, { from: path, baseDir: dirname(path) });
   if (parsed.success && components.ok)
-    return { ok: true, config: { path, components: components.components, viewer: parsed.data.viewer, store: parsed.data.store } };
+    return {
+      ok: true,
+      config: { path, components: components.components, viewer: parsed.data.viewer.open, theme: parsed.data.viewer.theme, store: parsed.data.store },
+    };
   return { ok: false, path, errors: [...(parsed.success ? [] : configErrors(parsed.error.issues)), ...(components.ok ? [] : components.errors)] };
 }
 
@@ -85,6 +90,7 @@ export function configSummary(c: Config): string {
     c.viewer.open === "never"
       ? "never opens a viewer"
       : `opens a viewer in a new ${c.viewer.open === "pane" ? "pane of the agent's multiplexer" : `${c.viewer.open} pane`} (${c.viewer.direction}) when none shows its session`,
+    c.theme === "auto" ? undefined : `${c.theme} theme`,
     !c.store.dailyPrune
       ? "never prunes on its own"
       : c.store.olderThanMs === DEFAULT_STORE.olderThanMs
