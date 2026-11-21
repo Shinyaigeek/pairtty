@@ -283,7 +283,7 @@ test("guide names every component the README lists", () => {
   const components = [...section.matchAll(/`([A-Z]\w+)`/g)].map((m) => m[1]!);
   expect(components).toContain("Stack");
   expect(components).toContain("Input");
-  expect(components).toHaveLength(23);
+  expect(components).toHaveLength(24);
   const r = box.current.cli(["guide"]);
   expect(r.code).toBe(0);
   for (const c of components) expect(r.out).toMatch(new RegExp(`^  ${c}\\(`, "m"));

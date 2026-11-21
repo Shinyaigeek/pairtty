@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { inline } from "../src/text/inline.ts";
 import { inlineMarkdown, parseMarkdown } from "../src/text/markdown.ts";
+import { strWidth } from "../src/text/width.ts";
+import { plainRender } from "./helpers.ts";
 
 const item = (text: string, depth = 0) => ({ depth, text });
 const num = (text: string, number: number, depth = 0) => ({ depth, text, number });
@@ -182,4 +184,30 @@ describe("inlineMarkdown", () => {
   test("private-use characters such as Nerd Font glyphs come through unchanged", () => {
     expect(inlineMarkdown("icon  and  *end*")).toBe("icon  and  _end_");
   });
+});
+
+const widest = (s: string) => Math.max(...s.split("\n").map(strWidth));
+
+test("a table with wide characters parses and draws within 40 cells", () => {
+  const md = "| サービス | 説明 |\n|---|---|\n| api | 日本語の長い説明文がここに入って折り返される |\n| ワーカー | 夜間バッチ |";
+  expect(parseMarkdown(md)).toEqual([
+    {
+      kind: "table",
+      columns: ["サービス", "説明"],
+      rows: [
+        ["api", "日本語の長い説明文がここに入って折り返される"],
+        ["ワーカー", "夜間バッチ"],
+      ],
+    },
+  ]);
+  const out = plainRender(`root = Markdown("${md.replaceAll("\n", "\\n")}")`, 40);
+  expect(out).toContain("サービス");
+  expect(out).toContain("夜間バッチ");
+  expect(widest(out)).toBeLessThanOrEqual(40);
+});
+
+test("a Markdown document draws the same cells as the matching statements", () => {
+  const md = `root = Markdown("# T\\n\\nSome **bold** text.\\n\\n- a\\n- b\\n\\n---")`;
+  const stmts = `root = Stack([h, p, l, s])\nh = Heading("T")\np = Text("Some **bold** text.")\nl = List(["a", "b"])\ns = Separator()`;
+  for (const w of [40, 80]) expect(plainRender(md, w)).toBe(plainRender(stmts, w));
 });
