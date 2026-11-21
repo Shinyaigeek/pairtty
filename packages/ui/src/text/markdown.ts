@@ -12,16 +12,20 @@ export type Block =
   | { kind: "table"; columns: string[]; rows: string[][] };
 
 const FENCE = /^( *)(`{3,}|~{3,})(.*)$/;
-const HEADING = /^ {0,3}(#{1,6}) +(.*?)(?: +#+)? *$/;
+const HEADING = /^ {0,3}(#{1,6}) +(.*)$/;
 const RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const SETEXT = /^ *={3,} *$/;
 const QUOTE = /^ {0,3}> ?(.*)$/;
 const ITEM = /^( *)([-*+]|\d+[.)]) +(.*)$/;
-const HARD_BREAK = /(?:(?<!\\)\\| {2,})$/;
-const DELIM = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 const indentOf = (line: string) => line.length - line.trimStart().length;
-const isTable = (lines: string[], i: number) => lines[i]!.includes("|") && (lines[i + 1] ?? "").includes("|") && DELIM.test(lines[i + 1]!);
+const isDelimiter = (line: string) =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .every((c) => /^\s*:?-+:?\s*$/.test(c));
+const isTable = (lines: string[], i: number) => lines[i]!.includes("|") && (lines[i + 1] ?? "").includes("|") && isDelimiter(lines[i + 1]!);
 const cells = (line: string) =>
   line
     .trim()
@@ -35,10 +39,11 @@ const interrupts = (line: string) => {
 };
 const startsBlock = (lines: string[], i: number) => interrupts(lines[i]!) || isTable(lines, i);
 
+const breaks = (line: string) => line.endsWith("  ") || /(?<!\\)\\$/.test(line);
 /** Join source lines with a space, or with "\n" after a line ending in a backslash or two spaces. */
 const joinLines = (raw: string[]) =>
   raw
-    .map((l, k) => (k < raw.length - 1 && HARD_BREAK.test(l) ? `${l.replace(HARD_BREAK, "").trim()}\n` : `${l.trim()} `))
+    .map((l, k) => (k < raw.length - 1 && breaks(l) ? `${(l.endsWith("  ") ? l : l.slice(0, -1)).trim()}\n` : `${l.trim()} `))
     .join("")
     .trim();
 
@@ -75,7 +80,11 @@ export function parseMarkdown(src: string): Block[] {
 
     const heading = HEADING.exec(line);
     if (heading) {
-      blocks.push({ kind: "heading", level: heading[1]!.length, text: inlineMarkdown(heading[2]!) });
+      const text = heading[2]!
+        .trimEnd()
+        .replace(/(?<= )#+$/, "")
+        .trimEnd();
+      blocks.push({ kind: "heading", level: heading[1]!.length, text: inlineMarkdown(text) });
       i++;
       continue;
     }
@@ -162,9 +171,9 @@ export function parseMarkdown(src: string): Block[] {
 
 const PARK = 0xf0000;
 const PARKED = /[\u{F0000}-\u{10FFFD}]/gu;
-const LITERAL = /\\([\\`*_[\]])|`[^`]*`|[\u{F0000}-\u{10FFFD}]/gu;
+const LITERAL = /\\([!-/:-@[-`{-~])|`[^`]*`|[\u{F0000}-\u{10FFFD}]/gu;
 
-/** Markdown inline syntax to pairtty's: **bold**, `code`, _em_, and links as `text (url)`. Escapes and code spans pass through untouched. */
+/** Markdown inline syntax to pairtty's: **bold**, `code`, _em_, and links as `text (url)`. A backslash-escaped punctuation character is drawn bare, and a code span passes through untouched. */
 export function inlineMarkdown(text: string): string {
   const literals: string[] = [];
   const park = (literal: string) => String.fromCodePoint(PARK + literals.push(literal) - 1);
@@ -172,7 +181,7 @@ export function inlineMarkdown(text: string): string {
   const url = (href: string) => park(href.replace(/[\\`*_]/g, "\\$&"));
   return (
     text
-      .replace(LITERAL, (m, escaped: string | undefined) => park(escaped === undefined ? m : "[]".includes(escaped) ? escaped : `\\${escaped}`))
+      .replace(LITERAL, (m, escaped: string | undefined) => park(escaped === undefined ? m : "*_`\\".includes(escaped) ? `\\${escaped}` : escaped))
       .replace(/!\[([^\]]*)\]\([^)\s]*(?:\s+"[^"]*")?\)/g, "$1")
       .replace(/\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g, (_, label: string, href: string) => (label === href ? url(href) : `${label} (${url(href)})`))
       .replace(/<(https?:\/\/[^>\s]+)>/g, (_, href: string) => url(href))

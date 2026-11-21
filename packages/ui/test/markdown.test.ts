@@ -134,6 +134,20 @@ describe("parseMarkdown blocks", () => {
     expect(parseMarkdown("a | b\n--|--\n`x \\| y` | z \\|")).toEqual([{ kind: "table", columns: ["a", "b"], rows: [["`x | y`", "z |"]] }]);
   });
 
+  test("a line of 100k spaces parses in linear time", () => {
+    const spaces = " ".repeat(100_000);
+    for (const [src, kind] of [
+      [`a${spaces}x\nb`, "paragraph"],
+      [`# h${spaces}x`, "heading"],
+      [`| a |\n|---${spaces}x`, "paragraph"],
+    ] as const) {
+      const start = performance.now();
+      const blocks = parseMarkdown(src);
+      expect(performance.now() - start).toBeLessThan(50);
+      expect(blocks[0]!.kind).toBe(kind);
+    }
+  });
+
   test("a prose line with a pipe over a bare --- is not a table", () => {
     expect(parseMarkdown("with | pipe\n---")).toEqual([{ kind: "heading", level: 2, text: "with | pipe" }]);
     expect(parseMarkdown("with | pipe\n\n---")).toEqual([{ kind: "paragraph", text: "with | pipe" }, { kind: "rule" }]);
@@ -179,6 +193,19 @@ describe("inlineMarkdown", () => {
   test("escaped characters are literal and take part in no rule", () => {
     expect(inlineMarkdown("\\*not em\\* \\[x\\](y) \\`no code\\` \\\\")).toBe("\\*not em\\* [x](y) \\`no code\\` \\\\");
     expect(inline(inlineMarkdown("\\*\\*not bold\\*\\* and \\_x\\_"))).toEqual([{ text: "**not bold** and _x_" }]);
+  });
+
+  test.each([
+    ["\\# not a heading", "# not a heading"],
+    ["1\\. not a list", "1. not a list"],
+    ["\\- not a bullet", "- not a bullet"],
+    ["\\> not a quote", "> not a quote"],
+    ["a \\| b outside a table", "a | b outside a table"],
+    ["\\<tag\\>", "<tag>"],
+  ])("an escaped %p draws the bare punctuation", (src, drawn) => {
+    const [block] = parseMarkdown(src);
+    if (block?.kind !== "paragraph") throw new Error(`parsed as ${block?.kind}`);
+    expect(inline(block.text)).toEqual([{ text: drawn }]);
   });
 
   test("private-use characters such as Nerd Font glyphs come through unchanged", () => {
