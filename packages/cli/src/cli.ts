@@ -25,8 +25,8 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   session drawn most recently unless --session pins one.
 
   The config file ($PAIRTTY_CONFIG, else $XDG_CONFIG_HOME/pairtty/config.toml) can turn
-  components off, add your own, and have show open a viewer in a new pane of herdr, tmux, zellij,
-  WezTerm or kitty when none shows its session.`;
+  components off, add your own, pick the viewer's theme, and have show open a viewer in a new pane
+  of herdr, tmux, zellij, WezTerm or kitty when none shows its session.`;
 
 function fail(message: string): never {
   console.error(`pairtty: ${message}`);
@@ -89,9 +89,12 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   },
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui");
+    const { themeSetting } = await import("@pairtty/viewer/theme");
     const pin = f.flags.get("session");
     const name = (typeof pin === "string" && pin) || process.env.PAIRTTY_SESSION;
-    await runViewer(name ? agentSessionName(name) : null, (await config()).theme);
+    const theme = themeSetting(process.env.PAIRTTY_THEME, (await config()).theme);
+    if (!theme.ok) fail(theme.error);
+    await runViewer(name ? agentSessionName(name) : null, theme.theme);
   },
   async feedback(f, ch) {
     const consume = !f.flags.has("peek");

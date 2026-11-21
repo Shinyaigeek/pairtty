@@ -25,9 +25,13 @@ test.each([
   expect(themeFromReply(reply)).toBeNull();
 });
 
-test("PAIRTTY_THEME wins over the config file, and an unknown value counts as unset", () => {
-  expect(themeSetting("light", "dark")).toBe("light");
-  expect(themeSetting("auto", "light")).toBe("auto");
-  expect(themeSetting(undefined, "light")).toBe("light");
-  expect(themeSetting("solarized", "dark")).toBe("dark");
+test("PAIRTTY_THEME wins over the config file, and empty counts as unset", () => {
+  expect(themeSetting("light", "dark")).toEqual({ ok: true, theme: "light" });
+  expect(themeSetting("auto", "light")).toEqual({ ok: true, theme: "auto" });
+  expect(themeSetting(undefined, "light")).toEqual({ ok: true, theme: "light" });
+  expect(themeSetting("", "light")).toEqual({ ok: true, theme: "light" });
+});
+
+test.each(["bogus", "LIGHT", "ligth"])("PAIRTTY_THEME=%s is an error in the config file's shape", (env) => {
+  expect(themeSetting(env, "dark")).toEqual({ ok: false, error: 'PAIRTTY_THEME: Invalid option: expected one of "auto"|"dark"|"light"' });
 });

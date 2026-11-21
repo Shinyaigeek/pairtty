@@ -3,12 +3,14 @@ import type { Theme } from "@pairtty/ui/ink/lines";
 export const THEME_SETTINGS = ["auto", "dark", "light"] as const;
 export type ThemeSetting = (typeof THEME_SETTINGS)[number];
 
-/** OSC 11: ask the terminal for its background colour. */
 export const BACKGROUND_QUERY = "\x1b]11;?\x07";
 
-/** PAIRTTY_THEME wins over the config file. An unknown value counts as unset. */
-export function themeSetting(env: string | undefined, configured: ThemeSetting): ThemeSetting {
-  return THEME_SETTINGS.find((t) => t === env) ?? configured;
+/** PAIRTTY_THEME wins over the config file. Empty counts as unset, and any other value is an error. */
+export function themeSetting(env: string | undefined, configured: ThemeSetting): { ok: true; theme: ThemeSetting } | { ok: false; error: string } {
+  if (!env) return { ok: true, theme: configured };
+  const theme = THEME_SETTINGS.find((t) => t === env);
+  if (theme) return { ok: true, theme };
+  return { ok: false, error: `PAIRTTY_THEME: Invalid option: expected one of ${THEME_SETTINGS.map((t) => `"${t}"`).join("|")}` };
 }
 
 const channel = (hex: string) => parseInt(hex, 16) / (16 ** hex.length - 1);
