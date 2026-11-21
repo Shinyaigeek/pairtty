@@ -378,7 +378,7 @@ test("a session name with a path separator stays inside PAIRTTY_HOME", () => {
   mkdirSync(inner);
   const env = { PAIRTTY_HOME: inner };
   expect(t.cli(["show", "--session", "../escaped", example("layout")], { env }).code).toBe(0);
-  expect(readdirSync(t.home)).toEqual(["inner"]);
+  expect(readdirSync(t.home).sort()).toEqual(["inner", "tmux.conf"]);
 });
 
 test("a viewer pinned to `..` refuses to start", async () => {
