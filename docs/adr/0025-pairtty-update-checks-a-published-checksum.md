@@ -8,4 +8,4 @@ For the version check, the plugin's MCP config sets `PAIRTTY_PLUGIN_ROOT` to `${
 
 ## Consequences
 
-No release exists yet, so `pairtty update` reports that none has been published until the operator pushes the first tag. The repository is private. The API answers an unauthenticated request with 404, so until the repository is public `update` also says that no release has been published, and `install.sh` fails the same way.
+No release exists yet, so `pairtty update` reports that none has been published until the maintainer pushes the first tag. The repository is private. The API answers an unauthenticated request with 404, so until the repository is public `update` also says that no release has been published, and `install.sh` fails the same way.
