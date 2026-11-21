@@ -34,7 +34,7 @@ test("with open = pane inside tmux, show splits the agent's tmux pane and the ag
   config(t, "pane", "ratio = 0.4\n");
   const r = await showInTmux(t, "opened in tmux");
   const session = r.agent.id.replace("%", "_");
-  expect(r.out).toMatch(new RegExp(`^stored \\S+; opened a viewer in a new tmux pane ${r.opened!.id}\\n$`));
+  expect(r.out).toMatch(new RegExp(`^stored \\S+ and opened a viewer in a new tmux pane ${r.opened!.id}\\n$`));
   expect(r.count).toBe(2);
   expect(r.opened!.left).toBeGreaterThan(r.agent.left);
   expect(r.opened!.width).toBe(32);
@@ -68,7 +68,7 @@ test("outside any multiplexer, open = pane reports no viewer and runs nothing", 
   const mux = t.fakeMultiplexer();
   const bins = { PAIRTTY_TMUX_BIN: mux.bin, PAIRTTY_ZELLIJ_BIN: mux.bin, PAIRTTY_WEZTERM_BIN: mux.bin, PAIRTTY_KITTEN_BIN: mux.bin, HERDR_BIN_PATH: mux.bin };
   const r = t.cli(["show"], { stdin: `root = Text("x")`, env: bins });
-  expect(r.out).toMatch(/^stored \S+; no viewer is open/);
+  expect(r.out).toMatch(/^stored \S+ and no viewer is open/);
   expect(mux.calls()).toEqual([]);
 });
 
@@ -79,7 +79,7 @@ test("in WezTerm, show splits the agent's pane with wezterm cli, then gives focu
   config(t, "pane", "ratio = 0.4\n");
   const mux = t.fakeMultiplexer({ printsId: true });
   const r = t.cli(["show"], { stdin: `root = Text("in wezterm")`, env: agentIn({ WEZTERM_PANE: "7", PAIRTTY_WEZTERM_BIN: mux.bin }) });
-  expect(r.out).toMatch(/^stored \S+; opened a viewer in a new wezterm pane 8\n$/);
+  expect(r.out).toMatch(/^stored \S+ and opened a viewer in a new wezterm pane 8\n$/);
   const [split, activate, ...more] = mux.calls();
   const dash = split!.indexOf("--");
   expect(split!.slice(0, dash + 3)).toEqual([
@@ -107,7 +107,7 @@ test("in zellij, show opens a pane with zellij action and focuses the previous p
   config(t, "zellij", `direction = "down"\nratio = 0.3\n`);
   const mux = t.fakeMultiplexer();
   const r = t.cli(["show"], { stdin: `root = Text("in zellij")`, env: agentIn({ ZELLIJ_PANE_ID: "3", PAIRTTY_ZELLIJ_BIN: mux.bin }) });
-  expect(r.out).toMatch(/^stored \S+; opened a viewer in a new zellij pane\n$/);
+  expect(r.out).toMatch(/^stored \S+ and opened a viewer in a new zellij pane\n$/);
   const [split, back, ...more] = mux.calls();
   expect(split!.slice(0, 7)).toEqual(["action", "new-pane", "--direction", "down", "--cwd", ROOT, "--"]);
   expect(split!.slice(7, 9)).toEqual(["env", `PAIRTTY_HOME=${t.home}`]);
@@ -122,7 +122,7 @@ test("in kitty, show launches a split next to the agent's window and keeps focus
   config(t, "pane", "ratio = 0.4\n");
   const mux = t.fakeMultiplexer({ printsId: true });
   const r = t.cli(["show"], { stdin: `root = Text("in kitty")`, env: agentIn({ KITTY_WINDOW_ID: "5", PAIRTTY_KITTEN_BIN: mux.bin }) });
-  expect(r.out).toMatch(/^stored \S+; opened a viewer in a new kitty pane 8\n$/);
+  expect(r.out).toMatch(/^stored \S+ and opened a viewer in a new kitty pane 8\n$/);
   const [launch, ...more] = mux.calls();
   const dash = launch!.indexOf("--");
   expect(launch!.slice(0, dash + 3)).toEqual([

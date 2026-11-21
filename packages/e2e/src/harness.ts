@@ -237,8 +237,12 @@ export class Sandbox {
       return { code: await proc.exited, out, err };
     })();
   }
-  show(doc: { file: string } | { source: string }, opts: { session?: string; title?: string } = {}): Result {
-    const flags = [...(opts.session ? ["--session", opts.session] : []), ...(opts.title ? ["--title", opts.title] : [])];
+  show(doc: { file: string } | { source: string }, opts: { session?: string; title?: string; replace?: string } = {}): Result {
+    const flags = [
+      ...(opts.session ? ["--session", opts.session] : []),
+      ...(opts.title ? ["--title", opts.title] : []),
+      ...(opts.replace ? ["--replace", opts.replace] : []),
+    ];
     const r = "file" in doc ? this.cli(["show", ...flags, doc.file]) : this.cli(["show", ...flags, "-"], { stdin: doc.source });
     if (r.code !== 0) throw new Error(`show failed (${r.code}): ${r.err}`);
     return r;

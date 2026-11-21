@@ -81,6 +81,9 @@ function parentAndName(pid: number): { ppid: number; name: string } | null {
 
 const validName = (name: string) => /^[\w.-]+$/.test(name) && !/^\.+$/.test(name);
 
+/** A doc id from outside (a flag or a tool argument), or null when it is not the shape of a file name in `docs/`. */
+export const parseDocId = (raw: string): DocId | null => (validName(raw) ? (raw as DocId) : null);
+
 export function session(name: string): Session {
   if (!validName(name)) throw new Error(`invalid session name "${name}" (letters, digits, . _ - only, not just dots)`);
   const dir = join(root(), name);

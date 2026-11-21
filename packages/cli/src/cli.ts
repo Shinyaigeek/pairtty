@@ -6,7 +6,9 @@ import { version } from "../package.json" with { type: "json" };
 
 const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang drawn in the terminal
 
-  pairtty show [file|-] [--title T]   validate and store a doc (shown in a running viewer)
+  pairtty show [file|-] [--title T] [--replace ID]
+                                    validate and store a doc (shown in a running viewer),
+                                    or with --replace redraw doc ID in place instead of adding one
   pairtty view                        open the viewer in this terminal (s switches session)
   pairtty feedback [--wait] [--timeout S] [--peek]
                                     print unconsumed feedback as JSON lines
@@ -42,7 +44,8 @@ function parseArgs(argv: string[]): Flags {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2) as [string, string?];
       if (v !== undefined) flags.set(k, v);
-      else if (["session", "title", "timeout", "version", "older-than"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
+      else if (["session", "title", "timeout", "version", "older-than", "replace"].includes(k) && argv[i + 1] !== undefined)
+        flags.set(k, argv[++i]!);
       else flags.set(k, true);
     } else positional.push(a);
   }
@@ -63,8 +66,12 @@ async function config() {
 // Commands that render or validate load React, Ink and react-lang; feedback and clear do not.
 const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
   async show(f, ch) {
-    const { showLine, showSource } = await import("./show.ts");
+    const { docToReplace, showLine, showSource } = await import("./show.ts");
     const { formatErrors } = await import("@pairtty/ui/lang");
+    const id = f.flags.get("replace");
+    if (id === true) fail("--replace needs a doc id");
+    const replace = id === undefined ? undefined : docToReplace(ch, id);
+    if (replace === null) fail(`no doc ${id} in session ${ch.name}`);
     const file = f.positional[0] ?? "-";
     const name = file === "-" ? "<stdin>" : file;
     let source: string;
@@ -77,7 +84,7 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     const r = showSource(
       ch,
       source,
-      { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined },
+      { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined, replace },
       await config(),
     );
     if (!r.ok) {
@@ -85,7 +92,7 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
       process.exit(1);
     }
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
-    console.log(showLine(ch, r.doc.id, r.viewer));
+    console.log(showLine(ch, r.doc.id, r.viewer, r.latest));
   },
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui");
