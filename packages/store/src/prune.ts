@@ -1,4 +1,4 @@
-import { readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { liveViewers, root, session, takeFeedback, type Session } from "./store.ts";
 import type { DocId } from "./types.ts";
@@ -57,7 +57,16 @@ const mtime = (path: string) => {
   }
 };
 
+function writtenByPairtty(meta: string): boolean {
+  try {
+    return typeof JSON.parse(readFileSync(meta, "utf8")).cwd === "string";
+  } catch {
+    return false;
+  }
+}
+
 function listing(ch: Session): SessionListing | null {
+  if (!writtenByPairtty(ch.meta)) return null;
   let files: string[] = [];
   try {
     files = readdirSync(ch.docs).filter((f) => f.endsWith(".json"));
@@ -134,8 +143,13 @@ export function prune(opts: { olderThanMs: number; callerSession: string; dryRun
   // An agent can draw in an idle session while the listing runs; looking again just before removing it narrows that race.
   return plan.filter((r) => {
     if (r.whole && activeSince(r.session, now - opts.olderThanMs)) return false;
-    removeOwnFiles(r);
-    return true;
+    try {
+      removeOwnFiles(r);
+      return true;
+    } catch (e) {
+      console.error(`pairtty: could not prune session ${r.session}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
+      return false;
+    }
   });
 }
 
@@ -145,7 +159,7 @@ const PRUNE_EVERY_MS = UNITS.d;
 export function claimDailyPrune(): boolean {
   const marker = join(root(), "last-prune");
   const last = mtime(marker);
-  if (last !== null && Date.now() - last < PRUNE_EVERY_MS) return false;
+  if (last !== null && Math.abs(Date.now() - last) < PRUNE_EVERY_MS) return false;
   try {
     writeFileSync(marker, "");
   } catch {
