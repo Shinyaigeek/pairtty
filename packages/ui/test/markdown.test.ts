@@ -211,6 +211,59 @@ describe("inlineMarkdown", () => {
   test("private-use characters such as Nerd Font glyphs come through unchanged", () => {
     expect(inlineMarkdown("icon  and  *end*")).toBe("icon  and  _end_");
   });
+
+  test("emphasis nests in every combination and the outer style wins", () => {
+    expect(inline(inlineMarkdown("*a _b_ c*"))).toEqual([{ text: "a b c", italic: true }]);
+    expect(inline(inlineMarkdown("_a **b** c_"))).toEqual([{ text: "a b c", italic: true }]);
+    expect(inline(inlineMarkdown("*my_ var*"))).toEqual([{ text: "my_ var", italic: true }]);
+    expect(inlineMarkdown("**a *b** c*")).toBe("**a \\*b** c*");
+    expect(inline(inlineMarkdown("**a *b** c*"))).toEqual([{ text: "a *b", bold: true }, { text: " c*" }]);
+  });
+
+  test("a link inside emphasis keeps the emphasis", () => {
+    expect(inlineMarkdown("*see [x](y)*")).toBe("_see x (y)_");
+  });
+
+  test("a stray * before many bold spans scans in linear time", () => {
+    for (const k of [8, 16, 24, 40]) {
+      const src = `*Note: ${Array.from({ length: k }, (_, i) => `**item${i}** and`).join(" ")} done`;
+      const start = performance.now();
+      const out = inlineMarkdown(src);
+      expect(performance.now() - start).toBeLessThan(20);
+      expect(out).toBe(src);
+    }
+    const src = `*a${" **b**".repeat(40)}`;
+    const start = performance.now();
+    const out = inlineMarkdown(src);
+    expect(performance.now() - start).toBeLessThan(20);
+    expect(out).toBe(src);
+  });
+
+  test("thousands of openers that never close scan in linear time", () => {
+    for (const src of [" *a".repeat(10_000), " __a".repeat(10_000), " _a *b".repeat(10_000)]) {
+      const start = performance.now();
+      const out = inlineMarkdown(src);
+      expect(performance.now() - start).toBeLessThan(100);
+      expect(out).toBe(src);
+    }
+  });
+
+  test("an escaped marker or a code span before an opener counts as punctuation", () => {
+    expect(inline(inlineMarkdown("\\**b*"))).toEqual([{ text: "*" }, { text: "b", italic: true }]);
+    expect(inline(inlineMarkdown("`x`*b*"))).toEqual([
+      { text: "x", fg: "code" },
+      { text: "b", italic: true },
+    ]);
+  });
+
+  test("unclosed links and autolinks scan in linear time", () => {
+    for (const src of ["[a](".repeat(25_000), "<https://a".repeat(25_000)]) {
+      const start = performance.now();
+      const out = inlineMarkdown(src);
+      expect(performance.now() - start).toBeLessThan(50);
+      expect(out).toBe(src);
+    }
+  });
 });
 
 const widest = (s: string) => Math.max(...s.split("\n").map(strWidth));
