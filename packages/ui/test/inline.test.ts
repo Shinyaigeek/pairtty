@@ -8,6 +8,11 @@ test("a backslash before *, _ or ` writes the character as plain text", () => {
   expect(inline("\\\\_x_")).toEqual([{ text: "\\" }, { text: "x", italic: true }]);
 });
 
+test("bold and em stop at a line break", () => {
+  expect(inline("**a\nb**")).toEqual([{ text: "**a\nb**" }]);
+  expect(inline("_a\nb_")).toEqual([{ text: "_a\nb_" }]);
+});
+
 test("an escape sits beside markup without merging into it", () => {
   expect(inline("\\* **b** \\_")).toEqual([{ text: "* " }, { text: "b", bold: true }, { text: " _" }]);
   expect(inline("**5 \\* 3** _a\\_b_")).toEqual([{ text: "5 * 3", bold: true }, { text: " " }, { text: "a_b", italic: true }]);

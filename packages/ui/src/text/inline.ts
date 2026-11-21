@@ -8,7 +8,7 @@ const unescape = (text: string) => text.replace(/\\([*_`\\])/g, "$1");
 /** Parse inline markup: **bold**, `code`, _em_. A backslash before `*`, `_`, a backtick or a backslash is that character. Unclosed markers stay literal. */
 export function inline(text: string, base: Style = {}): Span[] {
   const out: Span[] = [];
-  const re = /\\([*_`\\])|\*\*((?:\\.|[^\\])+?)\*\*|`([^`]+)`|(?<![\p{L}\p{N}])_((?:\\.|[^\\])+?)_(?![\p{L}\p{N}])/gu;
+  const re = /\\([*_`\\])|\*\*((?:\\.|[^\\\n])+?)\*\*|`([^`]+)`|(?<![\p{L}\p{N}])_((?:\\.|[^\\\n])+?)_(?![\p{L}\p{N}])/gu;
   let plain = "";
   const flush = () => {
     if (plain) out.push(span(plain, base));
