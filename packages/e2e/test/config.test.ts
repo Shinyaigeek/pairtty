@@ -132,7 +132,7 @@ test("with open = herdr and no viewer, show splits the agent's pane and runs a v
   const herdr = t.fakeHerdr();
   const r = t.cli(["show"], { stdin: `root = Text("opened for you")`, env: inHerdr(herdr.bin) });
   expect(r.code).toBe(0);
-  expect(r.out).toMatch(/^stored \S+; opened a viewer in a new herdr pane w1:p2\n$/);
+  expect(r.out).toMatch(/^stored \S+ and opened a viewer in a new herdr pane w1:p2\n$/);
 
   const [split, run, ...more] = herdr.calls();
   expect(split).toEqual(["pane", "split", "w1:p1", "--direction", "right", "--ratio", "0.4", "--no-focus", "--cwd", ROOT, "--env", `PAIRTTY_HOME=${t.home}`]);
@@ -172,7 +172,7 @@ test("with open = herdr and a viewer on another session, show opens a pane pinne
   const other = t.viewer({ args: ["--session", "other"], env: { PAIRTTY_SESSION: undefined } });
   await other.until("No document yet");
   const r = t.cli(["show"], { stdin: `root = Text("a pane of its own")`, env: inHerdr(herdr.bin) });
-  expect(r.out).toMatch(/^stored \S+; opened a viewer in a new herdr pane w1:p2\n$/);
+  expect(r.out).toMatch(/^stored \S+ and opened a viewer in a new herdr pane w1:p2\n$/);
   const [split, run, ...more] = herdr.calls();
   expect(split!.slice(0, 3)).toEqual(["pane", "split", "w1:p1"]);
   expect(run![3]).toEndWith(" view --session agent-a");

@@ -1,5 +1,5 @@
 import { formatConfigErrors, loadConfig, type Config } from "./config.ts";
-import { showSource, whereText } from "./show.ts";
+import { docToReplace, showSource, whereText } from "./show.ts";
 import { guide } from "@pairtty/ui/guide";
 import { formatErrors } from "@pairtty/ui/lang";
 import { clearSession, waitFeedback, type Session } from "@pairtty/store/store";
@@ -45,29 +45,43 @@ const tools: Record<string, Tool> = {
     withStaleNotice: true,
     description:
       "Render an OpenUI Lang program in the user's pairtty viewer. Call get_ui_guide first for the components. " +
-      "Errors come back as `line N: message`: fix those statements and call again. Statement names are the statementId in feedback.",
+      "Errors come back as `line N: message`: fix those statements and call again. Statement names are the statementId in feedback. " +
+      "To update a doc you drew earlier (progress, steps, a status table), pass its id as `replace`; it is redrawn in place instead of adding a doc.",
     inputSchema: {
       type: "object",
       properties: {
         source: { type: "string", description: "OpenUI Lang program; must define `root = Component(...)`" },
         title: { type: "string", description: "document title shown in the viewer header" },
         base_dir: { type: "string", description: "directory that relative Image paths resolve against (default: server cwd)" },
+        replace: {
+          type: "string",
+          description:
+            "id of a doc this session rendered earlier, as returned in `Rendered doc <id>`; the doc is redrawn in place with this source instead of adding a new doc. Use it when you update progress or a status you already drew.",
+        },
       },
       required: ["source"],
     },
     call(args, ch) {
       const source = args.source;
       if (typeof source !== "string") return text("render_ui needs a `source` string", true);
+      const id = args.replace ?? "";
+      if (typeof id !== "string") return text("`replace` must be a doc id string", true);
+      const replace = id ? docToReplace(ch, id) : undefined;
+      if (replace === null)
+        return text(`No doc ${id} in session ${ch.name}. Call render_ui without replace to draw a new doc, and pass the id it returns next time.`, true);
       const opts = {
         baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(),
         title: typeof args.title === "string" ? args.title : undefined,
+        replace,
       };
       return withConfig((config) => {
         const r = showSource(ch, source, opts, config);
         if (!r.ok)
           return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
         const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
-        return text(`Rendered doc ${r.doc.id}. ${whereText(ch, r.viewer)}\nStatement ids: ${r.statements.join(", ")}${warn}`);
+        return text(
+          `${replace ? "Replaced" : "Rendered"} doc ${r.doc.id}. ${whereText(ch, r.viewer, r.latest)}\nStatement ids: ${r.statements.join(", ")}${warn}`,
+        );
       });
     },
   },
