@@ -13,7 +13,8 @@
   "mcpServers": {
     "pairtty": {
       "command": "pairtty",
-      "args": ["mcp"]
+      "args": ["mcp"],
+      "env": { "PAIRTTY_PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}" }
     }
   }
 }

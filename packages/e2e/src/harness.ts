@@ -30,7 +30,10 @@ function cleanEnv(home: string): Env {
     PAIRTTY_CLIPBOARD: "0",
     PAIRTTY_SESSION: "agent-a",
     PAIRTTY_CONFIG: join(home, "config.toml"),
+    CLAUDE_CODE_PLUGIN_CACHE_DIR: join(home, "claude-plugins"),
   };
+  delete env.PAIRTTY_PLUGIN_ROOT;
+  delete env.PAIRTTY_RELEASE_URL;
   for (const k of Object.keys(env)) if (/^(TMUX|HERDR|ZELLIJ|WEZTERM|KITTY)/.test(k)) delete env[k];
   delete env.PAIRTTY_MOUSE;
   return env;

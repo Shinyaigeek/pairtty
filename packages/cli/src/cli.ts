@@ -120,7 +120,10 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === "--version" || cmd === "-v") {
+    const { compareVersions, pluginVersion } = await import("./version.ts");
+    const plugin = pluginVersion();
     console.log(version);
+    if (plugin) console.log((compareVersions(version, plugin) ?? 0) < 0 ? `plugin ${plugin} (newer; run pairtty update)` : `plugin ${plugin}`);
     process.exit(0);
   }
   const run = cmd ? commands[cmd] : undefined;

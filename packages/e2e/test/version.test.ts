@@ -1,0 +1,52 @@
+import { expect, test } from "bun:test";
+import { useSandbox } from "../src/harness.ts";
+
+const box = useSandbox();
+const STALE = /^The pairtty binary \(\S+\) is older than the pairtty plugin \(99\.0\.0\)\. Run `pairtty update`.*\n/;
+
+const plugin = (version: string) => ({
+  PAIRTTY_PLUGIN_ROOT: box.current
+    .file(`plugin-${version}/.claude-plugin/plugin.json`, JSON.stringify({ name: "pairtty", version }))
+    .replace(/\/\.claude-plugin\/plugin\.json$/, ""),
+});
+const binary = () => box.current.cli(["--version"]).out.trim();
+
+test("a plugin newer than the binary puts one update line at the top of get_ui_guide and render_ui, and nowhere else", async () => {
+  const mcp = box.current.mcp({ env: plugin("99.0.0") });
+  await mcp.request("initialize", {});
+  const guide = await mcp.tool("get_ui_guide");
+  expect(guide.text).toMatch(STALE);
+  expect(guide.text.replace(STALE, "")).toStartWith("# ");
+  const ok = await mcp.tool("render_ui", { source: 'root = Text("hi")' });
+  expect(ok.text).toMatch(STALE);
+  expect(ok.text.split("\n")[1]).toStartWith("Rendered doc ");
+  const bad = await mcp.tool("render_ui", { source: "root = Txet()" });
+  expect(bad).toMatchObject({ isError: true });
+  expect(bad.text).toMatch(STALE);
+  expect((await mcp.tool("await_feedback", { timeout_s: 0 })).text).toBe("No feedback within 0s.");
+});
+
+test("a plugin at the binary's version adds nothing", async () => {
+  const mcp = box.current.mcp({ env: plugin(binary()) });
+  await mcp.request("initialize", {});
+  expect((await mcp.tool("get_ui_guide")).text).not.toContain("pairtty update");
+  expect((await mcp.tool("render_ui", { source: 'root = Text("hi")' })).text).toStartWith("Rendered doc ");
+});
+
+test("a server the plugin did not start ignores Claude Code's installed plugins", async () => {
+  box.current.file(
+    "claude-plugins/installed_plugins.json",
+    JSON.stringify({ version: 2, plugins: { "pairtty@pairtty": [{ scope: "user", version: "99.0.0" }] } }),
+  );
+  const mcp = box.current.mcp();
+  await mcp.request("initialize", {});
+  expect((await mcp.tool("get_ui_guide")).text).not.toContain("pairtty update");
+});
+
+test("--version prints the plugin version from the plugin root or from Claude Code's installed plugins", () => {
+  const v = binary();
+  expect(v).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(box.current.cli(["--version"], { env: plugin("99.0.0") }).out).toBe(`${v}\nplugin 99.0.0 (newer; run pairtty update)\n`);
+  box.current.file("claude-plugins/installed_plugins.json", JSON.stringify({ version: 2, plugins: { "pairtty@pairtty": [{ scope: "user", version: v }] } }));
+  expect(box.current.cli(["--version"]).out).toBe(`${v}\nplugin ${v}\n`);
+});
