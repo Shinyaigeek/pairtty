@@ -244,6 +244,38 @@ test("single Choice: the open other field hides the listed pick, and cancelling 
   expect(choice(clickOn(cancelled, "[Send]").effects)).toEqual([["A"]]);
 });
 
+test("single Choice: clicking the pick the open other field hides picks it again and closes the field", () => {
+  const picked = clickOn(mouseDoc(OTHER_SRC), "( ) A").state;
+  let s = type(clickOn(picked, "( ) something else").state, "Valkey");
+  expect(screenText(s).join("\n")).toContain("( ) A");
+  s = clickOn(s, "( ) A").state;
+  expect(s.drafts["input:one" as never]).toBeUndefined();
+  expect(screenText(s).join("\n")).toContain("(•) A");
+  expect(choice(clickOn(s, "[Send]").effects)).toEqual([["A"]]);
+});
+
+test("single Choice: space on the pick the open other field hides picks it again and closes the field", () => {
+  let s = drive(mouseDoc(OTHER_SRC), keys({ name: "tab" }, ch(" "), { name: "down" }, { name: "down" }, { name: "enter" })).state;
+  s = type(s, "Valkey");
+  s = drive(s, keys({ name: "tab" }, { name: "backtab" })).state;
+  expect(s.active).toBeNull();
+  expect(s.drafts["input:one" as never]?.editor.text).toBe("Valkey");
+  expect(screenText(s).join("\n")).toContain("( ) A");
+  s = drive(s, keys({ name: "up" }, { name: "up" }, ch(" "))).state;
+  expect(s.drafts["input:one" as never]).toBeUndefined();
+  expect(screenText(s).join("\n")).toContain("(•) A");
+  expect(choice(drive(s, keys({ name: "enter" })).effects)).toEqual([["A"]]);
+});
+
+test("single Choice: Enter on a listed row while the other field is open, empty and not focused says there is nothing to send", () => {
+  let s = drive(mouseDoc(OTHER_SRC), keys({ name: "tab" }, { name: "down" }, { name: "down" }, { name: "enter" })).state;
+  s = drive(s, keys({ name: "tab" }, { name: "backtab" }, { name: "up" })).state;
+  expect(s.active).toBeNull();
+  const r = reduce(s, { type: "key", key: { name: "enter" } });
+  expect(r.effects).toEqual([]);
+  expect(r.state.notice).toBe("nothing to send yet");
+});
+
 test("typing into the other field does not render the doc again", () => {
   const s = clickOn(mouseDoc(OTHER_SRC), "( ) something else").state;
   const before = view(s);
