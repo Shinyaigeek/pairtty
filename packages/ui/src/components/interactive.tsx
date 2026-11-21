@@ -17,9 +17,15 @@ const otherRow = (p: Props) => options(p).length;
 const rows = (p: Props) => otherRow(p) + (p.other ? 1 : 0);
 const closing = (typed: string | null) => (typed === null ? undefined : ("close" as const));
 
+/**
+ * The listed picks that count. While a single Choice's other field is open it is the answer, so none do; `selected`
+ * keeps them for when the field is cancelled. The renderer, keys, clicks and Send all read picks from here.
+ */
+const picks = (props: Props, s: ChoiceState, open: boolean): number[] => (props.multi || !open ? s.selected : []);
+
 /** In a single Choice a listed pick replaces the other answer and closes its field, text and all. */
 const pick = (props: Props, s: ChoiceState, i: number, typed: string | null): Step => {
-  const on = s.selected.includes(i);
+  const on = picks(props, s, typed !== null).includes(i);
   if (props.multi) return { state: { ...s, cursor: i, selected: on ? s.selected.filter((x) => x !== i) : [...s.selected, i].sort((a, b) => a - b) } };
   return { state: { ...s, cursor: i, selected: on ? [] : [i], other: "" }, field: closing(typed) };
 };
@@ -34,7 +40,7 @@ const send = (props: Props, s: ChoiceState, typed: string | null): Step => {
   const other = props.multi && s.selected.some((i) => label(i) === text) ? "" : text;
   // An open field is a single Choice's answer, so an empty one sends nothing rather than an older pick.
   const fieldIsAnswer = !props.multi && typed !== null;
-  const listed = fieldIsAnswer ? [] : s.selected;
+  const listed = picks(props, s, typed !== null);
   const underCursor = !listed.length && !other && !fieldIsAnswer && s.cursor !== otherRow(props);
   const picked = underCursor ? [s.cursor] : listed;
   const value = [...picked.map(label), ...(other ? [other] : [])];
@@ -68,7 +74,8 @@ const choiceKeys: Interactive<ChoiceState> = {
     const i = Number(/^option:(\d+)$/.exec(action)?.[1] ?? NaN);
     if (!(i >= 0 && i < options(props).length)) return null;
     // A click on an already-picked single answer keeps it picked; only multi toggles off.
-    return !props.multi && s.selected.includes(i) ? { state: { ...s, cursor: i } } : pick(props, s, i, typed);
+    const on = picks(props, s, typed !== null).includes(i);
+    return on && !props.multi ? { state: { ...s, cursor: i } } : pick(props, s, i, typed);
   },
   field: (p) => ({ placeholder: p.other as string }),
 };
@@ -94,8 +101,7 @@ export const Choice = pairtty(
       const s = (id && (local(id) as ChoiceState | undefined)) || choiceKeys.init(props);
       const open = !!id && typing(id);
       const otherOn = s.other !== "" || open;
-      // While a single Choice's other field is open it is the answer; a cancelled field shows the listed pick again.
-      const listedOn = (i: number) => s.selected.includes(i) && !(open && !props.multi);
+      const listed = picks(props, s, open);
       const row = (i: number, text: string, on: boolean, action: string, style = {}) => {
         const box = props.multi ? (on ? "[x] " : "[ ] ") : on ? "(•) " : "( ) ";
         const cursor = { text: i === s.cursor ? "› " : "  ", fg: "accent", bold: true };
@@ -108,7 +114,7 @@ export const Choice = pairtty(
       return (
         <Box flexDirection="column">
           <Para text={props.question} style={{ bold: true }} prefix={[{ text: "? ", fg: "accent", bold: true }]} indent={[{ text: "  " }]} />
-          {props.options.map((o, i) => row(i, o, listedOn(i), `option:${i}`))}
+          {props.options.map((o, i) => row(i, o, listed.includes(i), `option:${i}`))}
           {props.other && row(props.options.length, s.other || props.other, otherOn, "other", { fg: "muted" })}
           <Box gap={2}>
             <Hit id={id} action="send">
