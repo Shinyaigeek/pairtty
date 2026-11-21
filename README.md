@@ -16,7 +16,9 @@ By default pairtty never opens a pane, window or browser on its own. If no viewe
 curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh
 ```
 
-`install.sh` downloads the binary for your OS and CPU (Linux or macOS, x64 or arm64) from the latest GitHub Release into `~/.local/bin`. `PAIRTTY_VERSION=v0.1.0` pins a release, and `PAIRTTY_INSTALL_DIR` changes the directory. The binary is about 112 MB because the Bun runtime is inside it.
+`install.sh` downloads the binary for your OS and CPU (Linux or macOS, x64 or arm64) from the latest GitHub Release into `~/.local/bin`, and checks it against the `.sha256` file the release publishes next to it. `PAIRTTY_VERSION=v0.1.0` pins a release, and `PAIRTTY_INSTALL_DIR` changes the directory. The binary is about 112 MB because the Bun runtime is inside it.
+
+`pairtty update` replaces an installed binary with the latest release, or with the release `--version v0.2.0` names, and prints `old -> new`. It downloads the same asset as `install.sh` and checks the same checksum. The checksum catches a corrupt or truncated download, not a tampered release. Then it writes the new binary next to the old one and renames it over the old one, so an interrupted update leaves the old binary in place. On the latest release it says so and exits 0, and it also says when the installed plugin is newer than any release. It does not replace a binary built from source, or one in a directory you cannot write; it says what to do instead and exits 1.
 
 ### From source
 
@@ -48,7 +50,8 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty clear`                                    | Delete this session's docs and feedback.                                                        |
 | `pairtty mcp`                                      | Stdio MCP server for agents.                                                                    |
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
-| `pairtty --version`                                | Print the version.                                                                              |
+| `pairtty update [--version vX.Y.Z]`                | Replace this binary with the latest release, or the one named. See [Install](#install).         |
+| `pairtty --version`                                | Print the version, and the Claude Code plugin's version when it finds the plugin.               |
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (the first set of `HERDR_PANE_ID`, `TMUX_PANE`, `ZELLIJ_PANE_ID`, `WEZTERM_PANE` and `KITTY_WINDOW_ID`), which the CLI and the MCP server both inherit. Outside a pane it is named after the Claude Code process both run under (`claude-<pid>`), so agents in any terminal stay apart. Outside both it is `default`. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
@@ -281,6 +284,8 @@ Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add 
 
 The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and to say a pane opened only when `render_ui` or `pairtty show` reports that pairtty opened one. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
 
+Claude Code updates the plugin, but not the binary. The plugin's MCP config passes its own directory to the server as `PAIRTTY_PLUGIN_ROOT`, and the server reads the plugin's version from there. When the binary is older, `get_ui_guide` and `render_ui` results start with one line that tells the agent to run `pairtty update` and tell you what it printed. A server started without the plugin never adds the line. The server keeps running the old binary until `/mcp` reconnects it or a new session starts.
+
 Other agents that read Agent Skills (Codex, Gemini CLI, opencode, pi) use the same skill through the CLI. Copy or link `skills/pairtty` into the agent's skills directory, for example `~/.agents/skills/pairtty`.
 
 ## Images
@@ -343,7 +348,7 @@ bun run fmt                          # oxfmt rewrites code and JSON in place (`b
 
 `bun test` on its own runs both the unit tests and the e2e suite.
 
-To release, set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`, merge, and push the tag `v<version>`. `.github/workflows/release.yml` builds the four binaries on native runners, installs each through `install.sh` and renders a doc with it, then attaches them to a GitHub Release. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts` or the plugin run the same builds without releasing.
+To release, rename the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) to the new version and add a CHANGELOG entry for anything it misses, set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`, merge, and push the tag `v<version>`. `.github/workflows/release.yml` builds the four binaries on native runners, writes a `.sha256` file for each, installs each through `install.sh` and renders a doc with it, then attaches them to a GitHub Release. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts` or the plugin run the same builds without releasing.
 
 Every pull request that changes code adds an ADR. See [docs/adr](docs/adr/README.md).
 
@@ -358,7 +363,7 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 - `packages/store` is the filesystem bus and the `Doc` and `Feedback` types.
 - `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
 - `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
-- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `panes.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer.
+- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `panes.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update.ts` is `pairtty update`, and `version.ts` compares versions and finds the plugin's.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
 
 A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module.

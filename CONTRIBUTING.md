@@ -22,8 +22,9 @@ The [Development](README.md#development) section of the README explains each scr
 1. Branch from `main`. `main` is protected, so every change lands through a pull request.
 2. Keep the pull request to one change. A fix and an unrelated cleanup go in two pull requests.
 3. If the change touches code, add an ADR in `docs/adr`. [docs/adr/README.md](docs/adr/README.md) has the template. One paragraph is often enough.
-4. If the change alters what a component draws, run `bun run golden` and commit the updated files under `packages/ui/test/golden`.
-5. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
+4. If the change is visible to users, add a CHANGELOG entry under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+5. If the change alters what a component draws, run `bun run golden` and commit the updated files under `packages/ui/test/golden`.
+6. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
 
 Pull requests are rebase-merged, so keep the history clean and write commit messages that say what changed and why.
 
