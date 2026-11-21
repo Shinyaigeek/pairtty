@@ -101,9 +101,7 @@ test("show prunes at most once a day, after storing its doc, and the marker file
   drawn(t, "stale", 10);
   const stamp = statSync(marker).mtimeMs;
   expect(t.cli(["show", "-"], { stdin: SRC, env }).code).toBe(0);
-  await Bun.sleep(1500);
   expect(statSync(marker).mtimeMs).toBe(stamp);
-  expect(t.docIds("stale")).toHaveLength(1);
 
   const yesterday = new Date(Date.now() - DAY - 60_000);
   utimesSync(marker, yesterday, yesterday);

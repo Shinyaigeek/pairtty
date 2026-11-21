@@ -1,7 +1,7 @@
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { formatDuration, parseDuration, planPrune, prune, type PruneContext, type SessionListing } from "../src/prune.ts";
 import type { DocId } from "../src/types.ts";
 
@@ -57,19 +57,29 @@ test("durations", () => {
 });
 
 const home = mkdtempSync(join(tmpdir(), "pairtty-prune-"));
-afterAll(() => rmSync(home, { recursive: true, force: true }));
+const homeBefore = process.env.PAIRTTY_HOME;
+beforeAll(() => {
+  process.env.PAIRTTY_HOME = home;
+});
+afterAll(() => {
+  if (homeBefore === undefined) delete process.env.PAIRTTY_HOME;
+  else process.env.PAIRTTY_HOME = homeBefore;
+  rmSync(home, { recursive: true, force: true });
+});
 
-function doc(session: string, id: string, ageDays: number) {
-  const dir = join(home, session, "docs");
-  mkdirSync(dir, { recursive: true });
-  const path = join(dir, `${id}.json`);
-  writeFileSync(path, "{}");
+function backdated(path: string, content: string, ageDays: number) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
   const t = new Date(Date.now() - ageDays * DAY);
   utimesSync(path, t, t);
 }
 
+function doc(session: string, id: string, ageDays: number) {
+  backdated(join(home, session, "docs", `${id}.json`), "{}", ageDays);
+  backdated(join(home, session, "meta.json"), JSON.stringify({ cwd: "/" }), ageDays);
+}
+
 test("a dry run removes nothing, a real run removes what it listed, and a second run finds nothing", () => {
-  process.env.PAIRTTY_HOME = home;
   doc("stale", "a", 10);
   doc("stale", "b", 9);
   writeFileSync(join(home, "stale", "notes.txt"), "not pairtty's");
@@ -79,6 +89,8 @@ test("a dry run removes nothing, a real run removes what it listed, and a second
   doc("busy", "new", 0);
   appendFileSync(join(home, "busy", "feedback.jsonl"), JSON.stringify({ docId: "old", kind: "ask", text: "?", at: "" }) + "\n");
   mkdirSync(join(home, "viewers"));
+  backdated(join(home, "project", "docs", "openapi.json"), "{}", 10);
+  backdated(join(home, "project", "meta.json"), '{"name":"not a pairtty session"}', 10);
   const opts = { olderThanMs: 7 * DAY, callerSession: "busy" };
 
   const planned = prune({ ...opts, dryRun: true });
@@ -89,6 +101,7 @@ test("a dry run removes nothing, a real run removes what it listed, and a second
   expect(readdirSync(join(home, "stale"))).toEqual(["notes.txt"]);
   expect(readdirSync(join(home, "busy", "docs")).sort()).toEqual(["new.json", "old.json"]);
   expect(existsSync(join(home, "viewers"))).toBe(true);
+  expect(readdirSync(join(home, "project", "docs"))).toEqual(["openapi.json"]);
 
   expect(prune(opts)).toEqual([]);
 });
