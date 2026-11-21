@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { liveViewers, root, session, takeFeedback, type Session } from "./store.ts";
+import { isMeta, liveViewers, peekFeedbackQuietly, pidAlive, root, session, type Session } from "./store.ts";
 import type { DocId } from "./types.ts";
 
 export type SessionListing = {
@@ -57,16 +57,27 @@ const mtime = (path: string) => {
   }
 };
 
-function writtenByPairtty(meta: string): boolean {
+/** null when the path is missing, so a session without docs/ still counts. */
+const kind = (path: string) => {
   try {
-    return typeof JSON.parse(readFileSync(meta, "utf8")).cwd === "string";
+    const s = lstatSync(path);
+    return s.isDirectory() ? "dir" : s.isFile() ? "file" : "other";
+  } catch {
+    return null;
+  }
+};
+
+function writtenByPairtty(ch: Session): boolean {
+  if (kind(ch.dir) !== "dir" || kind(ch.meta) !== "file" || ![null, "dir"].includes(kind(ch.docs))) return false;
+  try {
+    return isMeta(JSON.parse(readFileSync(ch.meta, "utf8")));
   } catch {
     return false;
   }
 }
 
 function listing(ch: Session): SessionListing | null {
-  if (!writtenByPairtty(ch.meta)) return null;
+  if (!writtenByPairtty(ch)) return null;
   let files: string[] = [];
   try {
     files = readdirSync(ch.docs).filter((f) => f.endsWith(".json"));
@@ -76,10 +87,9 @@ function listing(ch: Session): SessionListing | null {
     return t === null ? [] : [{ id: f.slice(0, -5) as DocId, mtimeMs: t }];
   });
   const times = [mtime(ch.feedback), mtime(ch.meta)].filter((t) => t !== null);
-  if (!docs.length && !times.length) return null;
   let unreadFeedbackDocs: DocId[];
   try {
-    unreadFeedbackDocs = [...new Set(takeFeedback(ch, false).map((f) => f.docId))];
+    unreadFeedbackDocs = [...new Set(peekFeedbackQuietly(ch).map((f) => f.docId))];
   } catch {
     return null;
   }
@@ -104,30 +114,20 @@ function listSessionsWithFiles(): SessionListing[] {
   });
 }
 
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
-function removeOwnFiles(r: Removal) {
+/** An agent can draw in an idle session while the listing runs, so the session is listed again just before its files go. */
+function removeOwnFiles(r: Removal, cutoff: number): boolean {
   const ch = session(r.session);
+  const current = listing(ch);
+  if (!current || (r.whole && lastActivity(current) >= cutoff)) return false;
   for (const id of r.docs) rmSync(join(ch.docs, `${id}.json`), { force: true });
-  if (!r.whole) return;
+  if (!r.whole) return true;
   for (const f of [ch.feedback, ch.cursor, `${ch.cursor}.lock`, ch.meta]) rmSync(f, { force: true });
   for (const dir of [ch.docs, ch.dir])
     try {
       for (const f of readdirSync(dir)) if (/\.\d+\.\d+\.tmp$/.test(f)) rmSync(join(dir, f), { force: true });
       rmdirSync(dir);
     } catch {}
-}
-
-function activeSince(name: string, cutoff: number): boolean {
-  const s = listing(session(name));
-  return s !== null && lastActivity(s) >= cutoff;
+  return true;
 }
 
 export function prune(opts: { olderThanMs: number; callerSession: string; dryRun?: boolean }): Removal[] {
@@ -136,16 +136,13 @@ export function prune(opts: { olderThanMs: number; callerSession: string; dryRun
     now,
     olderThanMs: opts.olderThanMs,
     callerSession: opts.callerSession,
-    viewedSessions: new Set(liveViewers().map((v) => v.session)),
-    alive,
+    viewedSessions: new Set(liveViewers(!opts.dryRun).map((v) => v.session)),
+    alive: pidAlive,
   });
   if (opts.dryRun) return plan;
-  // An agent can draw in an idle session while the listing runs; looking again just before removing it narrows that race.
   return plan.filter((r) => {
-    if (r.whole && activeSince(r.session, now - opts.olderThanMs)) return false;
     try {
-      removeOwnFiles(r);
-      return true;
+      return removeOwnFiles(r, now - opts.olderThanMs);
     } catch (e) {
       console.error(`pairtty: could not prune session ${r.session}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
       return false;
