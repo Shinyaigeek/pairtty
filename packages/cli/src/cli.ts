@@ -14,6 +14,7 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   pairtty clear                       remove all docs and feedback for this session
   pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
   pairtty config                      check the config file and print what it turns on and off
+  pairtty update [--version vX.Y.Z]   replace this binary with the latest release, or the one named
 
   Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID, TMUX_PANE,
   ZELLIJ_PANE_ID, WEZTERM_PANE or KITTY_WINDOW_ID), else after the Claude Code process it runs
@@ -39,7 +40,7 @@ function parseArgs(argv: string[]): Flags {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2) as [string, string?];
       if (v !== undefined) flags.set(k, v);
-      else if (["session", "title", "timeout"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
+      else if (["session", "title", "timeout", "version"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
       else flags.set(k, true);
     } else positional.push(a);
   }
@@ -110,6 +111,13 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   clear(_f, ch) {
     clearSession(ch);
     console.log(`cleared session ${ch.name}`);
+  },
+  async update(f) {
+    const pin = f.flags.get("version");
+    const { isVersion, pluginVersion } = await import("./version.ts");
+    if (pin !== undefined && (pin === true || !isVersion(pin))) fail(`--version needs a release like v0.2.0, got ${pin === true ? "nothing" : pin}`);
+    const { runUpdate } = await import("./update.ts");
+    process.exit(await runUpdate(version, pin, pluginVersion()));
   },
   async mcp(_f, ch) {
     const { runMcp } = await import("./mcp.ts");
