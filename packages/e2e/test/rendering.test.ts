@@ -18,6 +18,7 @@ const EXAMPLES = {
   diagram: ["Request path", "feedback.jsonl"],
   interactive: ["I need a store", "e.g. 24h"],
   layout: ["Weekly status", "Next review"],
+  markdown: ["Release notes", "夜間バッチ待ち"],
   media: ["Inside a terminal", "brush stroke"],
   structured: ["Latency by service", "not installed"],
 } as const;
@@ -80,6 +81,15 @@ test("the overflow probe sees a line drawn past the width the program was told",
   const t = box.current;
   const p = t.pane(`stty cols 40; printf '%050d\\n' 0; cat`, TMUX_COLS, 5);
   expect(widest(await p.until("00000"))).toBe(50);
+});
+
+test("a Markdown statement draws its heading, bullets and numbered items in the viewer", async () => {
+  const t = box.current;
+  t.show({ source: `root = Markdown("# Deploy checklist\\n\\n- build the image\\n\\n1. roll out canary")` });
+  const v = t.viewer();
+  const s = await v.until("Deploy checklist");
+  expect(s).toContain("• build the image");
+  expect(s).toContain("1. roll out canary");
 });
 
 const CARD = `root = Stack([card, pick])
