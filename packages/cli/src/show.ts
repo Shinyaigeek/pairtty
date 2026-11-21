@@ -85,7 +85,8 @@ export function whereText(ch: Session, v: Viewer, replaced: Replaced): string {
 
 /** The same, as the one line `pairtty show` prints. The id is always the second word, so an agent can take it from there. */
 export function showLine(ch: Session, id: string, v: Viewer, replaced: Replaced): string {
-  if (v === "here" && replaced === "older") return `shown ${id} in the open viewer as an older doc (redrawn when the user goes back to it)`;
+  if (v === "here" && replaced === "older")
+    return `replaced ${id} in the open viewer as an older doc (redrawn now if the user is on it, or when they go back to it)`;
   if (v === "here" && replaced === "newest") return `replaced ${id} in the open viewer (redrawn now if the user is on it, or when they go back to it)`;
   if (v === "here") return `shown ${id} in the open viewer`;
   if (v === "none") return `stored ${id} and no viewer is open (run \`pairtty view\` in a pane to see it)`;
