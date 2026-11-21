@@ -83,6 +83,7 @@ The viewer has a dark and a light palette. With `auto`, the default, it asks the
 | Click an Input field, or its `✓ sent` line to change the answer | Type into it                                               |
 | `[Send]` / `[Cancel]` under a box                               | Send / discard it                                          |
 | Footer `[Prev]` `[Next]` `[Ask]` `[Unfocus]`                    | Previous / next doc, ask the agent a question, clear focus |
+| Footer `[History]`, then a row of the list                      | Open the list of this session's docs, then open that doc   |
 | Drag over text                                                  | Select it; the release copies it to the clipboard          |
 
 | Key                        | Action                                                                               |
@@ -91,6 +92,9 @@ The viewer has a dark and a light palette. With `auto`, the default, it asks the
 | PgDn / PgUp, `space` / `b` | Scroll one page                                                                      |
 | `g` / `G`, Home / End      | Top / bottom                                                                         |
 | `[` / `]`                  | Previous / next doc in history                                                       |
+| `h`                        | Open the history list (`j` / `k` move, Enter opens, Esc or `h` closes)               |
+| `/`                        | Search the text on screen (Enter keeps the matches, Esc clears them)                 |
+| `n` / `N`                  | Next / previous match                                                                |
 | Tab / Shift-Tab            | Focus the next / previous statement                                                  |
 | `c`                        | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
 | `a`                        | Ask the agent a free-form question                                                   |
@@ -101,6 +105,8 @@ The viewer has a dark and a light palette. With `auto`, the default, it asks the
 | `q`                        | Quit and restore the terminal                                                        |
 
 Comment, ask and Input boxes are one text field. It wraps at the pane width, counts wide characters as two cells, and puts the terminal's own caret where you type, so an IME composes in place. Enter sends, Esc cancels, and Ctrl-J (or Alt-Enter) breaks a line where the field allows it. A paste arrives in one piece. Left / Right, Home / End (also Ctrl-A / Ctrl-E), Up / Down between wrapped rows, Backspace, Delete, Ctrl-W, Ctrl-U and Ctrl-K edit, and a click in the text moves the caret. Clicking elsewhere leaves a box open with its text, and Tab moves on from it.
+
+`h` lists this session's docs, newest first, with each doc's title or first text, its time, and a mark on the one on screen. `/` searches the text as it is drawn, not the source, so what you see is what matches. The search ignores case. The viewer paints every match in reverse video, scrolls to the first one, and counts them in the footer.
 
 While you look at an older doc, new docs do not pull you away. The footer says how many are newer and `]` gets there. The same holds while a box has text in it, so a new doc never throws away what you were typing. Text you leave in a box stays with its doc: go to another doc or session and back, and it is there. It lives in the viewer's memory, so quitting drops it.
 
