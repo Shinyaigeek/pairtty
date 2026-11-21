@@ -33,11 +33,11 @@ test("an unknown open value is an error naming viewer.open", () => {
 test("[store] prune takes a duration or false, and defaults to 7 days", () => {
   const day = 86_400_000;
   const none = load("");
-  expect(none.ok && none.config.store).toEqual({ prune: 7 * day });
+  expect(none.ok && none.config.store).toEqual({ dailyPrune: true, olderThanMs: 7 * day });
   const r = load(`[store]\nprune = "12h"\n`);
-  expect(r.ok && r.config.store).toEqual({ prune: day / 2 });
+  expect(r.ok && r.config.store).toEqual({ dailyPrune: true, olderThanMs: day / 2 });
   const off = load(`[store]\nprune = false\n`);
-  expect(off.ok && off.config.store).toEqual({ prune: false });
+  expect(off.ok && off.config.store).toEqual({ dailyPrune: false, olderThanMs: 7 * day });
 });
 
 test.each([`prune = "1w"`, `prune = true`, `prune = 7`, `keep = "7d"`])("[store] %s is an error naming its key", (line) => {

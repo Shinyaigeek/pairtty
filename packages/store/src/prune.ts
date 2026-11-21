@@ -3,58 +3,45 @@ import { join } from "node:path";
 import { liveViewers, root, session, takeFeedback, type Session } from "./store.ts";
 import type { DocId } from "./types.ts";
 
-/** What prune needs to know about one session directory. */
 export type SessionListing = {
   name: string;
   docs: { id: DocId; mtimeMs: number }[];
-  /** The newer mtime of `feedback.jsonl` and `meta.json`, or null when neither exists. */
-  touchedMs: number | null;
-  /** The docs that feedback past the cursor refers to. Empty when all feedback is consumed. */
-  pending: DocId[];
+  feedbackOrMetaMs: number | null;
+  unreadFeedbackDocs: DocId[];
 };
 
 export type PruneContext = {
   now: number;
   olderThanMs: number;
-  /** The session of the command that prunes. Its unconsumed feedback is someone's next read. */
-  current: string;
-  /** Sessions a running viewer shows. */
-  shown: ReadonlySet<string>;
+  callerSession: string;
+  viewedSessions: ReadonlySet<string>;
   alive: (pid: number) => boolean;
 };
 
-/** `docs: "all"` removes the whole session. */
-export type Removal = { session: string; docs: "all" | DocId[] };
+export type Removal = { session: string; whole: boolean; docs: DocId[] };
 
-/** A session's last activity is its newest doc, feedback or meta.json. */
-export const lastActivity = (s: SessionListing) => Math.max(s.touchedMs ?? -Infinity, ...s.docs.map((d) => d.mtimeMs));
+export const lastActivity = (s: SessionListing) => Math.max(s.feedbackOrMetaMs ?? -Infinity, ...s.docs.map((d) => d.mtimeMs));
 
-/**
- * Which sessions and docs to remove. A session idle for longer than `olderThanMs` goes whole, unless a viewer shows it,
- * it is named after a Claude Code process that still runs, or it is the current session with unconsumed feedback.
- * Every other session not shown in a viewer loses the docs older than that which no unconsumed feedback refers to.
- */
 export function planPrune(sessions: SessionListing[], ctx: PruneContext): Removal[] {
   const cutoff = ctx.now - ctx.olderThanMs;
   return sessions.flatMap((s): Removal[] => {
-    if (ctx.shown.has(s.name)) return [];
-    const pid = /^claude-(\d+)$/.exec(s.name)?.[1];
-    const held = (pid !== undefined && ctx.alive(Number(pid))) || (s.name === ctx.current && s.pending.length > 0);
-    if (!held && lastActivity(s) < cutoff) return [{ session: s.name, docs: "all" }];
-    const old = s.docs.filter((d) => d.mtimeMs < cutoff && !s.pending.includes(d.id)).map((d) => d.id);
-    return old.length ? [{ session: s.name, docs: old }] : [];
+    if (ctx.viewedSessions.has(s.name)) return [];
+    const claudePid = /^claude-(\d+)$/.exec(s.name)?.[1];
+    const claudeStillRuns = claudePid !== undefined && ctx.alive(Number(claudePid));
+    const callerHasUnreadFeedback = s.name === ctx.callerSession && s.unreadFeedbackDocs.length > 0;
+    if (!claudeStillRuns && !callerHasUnreadFeedback && lastActivity(s) < cutoff) return [{ session: s.name, whole: true, docs: s.docs.map((d) => d.id) }];
+    const old = s.docs.filter((d) => d.mtimeMs < cutoff && !s.unreadFeedbackDocs.includes(d.id)).map((d) => d.id);
+    return old.length ? [{ session: s.name, whole: false, docs: old }] : [];
   });
 }
 
 const UNITS = { d: 86_400_000, h: 3_600_000, m: 60_000 } as const;
 
-/** `30m`, `12h` or `7d` in milliseconds, or null. */
 export function parseDuration(text: string): number | null {
   const m = /^(\d+)([mhd])$/.exec(text);
   return m && Number(m[1]) > 0 ? Number(m[1]) * UNITS[m[2] as keyof typeof UNITS] : null;
 }
 
-/** The inverse of parseDuration, in the largest unit that divides `ms`. */
 export function formatDuration(ms: number): string {
   const [unit, size] = Object.entries(UNITS).find(([, size]) => ms % size === 0)!;
   return `${ms / size}${unit}`;
@@ -81,12 +68,16 @@ function listing(ch: Session): SessionListing | null {
   });
   const times = [mtime(ch.feedback), mtime(ch.meta)].filter((t) => t !== null);
   if (!docs.length && !times.length) return null;
-  const pending = [...new Set(takeFeedback(ch, false).map((f) => f.docId))];
-  return { name: ch.name, docs, touchedMs: times.length ? Math.max(...times) : null, pending };
+  let unreadFeedbackDocs: DocId[];
+  try {
+    unreadFeedbackDocs = [...new Set(takeFeedback(ch, false).map((f) => f.docId))];
+  } catch {
+    return null;
+  }
+  return { name: ch.name, docs, feedbackOrMetaMs: times.length ? Math.max(...times) : null, unreadFeedbackDocs };
 }
 
-/** Every directory under the pairtty home that holds a doc, feedback or meta.json. */
-function listAll(): SessionListing[] {
+function listSessionsWithFiles(): SessionListing[] {
   let names: string[];
   try {
     names = readdirSync(root(), { withFileTypes: true }).flatMap((d) => (d.isDirectory() && d.name !== "viewers" ? [d.name] : []));
@@ -113,43 +104,44 @@ function alive(pid: number): boolean {
   }
 }
 
-/** Removes only the files pairtty writes, so a PAIRTTY_HOME that holds anything else keeps it. */
-function remove(r: Removal, docs: DocId[]) {
+function removeOwnFiles(r: Removal) {
   const ch = session(r.session);
-  for (const id of docs) rmSync(join(ch.docs, `${id}.json`), { force: true });
-  if (r.docs !== "all") return;
-  for (const f of [ch.feedback, ch.cursor, ch.meta]) rmSync(f, { force: true });
+  for (const id of r.docs) rmSync(join(ch.docs, `${id}.json`), { force: true });
+  if (!r.whole) return;
+  for (const f of [ch.feedback, ch.cursor, `${ch.cursor}.lock`, ch.meta]) rmSync(f, { force: true });
   for (const dir of [ch.docs, ch.dir])
     try {
+      for (const f of readdirSync(dir)) if (/\.\d+\.\d+\.tmp$/.test(f)) rmSync(join(dir, f), { force: true });
       rmdirSync(dir);
     } catch {}
 }
 
-export type Pruned = { session: string; docs: DocId[]; whole: boolean };
+function activeSince(name: string, cutoff: number): boolean {
+  const s = listing(session(name));
+  return s !== null && lastActivity(s) >= cutoff;
+}
 
-/** Find what is idle for longer than `olderThanMs` and remove it, unless `dryRun`. */
-export function prune(opts: { olderThanMs: number; current: string; dryRun?: boolean }): Pruned[] {
-  const sessions = listAll();
-  const plan = planPrune(sessions, {
-    now: Date.now(),
+export function prune(opts: { olderThanMs: number; callerSession: string; dryRun?: boolean }): Removal[] {
+  const now = Date.now();
+  const plan = planPrune(listSessionsWithFiles(), {
+    now,
     olderThanMs: opts.olderThanMs,
-    current: opts.current,
-    shown: new Set(liveViewers().map((v) => v.session)),
+    callerSession: opts.callerSession,
+    viewedSessions: new Set(liveViewers().map((v) => v.session)),
     alive,
   });
-  return plan.map((r) => {
-    const docs = r.docs === "all" ? sessions.find((s) => s.name === r.session)!.docs.map((d) => d.id) : r.docs;
-    if (!opts.dryRun) remove(r, docs);
-    return { session: r.session, docs, whole: r.docs === "all" };
+  if (opts.dryRun) return plan;
+  // An agent can draw in an idle session while the listing runs; looking again just before removing it narrows that race.
+  return plan.filter((r) => {
+    if (r.whole && activeSince(r.session, now - opts.olderThanMs)) return false;
+    removeOwnFiles(r);
+    return true;
   });
 }
 
 const PRUNE_EVERY_MS = UNITS.d;
 
-/**
- * Whether the automatic prune is due, about once a day across all processes. The marker is written before the prune
- * runs, so later callers skip it while it runs. One `stat` when it is not due.
- */
+/** The marker is written before the prune starts, so later shows skip it. Two shows in the same instant can both claim it. */
 export function claimDailyPrune(): boolean {
   const marker = join(root(), "last-prune");
   const last = mtime(marker);
