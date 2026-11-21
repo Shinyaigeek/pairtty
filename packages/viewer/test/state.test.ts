@@ -682,3 +682,64 @@ test("a new doc while the history list is open adds a row on top instead of pull
   expect(r.effects).toEqual([{ type: "summarize", ids: ["d4"] as DocId[] }]);
   expect(listRows(r.state).slice(0, 2)).toEqual(["    --:--  …", "▌ ● 23:59  hello"]);
 });
+
+const item = (n: number) => (n === 30 ? "alpha Needle here" : n === 55 ? "omega needle there" : `item-${String(n).padStart(2, "0")}`);
+const LONG = `root = List(${JSON.stringify(Array.from({ length: 60 }, (_, i) => item(i + 1)))})`;
+const typeText = (text: string) => keys(...[...text].map(ch));
+const styled = (s: State) => frame(s).lines.join("\n");
+
+test("/ highlights every match as you type and scrolls to the first; n and N step; Enter keeps them; Esc clears", () => {
+  const s = mouseDoc(LONG, 80, 12);
+  const typed = drive(s, typeText("/needle")).state;
+  expect(typed.scroll).toBeGreaterThan(0);
+  expect(screenText(typed).join("\n")).toContain("alpha Needle here");
+  expect(styled(typed)).toContain("\x1b[7mNeedle\x1b[27m");
+  expect(footerText(typed)).toMatch(/^ \/needle +match 1\/2 $/);
+  expect(frame(typed).cursor).toEqual({ row: 11, col: 2 + 6 });
+
+  const kept = drive(typed, keys({ name: "enter" })).state;
+  expect(footerText(kept)).toContain("[History]");
+  expect(footerText(kept)).toContain("/needle · match 1/2");
+  expect(styled(kept)).toContain("\x1b[7mNeedle\x1b[27m");
+
+  const next = drive(kept, keys(ch("n"))).state;
+  expect(footerText(next)).toContain("match 2/2");
+  expect(next.scroll).toBeGreaterThan(kept.scroll);
+  expect(styled(next)).toContain("\x1b[7mneedle\x1b[27m");
+  const back = drive(next, keys(ch("N"))).state;
+  expect(footerText(back)).toContain("match 1/2");
+  expect(back.scroll).toBeLessThan(next.scroll);
+  expect(screenText(back).join("\n")).toContain("alpha Needle here");
+
+  const scrolled = drive(kept, keys(ch("j"))).state;
+  expect(scrolled.scroll).toBe(kept.scroll + 1);
+  expect(styled(scrolled)).toContain("\x1b[7mNeedle\x1b[27m");
+  expect(styled(drive(scrolled, keys({ name: "escape" })).state)).not.toContain("\x1b[7m");
+});
+
+test("search without a match keeps the view and says so; n before any search says how to start one", () => {
+  const s = mouseDoc(LONG, 80, 12);
+  expect(footerText(drive(s, keys(ch("n"))).state)).toContain("press / to search");
+  const none = drive(s, typeText("/zzz")).state;
+  expect(none.scroll).toBe(0);
+  expect(footerText(none)).toMatch(/no match $/);
+  expect(footerText(drive(none, keys({ name: "enter" }, ch("n"))).state)).toContain("no match");
+  expect(styled(drive(s, keys(ch("/"), { name: "enter" })).state)).toBe(styled(s));
+});
+
+test("a paste goes into the search field, and a click ends typing", () => {
+  const s = drive(mouseDoc(LONG, 80, 12), keys(ch("/"))).state;
+  const pasted = reduce(s, { type: "paste", text: "NEEDLE" }).state;
+  expect(footerText(pasted)).toMatch(/^ \/NEEDLE +match 1\/2 $/);
+  const clicked = reduce(pasted, press({ x: 10, y: 3 })).state;
+  expect(footerText(clicked)).toContain("/NEEDLE · match 1/2");
+  expect(styled(clicked)).toContain("\x1b[7mNeedle\x1b[27m");
+});
+
+test("h, /, n and N typed into an open comment box go into its text and open nothing", () => {
+  const r = drive(mouseDoc(LONG, 80, 12), [...keys(ch("c")), ...typeText("h/nN")]);
+  expect(r.effects).toEqual([]);
+  expect(screenText(r.state).join("\n")).toContain("│ h/nN");
+  expect(footerText(r.state)).toContain("Enter send");
+  expect(styled(r.state)).not.toContain("\x1b[7m");
+});

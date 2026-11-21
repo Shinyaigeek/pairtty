@@ -6,11 +6,13 @@ import type { Region } from "./frame.ts";
 import type { DocSummary, Mode, State } from "./state.ts";
 import { contentWidth, viewHeight } from "./view.ts";
 
-/** What the history list shows for a doc: its title (or the first string literal in its source) and when it was drawn. */
 export function summarize(doc: Doc): DocSummary {
   const literal = /"((?:[^"\\]|\\.)*)"/.exec(doc.source)?.[1];
   return { title: doc.title || literal || "untitled", createdAt: doc.createdAt };
 }
+
+/** The list runs newest first, so this maps a doc index to its list row and a list row back to its doc index. */
+export const listRow = (s: State, i: number) => s.ids.length - 1 - i;
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -19,13 +21,12 @@ function clock(iso: string): string {
   return Number.isNaN(d.getTime()) ? "--:--" : `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-/** The body while the history list is open: one row per doc, newest first, each a click target for its doc. */
 export function historyRows(s: State, mode: Extract<Mode, { kind: "history" }>): { lines: string[]; regions: Region[] } {
   const room = Math.max(1, contentWidth(s) - 9);
   const lines: string[] = [];
   const regions: Region[] = [];
   for (let r = 0; r < viewHeight(s); r++) {
-    const i = s.ids.length - 1 - (mode.top + r);
+    const i = listRow(s, mode.top + r);
     if (i < 0) {
       lines.push("\x1b[0m\x1b[K");
       continue;

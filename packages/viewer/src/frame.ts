@@ -4,7 +4,9 @@ import { clipLine, padLine, span, type Line } from "@pairtty/ui/text/span";
 import { strWidth, truncate } from "@pairtty/ui/text/width";
 import type { StatementId } from "@pairtty/store/types";
 import { invert, lineToAnsi, sgr } from "./ansi.ts";
+import { fieldWidth, layoutEditor } from "./editor.ts";
 import { historyRows } from "./history.ts";
+import { counter, highlightLine, matches, PROMPT, queryWidth } from "./search.ts";
 import { cellsOf } from "./select.ts";
 import type { State } from "./state.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight, type FieldKey } from "./view.ts";
@@ -68,6 +70,7 @@ function hint(s: State): string {
   const box = s.active && display(s).rows.find((r) => r.kind === "field" && r.box.key === s.active);
   if (box && box.kind === "field") return `${newer && `${newer} · `}Enter send · ${box.box.multiline ? "^J newline · " : ""}Esc cancel`;
   if (s.notice) return s.notice;
+  if (s.mode.kind === "search") return `/${s.mode.editor.text} · ${counter(s)} · n next · N prev · Esc clear`;
   const lead = newer && `${newer}: press ] to view · `;
   const focused = v?.focusables.find((f) => f.id === s.focus);
   if (!focused) return `${lead}Tab focus · c comment${s.sessions.length > 1 ? " · s session" : ""} · q quit`;
@@ -150,6 +153,9 @@ export function frame(s: State): Frame {
       });
     }
 
+    const found = new Map<number, [number, number][]>();
+    for (const m of matches(s)) found.set(m.line, [...(found.get(m.line) ?? []), [m.from, m.to]]);
+
     const marked = [...new Set([s.focus, s.hover])].flatMap((id) => v.focusables.filter((f) => f.id === id));
     const markerAt = new Map<number, StatementId>();
     for (const a of marked) {
@@ -186,12 +192,21 @@ export function frame(s: State): Frame {
         if (box.active && row.row === FIELD_TOP + box.layout.cursor.row) cursor = { row: 1 + r, col: GUTTER + FIELD_LEFT + box.layout.cursor.col };
         continue;
       }
-      const line = selected(v.layout.lines[row.line]!);
+      const line = selected(highlightLine(v.layout.lines[row.line]!, found.get(row.line) ?? [], cw));
       const inFocus = !!focusRows && i >= focusRows.top && i < focusRows.bottom;
       const gutter = inFocus ? sgr("accent") + "▌ " : commentedStarts.has(i) ? sgr("label") + "✎ " : "  ";
       const pad = Math.max(0, cw - strWidth(line.replace(/\x1b\[[0-9;]*m/g, "")));
       body.push(gutter + "\x1b[0m" + line + "\x1b[0m" + (marker ? " ".repeat(pad) + marker + "\x1b[0m" : "") + "\x1b[K");
     }
+  }
+
+  if (s.mode.kind === "search" && s.mode.typing) {
+    const field = layoutEditor(s.mode.editor, queryWidth(s));
+    const text = field.rows[field.cursor.row]!.text;
+    const count = counter(s);
+    const pad = " ".repeat(Math.max(0, s.cols - strWidth(PROMPT) - 1 - fieldWidth(text) - strWidth(count)));
+    const footer = bar([span(PROMPT, { fg: "accent", bold: true }), span(text + pad, { fg: "fg" }), span(count, { fg: "muted" })], s.cols);
+    return { lines: [header, ...body, footer], images, cursor: { row: 1 + h, col: strWidth(PROMPT) + field.cursor.col }, regions };
   }
 
   const buttons: Line = [span(" ")];

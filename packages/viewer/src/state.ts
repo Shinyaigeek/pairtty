@@ -3,9 +3,10 @@ import type { FieldState, Interactive, Step } from "@pairtty/ui/library";
 import { registry } from "@pairtty/ui/registry";
 import type { Doc, DocId, FeedbackDraft, StatementId } from "@pairtty/store/types";
 import type { SessionInfo } from "@pairtty/store/store";
-import { editKey, insert, layoutEditor, offsetAt, type Editor } from "./editor.ts";
+import { editKey, emptyEditor, insert, layoutEditor, offsetAt, type Editor } from "./editor.ts";
 import { blockOf, frame, hitAt, type Hit } from "./frame.ts";
-import { summarize } from "./history.ts";
+import { listRow, summarize } from "./history.ts";
+import { matches, queryWidth } from "./search.ts";
 import type { Key } from "@pairtty/ui/library";
 import type { Input, Mouse } from "./keys.ts";
 import { empty, focusedText, pointAt, selectedText, type Selection } from "./select.ts";
@@ -13,7 +14,6 @@ import { contentWidth, display, FIELD_LEFT, FIELD_TOP, fieldKey, fields, GUTTER,
 
 export { contentWidth, view, viewHeight } from "./view.ts";
 
-/** What the keyboard drives besides the doc: nothing, the history list, or a search (typing its query, or keeping its matches). */
 export type Mode = { kind: "idle" } | { kind: "history"; cursor: number; top: number } | { kind: "search"; editor: Editor; typing: boolean; at: number };
 
 export type DocSummary = { title: string; createdAt: string };
@@ -50,7 +50,6 @@ export type State = {
   seen: Record<string, DocId | null> | null;
   selection: Selection | null;
   mode: Mode;
-  /** Title and time of the session's docs, filled in when the history list asks for them. */
   summaries: Record<DocId, DocSummary>;
 };
 
@@ -226,11 +225,10 @@ function goto(s: State, index: number): Result {
 
 type HistoryMode = Extract<Mode, { kind: "history" }>;
 
-/** The history list with the cursor on `ids[cursor]`, scrolled from `top` just enough to show it. List row r shows the r-th newest doc. */
 function listAt(s: State, cursor: number, top: number): State {
   const n = s.ids.length;
   const at = Math.max(0, Math.min(cursor, n - 1));
-  const row = n - 1 - at;
+  const row = listRow(s, at);
   const h = viewHeight(s);
   const shown = Math.max(row - h + 1, Math.min(top, row));
   return { ...s, mode: { kind: "history", cursor: at, top: Math.max(0, Math.min(shown, n - h)) } };
@@ -269,6 +267,42 @@ function historyMouse(s: State, mode: HistoryMode, m: Mouse): Result {
   const closed = { ...s, mode: IDLE };
   if (m.button !== "left" || !hit || (hit.kind === "footer" && hit.action === "history")) return done(closed);
   return click(closed, hit, m.x);
+}
+
+type SearchMode = Extract<Mode, { kind: "search" }>;
+
+function revealMatch(s: State, at: number): State {
+  const m = matches(s)[at];
+  if (!m) return s;
+  const row = display(s).rowOfLine[m.line]!;
+  return revealRows(s, row, row + 1);
+}
+
+function setQuery(s: State, mode: SearchMode, editor: Editor): Result {
+  if (editor.text === mode.editor.text) return done({ ...s, mode: { ...mode, editor } });
+  return done(revealMatch({ ...s, mode: { ...mode, editor, at: 0 } }, 0));
+}
+
+function searchKey(s: State, mode: SearchMode, key: Key): Result {
+  switch (key.name) {
+    case "enter":
+      return done({ ...s, mode: mode.editor.text ? { ...mode, typing: false } : IDLE });
+    case "escape":
+    case "ctrl-c":
+      return done({ ...s, mode: IDLE });
+    case "tab":
+    case "backtab":
+      return browseKey({ ...s, mode: { ...mode, typing: false } }, key);
+  }
+  const editor = editKey(mode.editor, key, false, queryWidth(s));
+  return editor ? setQuery(s, mode, editor) : done(s);
+}
+
+function step(s: State, mode: SearchMode, by: 1 | -1): Result {
+  const n = matches(s).length;
+  if (!n) return done({ ...s, notice: "no match" });
+  const at = (Math.min(mode.at, n - 1) + by + n) % n;
+  return done(revealMatch({ ...s, mode: { ...mode, at } }, at));
 }
 
 const multilineOf = (s: State, t: Target): boolean => {
@@ -335,9 +369,8 @@ export function reduce(s: State, ev: Event): Result {
       const ids = ev.ids;
       if (!ids.length) return done({ ...s, ids, index: -1, doc: null, ...FRESH });
       const current = s.doc ? ids.indexOf(s.doc.id) : -1;
-      // Jumping to a new doc would drop what the user is typing or close the list they browse, so either holds them on this one.
-      const typing = Object.keys(s.drafts).length > 0 || s.mode.kind === "history";
-      if ((s.follow && !typing) || current < 0) {
+      const hold = Object.keys(s.drafts).length > 0 || s.mode.kind === "history";
+      if ((s.follow && !hold) || current < 0) {
         const { [s.session]: draftDoc, ...draftDocOfSession } = s.draftDocOfSession;
         const withDraft = draftDoc ? ids.indexOf(draftDoc) : -1;
         const index = withDraft >= 0 ? withDraft : ids.length - 1;
@@ -374,11 +407,13 @@ export function reduce(s: State, ev: Event): Result {
     case "key": {
       const t = s.selection ? { ...s, selection: null } : s;
       if (t.active && t.drafts[t.active]) return fieldKeyPress(t, t.active, ev.key);
+      if (t.mode.kind === "search" && t.mode.typing) return searchKey(t, t.mode, ev.key);
       if (t.mode.kind === "history") return historyKey(t, t.mode, ev.key);
       return browseKey(t, ev.key);
     }
     case "paste":
       if (s.mode.kind === "history") return done(s);
+      if (s.mode.kind === "search" && s.mode.typing) return setQuery(s, s.mode, insert(s.mode.editor, ev.text, false));
       return paste(s.selection ? { ...s, selection: null } : s, ev.text);
     case "mouse":
       return mouse(s, ev.mouse);
@@ -467,7 +502,7 @@ function browseKey(s0: State, key: Key): Result {
   if (key.name === "end" || ch === "G") return done(clampScroll({ ...s, scroll: Number.MAX_SAFE_INTEGER }));
   if (ch === "[") return goto(s, s.index - 1);
   if (ch === "]") return goto(s, s.index + 1);
-  if (key.name === "escape") return done({ ...s, focus: null });
+  if (key.name === "escape") return done({ ...s, focus: null, mode: IDLE });
   if (key.name === "tab" || key.name === "backtab") {
     const fs = v?.focusables ?? [];
     if (!fs.length) return done(s);
@@ -478,6 +513,9 @@ function browseKey(s0: State, key: Key): Result {
   }
   if (ch === "s") return nextSession(s);
   if (ch === "h") return openHistory(s);
+  if (ch === "/" && s.doc)
+    return done({ ...s, mode: s.mode.kind === "search" ? { ...s.mode, typing: true } : { kind: "search", editor: emptyEditor, typing: true, at: 0 } });
+  if (ch === "n" || ch === "N") return s.mode.kind === "search" ? step(s, s.mode, ch === "n" ? 1 : -1) : done({ ...s, notice: "press / to search" });
   if (ch === "c" && s.doc) return done(open(s, { kind: "comment", id: s.focus ?? ("root" as StatementId) }));
   if (ch === "a" && s.doc) return done(open(s, { kind: "ask" }));
   if (ch === "y") return copy(s, focusedText(s));
@@ -538,6 +576,7 @@ function click(s0: State, hit: Hit, x: number): Result {
 
 function mouse(s: State, m: Mouse): Result {
   if (s.mode.kind === "history") return historyMouse(s, s.mode, m);
+  if (m.kind === "press" && s.mode.kind === "search" && s.mode.typing) return mouse({ ...s, mode: { ...s.mode, typing: false } }, m);
   if (m.kind === "wheel") return done(clampScroll({ ...s, scroll: s.scroll + m.dy * WHEEL_LINES }));
   if (m.kind === "drag") {
     const head = m.button === "left" && s.selection?.live ? pointAt(s, m.x, m.y) : null;
