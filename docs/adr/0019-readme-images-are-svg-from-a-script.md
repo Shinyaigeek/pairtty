@@ -1,0 +1,13 @@
+# README images are SVG written by a script
+
+pairtty is a tool for showing things, and the README had no picture of it. Screenshots taken by hand go stale after the next rendering change, depend on the author's terminal, font and theme, and nobody retakes them. `bun run screenshots` (`scripts/screenshots.ts`) makes them instead. It shows each `examples/*.oui` file and `docs/screenshots/hero.oui` in the real `dist/pairtty view`, with header and footer, inside a private tmux server 100 columns wide. It captures the pane with `tmux capture-pane -e` and writes one SVG per doc into `docs/screenshots/`. The run is reproducible: a throwaway `PAIRTTY_HOME` and config, a fixed session and directory name for the header, and `PAIRTTY_IMAGES=0`, `PAIRTTY_MOUSE=0` and `PAIRTTY_CLIPBOARD=0`. For the hero image the script focuses the Choice and picks an answer with tmux keys.
+
+The pane is first 200 rows tall, so the whole doc shows, and then shrinks to the doc's height. Each image therefore shows the whole doc without a scroll position. The script parses the SGR codes itself, because `packages/viewer/src/ansi.ts` only writes them. The background colour and the colours of the basic 16 are Tokyo Night, the palette the components already use.
+
+## Considered options
+
+SVG is text, so a rendering change shows up as a reviewable diff. Each image is 10 to 56 KB. GitHub shows an SVG in a README through `<img>`, which allows no scripts and no web fonts, so the SVG uses the viewer's monospace fonts. To keep the grid whatever the font, every word and every wide character is its own `<text>`, placed on its cell and stretched to its cell width with `textLength`. Japanese therefore lines up even where a font's CJK glyphs are not exactly two cells wide. Block elements (bars, sparklines, the focus gutter) are rectangles and box-drawing characters are strokes, so bars and borders join between rows as they do in a terminal, instead of leaving gaps at the font's line height. PNG would show fonts identically everywhere, but every change would rewrite a binary file and the text would be blurry when scaled. A GIF or a recording is out of scope.
+
+## Consequences
+
+tmux before 3.1 has no `capture-pane -N` and drops trailing spaces even when they have a background colour. The script therefore pads a row to the pane width when the row ends in a background colour, which is how the header and footer bars are drawn. The images were checked by rendering them to PNG with headless Chrome. They are not part of CI: run `bun run build && bun run screenshots` after a change that alters what the viewer draws, and commit the SVGs.

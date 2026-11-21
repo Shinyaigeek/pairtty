@@ -1,0 +1,18 @@
+// The README's first image: a doc an agent draws to ask a question, rendered by `bun run screenshots`.
+title = "Session store"
+root = Stack([context, path, costs, pick_db])
+context = Text("Sessions need a store: **~2k writes/s**, 24h TTL, and losing a few seconds on a crash is fine.")
+path = Flow(
+  [["web", "api", "cookie"], ["api", "store", "get/set"], ["api", "db", "SQL"]],
+  [["web", "Browser"], ["api", "API server"], ["store", "session store?"], ["db", "Postgres"]],
+  "LR"
+)
+costs = Table(
+  ["Option", "TTL", "Writes/s", "Ops cost"],
+  [
+    ["Redis", "built in", "100k+", "one more service"],
+    ["Postgres", "cron job", "~5k", "**already running**"],
+    ["DynamoDB", "built in", "on demand", "new vendor"]
+  ]
+)
+pick_db = Choice("Which one should I wire up?", ["Redis", "Postgres", "DynamoDB", "Let me think"])
