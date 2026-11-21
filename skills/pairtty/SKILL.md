@@ -5,7 +5,7 @@ description: Draw a diagram, table, chart, comparison, code view, or a question 
 
 # pairtty
 
-pairtty renders an OpenUI Lang program in a terminal pane running `pairtty view`. Usually the user opens that pane themselves. If their pairtty config says so and you run inside herdr, pairtty opens a viewer in a new herdr pane when none is running, and `render_ui` or `pairtty show` reports that it did. Nothing else opens a pane, window or browser.
+pairtty renders an OpenUI Lang program in a terminal pane running `pairtty view`. Usually the user opens that pane themselves. If their pairtty config says so and you run inside herdr, pairtty opens a viewer in a new herdr pane when none shows your session, and `render_ui` or `pairtty show` reports that it did. Nothing else opens a pane, window or browser.
 
 ## Rules
 

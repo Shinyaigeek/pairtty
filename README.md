@@ -50,9 +50,9 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
-One viewer shows one session at a time. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`; press `s` or click it to switch. Answers and comments go back to the session on screen.
+A viewer shows one session at a time, and several viewers can run, for example one per agent. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`; press `s` or click it to switch. Answers and comments go back to the session on screen.
 
-State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.json`, `feedback.jsonl`, the consumed-feedback `cursor`, and `meta.json` (the agent's directory, for the label). `~/.pairtty/viewer.json` records which session the open viewer shows. There is no daemon; the filesystem is the bus.
+State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.json`, `feedback.jsonl`, the consumed-feedback `cursor`, and `meta.json` (the agent's directory, for the label). `~/.pairtty/viewers/<pid>.json` records which session each running viewer shows. There is no daemon; the filesystem is the bus.
 
 ### Viewer: mouse and keys
 
@@ -218,7 +218,7 @@ A turned-off built-in is gone from `pairtty guide` and `get_ui_guide`, and a pro
 
 A custom component is a macro. Before validation, pairtty replaces each call with its `body`, putting each argument's text where the body names it. A missing optional argument becomes `null`. The body may call a built-in that is turned off, so `exclude` plus a define gives the agent a narrower version of a component. A body may also call another custom component. The guide lists custom components under Custom, with their arguments and example. Each `example` must pass `pairtty show`, or the config is rejected. The stored doc holds the expanded program, so the viewer needs no config, and a doc drawn earlier still shows after the config changes.
 
-With `open = "herdr"`, a render that finds no viewer running inside a herdr pane (`HERDR_PANE_ID` is set) runs `herdr pane split` on the agent's pane and starts `pairtty view --session <this session>` in the new pane. `HERDR_BIN_PATH` points at another `herdr`. `pairtty show` and `render_ui` say that pairtty opened the pane. A render within 5 seconds of a launch does not open a second pane while the first viewer starts. If herdr fails, the doc is stored and the message says why no pane opened. Outside herdr, `open = "herdr"` changes nothing.
+With `open = "herdr"`, a render that finds no viewer showing its session inside a herdr pane (`HERDR_PANE_ID` is set) runs `herdr pane split` on the agent's pane and starts `pairtty view --session <this session>` in the new pane. A viewer on another session does not count, so every agent that draws gets its own viewer pane. `HERDR_BIN_PATH` points at another `herdr`. `pairtty show` and `render_ui` say that pairtty opened the pane. A render within 5 seconds of a launch does not open a second pane while the first viewer starts. If herdr fails, the doc is stored and the message says why no pane opened. Outside herdr, `open = "herdr"` changes nothing.
 
 ## Agents
 

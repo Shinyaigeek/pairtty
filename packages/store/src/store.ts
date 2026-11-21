@@ -24,7 +24,8 @@ export type Session = { name: string; dir: string; docs: string; feedback: strin
 export type SessionInfo = { name: string; label: string; latest: DocId | null };
 
 const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
-const viewerFile = () => join(root(), "viewer.json");
+const viewersDir = () => join(root(), "viewers");
+const ownViewerFile = () => join(viewersDir(), `${process.pid}.json`);
 
 /**
  * The session an agent writes to. The terminal pane identifies the agent: the CLI and the MCP server
@@ -204,27 +205,43 @@ export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consu
   }
 }
 
-/** Record which session this viewer shows. Called at start and on every switch. */
+/** Record which session this viewer shows, in a file only this process writes. Called at start and on every switch. */
 export function claimViewer(ch: Session) {
-  mkdirSync(root(), { recursive: true });
-  atomicWrite(viewerFile(), JSON.stringify({ pid: process.pid, session: ch.name }));
+  mkdirSync(viewersDir(), { recursive: true });
+  atomicWrite(ownViewerFile(), JSON.stringify({ pid: process.pid, session: ch.name }));
 }
 
 export function releaseViewer() {
-  try {
-    if (JSON.parse(readFileSync(viewerFile(), "utf8")).pid === process.pid) rmSync(viewerFile());
-  } catch {}
+  rmSync(ownViewerFile(), { force: true });
 }
 
-/** The session the live `pairtty view` shows, or null when none runs (a stale file counts as none). */
-export function viewerSession(): string | null {
+/** Each running `pairtty view` and the session it shows. A viewer that died without releasing counts as none, and its file is removed. */
+export function liveViewers(): { pid: number; session: string }[] {
+  let files: string[];
   try {
-    const v = JSON.parse(readFileSync(viewerFile(), "utf8")) as { pid: number; session: string };
-    process.kill(v.pid, 0);
-    return v.session;
+    files = readdirSync(viewersDir()).filter((f) => f.endsWith(".json"));
   } catch {
-    return null;
+    return [];
   }
+  return files.flatMap((f) => {
+    const path = join(viewersDir(), f);
+    let v: unknown;
+    try {
+      v = JSON.parse(readFileSync(path, "utf8"));
+    } catch {
+      return [];
+    }
+    if (typeof v !== "object" || v === null || !("pid" in v) || !("session" in v)) return [];
+    const { pid, session } = v;
+    if (typeof pid !== "number" || typeof session !== "string") return [];
+    try {
+      process.kill(pid, 0);
+    } catch {
+      rmSync(path, { force: true });
+      return [];
+    }
+    return [{ pid, session }];
+  });
 }
 
 export function clearSession(ch: Session) {

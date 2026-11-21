@@ -6,7 +6,7 @@ import type { ViewerOpen } from "./config.ts";
 /** What happened when pairtty tried to open a viewer pane in herdr. */
 export type Launch = { opened: string } | "starting" | { failed: string };
 
-// Renders a few seconds apart reach a viewer that is still starting and has not claimed viewer.json yet.
+// Renders a few seconds apart reach a viewer that is still starting and has not claimed its session yet.
 const LAUNCH_GRACE_MS = 5000;
 
 const SHELL_SAFE = /^[\w@%+=:,./-]+$/;

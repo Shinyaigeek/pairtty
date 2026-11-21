@@ -1,0 +1,5 @@
+# One viewer file per viewer process
+
+`~/.pairtty/viewer.json` recorded the one open viewer. With `[viewer] open = "herdr"`, a render from session B while a viewer showed session A therefore opened nothing and only badged A's viewer, though a user running several agents in herdr panes wants one viewer per agent. Each `pairtty view` now writes `~/.pairtty/viewers/<pid>.json` with its pid and session, at start and on every switch, and removes it when it quits. Each viewer writes only its own file, so two viewers never race on one file and no lock is needed. The only question asked of the files is whether some live viewer shows session X, which a directory read answers. A file whose pid no longer answers `kill(pid, 0)` counts as none, and the next reader removes it.
+
+`open = "herdr"` now applies per session, not per machine. A render opens a herdr pane unless a viewer already shows its own session, so every agent that draws gets its own viewer pane. A viewer on another session no longer prevents the launch.

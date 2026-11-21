@@ -15,7 +15,7 @@ const START = "Call get_ui_guide once for the OpenUI Lang guide, then render_ui.
 function instructions(): string {
   const loaded = loadConfig();
   if (loaded.ok && loaded.config.viewer.open === "herdr")
-    return `pairtty draws UI in a terminal pane running \`pairtty view\`. When none is running, pairtty opens one in a new herdr pane, and render_ui says when it did.
+    return `pairtty draws UI in a terminal pane running \`pairtty view\`. When none shows your session, pairtty opens one in a new herdr pane, and render_ui says when it did.
 ${USE}
 Say a pane was opened only when render_ui reports that pairtty opened one. ${START}`;
   return `pairtty draws UI in a terminal pane the user opens themselves with \`pairtty view\`.

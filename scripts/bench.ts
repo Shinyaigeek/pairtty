@@ -1,6 +1,6 @@
 // Cold start of `pairtty show`, first paint of `pairtty view`, and viewer RSS, for `bun packages/cli/src/cli.ts` and dist/pairtty.
 // Usage: bun run build && bun scripts/bench.ts
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -48,7 +48,7 @@ async function viewer(cmd: string[], home: string, t: Target) {
     while (!existsSync(trace)) await Bun.sleep(5);
     paints.push(Number(/first-paint-ms ([\d.]+)/.exec(readFileSync(trace, "utf8"))![1]));
     if (i === 0) {
-      const { pid } = JSON.parse(readFileSync(join(home, "viewer.json"), "utf8")) as { pid: number };
+      const pid = Number(readdirSync(join(home, "viewers"))[0]!.slice(0, -".json".length));
       const vmrss = () => Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, "utf8"))![1]) / 1024;
       await Bun.sleep(300);
       rss.first = vmrss();

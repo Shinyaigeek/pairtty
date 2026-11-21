@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { example, useSandbox } from "../src/harness.ts";
 
@@ -9,7 +9,7 @@ test("show without a viewer stores the doc, says so, and starts nothing", () => 
   const t = box.current;
   const r = t.show({ file: example("interactive") });
   expect(r.out).toContain("no viewer is open");
-  expect(existsSync(join(t.home, "viewer.json"))).toBe(false);
+  expect(t.viewers()).toEqual([]);
   expect(t.tmux("list-sessions").code).not.toBe(0);
 });
 
@@ -43,7 +43,7 @@ test("q ends the process with 0 and restores every terminal mode", async () => {
   v.paste("PASTED");
   const s = await v.until("PASTED");
   expect(s).not.toContain("[200~");
-  expect(existsSync(join(t.home, "viewer.json"))).toBe(false);
+  expect(t.viewers()).toEqual([]);
   expect(t.show({ file: example("code") }).out).toContain("no viewer is open");
 });
 
@@ -57,7 +57,7 @@ test("the probes detect a program that leaves the modes on", async () => {
 });
 
 for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) {
-  test(`${sig} restores the terminal and releases viewer.json`, async () => {
+  test(`${sig} restores the terminal and releases its viewer file`, async () => {
     const t = box.current;
     t.show({ file: example("layout") });
     const v = t.viewer();
@@ -65,7 +65,7 @@ for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) {
     v.signal(sig);
     await v.exit();
     expect(v.modes()).toEqual({ mouse: false, alternate: false, cursor: true });
-    expect(existsSync(join(t.home, "viewer.json"))).toBe(false);
+    expect(t.viewers()).toEqual([]);
   });
 }
 
@@ -82,7 +82,7 @@ test("a doc that crashes rendering exits 1 and still restores the terminal", asy
   expect(v.modes()).toEqual({ mouse: false, alternate: false, cursor: true });
   v.paste("AFTERCRASH");
   expect(await v.until("AFTERCRASH")).not.toContain("[200~");
-  expect(existsSync(join(t.home, "viewer.json"))).toBe(false);
+  expect(t.viewers()).toEqual([]);
 });
 
 test("PAIRTTY_MOUSE=0 leaves the mouse to the terminal", async () => {

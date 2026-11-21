@@ -165,6 +165,21 @@ test("with a viewer already running, show opens nothing", async () => {
   expect(herdr.calls()).toEqual([]);
 });
 
+test("with open = herdr and a viewer on another session, show opens a pane pinned to its own session", async () => {
+  const t = box.current;
+  config(t, HERDR);
+  const herdr = t.fakeHerdr();
+  const other = t.viewer({ args: ["--session", "other"], env: { PAIRTTY_SESSION: undefined } });
+  await other.until("No document yet");
+  const r = t.cli(["show"], { stdin: `root = Text("a pane of its own")`, env: inHerdr(herdr.bin) });
+  expect(r.out).toMatch(/^stored \S+; opened a viewer in herdr pane w1:p2\n$/);
+  const [split, run, ...more] = herdr.calls();
+  expect(split!.slice(0, 3)).toEqual(["pane", "split", "w1:p1"]);
+  expect(run![3]).toEndWith(" view --session agent-a");
+  expect(more).toEqual([]);
+  await herdr.pane("w1:p2").until("a pane of its own");
+});
+
 test("outside herdr, open = herdr changes nothing", () => {
   const t = box.current;
   config(t, HERDR);
