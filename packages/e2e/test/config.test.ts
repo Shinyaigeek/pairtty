@@ -65,9 +65,9 @@ test("guide lists only the components the config leaves on, then the custom ones
 test("pairtty config prints the path and what it turns on, or each error with its key path and exit 1", () => {
   const t = box.current;
   const path = join(t.home, "config.toml");
-  expect(t.cli(["config"]).out).toBe(`${path}\nok: no file, so the defaults; 23 of 23 built-in components on; never opens a viewer\n`);
+  expect(t.cli(["config"]).out).toBe(`${path}\nok: no file, so the defaults; 24 of 24 built-in components on; never opens a viewer\n`);
   config(t, RISK);
-  expect(t.cli(["config"]).out).toBe(`${path}\nok: 21 of 23 built-in components on (off: Callout, Image); custom: Risk; never opens a viewer\n`);
+  expect(t.cli(["config"]).out).toBe(`${path}\nok: 22 of 24 built-in components on (off: Callout, Image); custom: Risk; never opens a viewer\n`);
 
   config(t, `[components]\nexclude = ["Imgae"]\n[viewer]\nopen = "screen"\nsize = 3\n`);
   const r = t.cli(["config"]);

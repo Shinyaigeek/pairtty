@@ -1,0 +1,35 @@
+Release notes
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Billing v2 shipped on time. Run bun run
+golden after a render change, and read
+the guide at docs (docs/adr/README.md).
+請求まわりの変更は金曜まで旧経路に戻せま
+す。
+
+▍ Changes
+
+• Faster startup
+  ◦ lazy imports in the CLI
+• 日本語の文章もセル幅で正しく折り返され
+  ます。
+
+1. Merge the PR
+2. Tag the release
+
+sh
+ 1 │ # build every target
+ 2 │ bun run build
+
+▌ Rollback stays in place until Friday.
+
+────────────────────────────────────────
+
+· Status
+
+┌─────────┬────────────────┐
+│ Service │ State          │
+├─────────┼────────────────┤
+│ api     │ ok             │
+│ worker  │ 夜間バッチ待ち │
+└─────────┴────────────────┘

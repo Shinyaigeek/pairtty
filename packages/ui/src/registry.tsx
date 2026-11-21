@@ -6,6 +6,7 @@ import { Code, Diff } from "./components/code.tsx";
 import { Flow } from "./components/diagram.tsx";
 import { Choice, Input } from "./components/interactive.tsx";
 import { Card, Callout, Heading, Row, Separator, Stack, Text } from "./components/layout.tsx";
+import { Markdown } from "./components/markdown.tsx";
 import { Image } from "./components/media.tsx";
 import { Progress } from "./components/progress.tsx";
 import { Compare, KV, List, Steps, Table, Tree } from "./components/structured.tsx";
@@ -21,6 +22,7 @@ export const COMPONENTS: PairttyComponent[] = [
   Text,
   Separator,
   Callout,
+  Markdown,
   Table,
   List,
   KV,
