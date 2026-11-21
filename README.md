@@ -6,7 +6,7 @@ The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI 
 
 The price of React and Yoga is startup and memory: the compiled viewer paints its first frame about 81 ms after it starts and holds about 121 MB. See [Numbers](#numbers).
 
-By default pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one. Inside herdr, the [config file](#config) can have pairtty open the viewer in a new pane instead.
+By default pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one. Inside herdr, tmux, zellij, WezTerm or kitty, the [config file](#config) can have pairtty open the viewer in a new pane instead.
 
 ## Install
 
@@ -48,7 +48,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
 | `pairtty --version`                                | Print the version.                                                                              |
 
-Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. Outside a pane it is named after the Claude Code process both run under (`claude-<pid>`), so agents in any terminal stay apart. Outside both it is `default`. `--session NAME` or `PAIRTTY_SESSION` overrides it.
+Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (the first set of `HERDR_PANE_ID`, `TMUX_PANE`, `ZELLIJ_PANE_ID`, `WEZTERM_PANE` and `KITTY_WINDOW_ID`), which the CLI and the MCP server both inherit. Outside a pane it is named after the Claude Code process both run under (`claude-<pid>`), so agents in any terminal stay apart. Outside both it is `default`. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
 A viewer shows one session at a time, and several viewers can run, for example one per agent. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`, unless another viewer already shows that session; press `s` or click it to switch. Answers and comments go back to the session on screen.
 
@@ -208,9 +208,9 @@ body = 'Callout(text, severity)'
 example = 'root = Risk("The migration locks the users table", "error")'
 
 [viewer]
-open = "herdr" # "never" (the default) or "herdr"
+open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zellij", "wezterm", "kitty"
 direction = "right" # where the new pane goes: right or down
-ratio = 0.4 # optional, passed to herdr --ratio
+ratio = 0.4 # optional: the new pane's share of the split
 focus = false # whether the new pane takes focus
 ```
 
@@ -218,7 +218,17 @@ A turned-off built-in is gone from `pairtty guide` and `get_ui_guide`, and a pro
 
 A custom component is a macro. Before validation, pairtty replaces each call with its `body`, putting each argument's text where the body names it. A missing optional argument becomes `null`. The body may call a built-in that is turned off, so `exclude` plus a define gives the agent a narrower version of a component. A body may also call another custom component. The guide lists custom components under Custom, with their arguments and example. Each `example` must pass `pairtty show`, or the config is rejected. The stored doc holds the expanded program, so the viewer needs no config, and a doc drawn earlier still shows after the config changes.
 
-With `open = "herdr"`, a render that finds no viewer showing its session inside a herdr pane (`HERDR_PANE_ID` is set) runs `herdr pane split` on the agent's pane and starts `pairtty view --session <this session>` in the new pane. A viewer on another session does not count, so every agent that draws gets its own viewer pane. `HERDR_BIN_PATH` points at another `herdr`. `pairtty show` and `render_ui` say that pairtty opened the pane. A render within 5 seconds of a launch does not open a second pane while the first viewer starts. If herdr fails, the doc is stored and the message says why no pane opened. Outside herdr, `open = "herdr"` changes nothing.
+With `open` set, a render that finds no viewer showing its session splits the agent's pane and starts `pairtty view --session <this session>` in the new pane. A viewer on another session does not count, so every agent that draws gets its own viewer pane. `open = "pane"` uses the multiplexer the agent runs in, found from its pane variable. When two are set, the first in this list wins, because tmux or zellij can run inside WezTerm or kitty and the inner one holds the agent. A named value uses only that multiplexer, so `open = "tmux"` inside herdr opens nothing.
+
+- herdr (`HERDR_PANE_ID`) runs `herdr pane split` and `herdr pane run`. `ratio` is herdr's `--ratio`. `HERDR_BIN_PATH` points at another `herdr`.
+- tmux (`TMUX_PANE`) runs `tmux split-window`. `ratio` becomes `-p`, a percentage, and with `focus = false` the agent's pane keeps focus. `PAIRTTY_TMUX_BIN` points at another `tmux`.
+- zellij (`ZELLIJ_PANE_ID`) runs `zellij action new-pane`. zellij splits its focused pane, which is not always the agent's, and cannot size a tiled pane, so `ratio` is ignored. With `focus = false` pairtty then runs `zellij action focus-previous-pane`. `PAIRTTY_ZELLIJ_BIN` points at another `zellij`.
+- WezTerm (`WEZTERM_PANE`) runs `wezterm cli split-pane`. `ratio` becomes `--percent`, and with `focus = false` pairtty then activates the agent's pane again. `PAIRTTY_WEZTERM_BIN` points at another `wezterm`.
+- kitty (`KITTY_WINDOW_ID`) runs `kitten @ launch` next to the agent's window. `ratio` becomes `--bias`. kitty needs `allow_remote_control yes` in `kitty.conf`, and only the `splits` layout puts the window beside or below the agent's. `PAIRTTY_KITTEN_BIN` points at another `kitten`.
+
+The viewer gets the same `PAIRTTY_HOME` as the agent: herdr through `--env`, the others through an `env PAIRTTY_HOME=...` prefix on the command, since a multiplexer's server can have a different environment. `pairtty show` and `render_ui` say that pairtty opened the pane. A render within 5 seconds of a launch does not open a second pane while the first viewer starts. If the multiplexer fails, the doc is stored and the message carries its error. Outside a multiplexer, `open` changes nothing.
+
+Ghostty, iTerm2, Windows Terminal and editors' terminals are not supported. Ghostty has no command-line split, and Windows Terminal has no Linux or macOS pairtty binary to run in it. There you run `pairtty view` in a pane yourself. Sessions still stay apart, named after the Claude Code process.
 
 ## Agents
 
@@ -308,7 +318,7 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 - `packages/store` is the filesystem bus and the `Doc` and `Feedback` types.
 - `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
 - `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
-- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `herdr.ts` opens a viewer pane in herdr.
+- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `panes.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
 
 A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module.

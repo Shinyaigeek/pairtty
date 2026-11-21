@@ -28,13 +28,18 @@ const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
 const viewersDir = () => join(root(), "viewers");
 const ownViewerFile = () => join(viewersDir(), `${process.pid}.json`);
 
+/** The variables that name the agent's terminal pane, innermost multiplexer first: tmux or zellij can run inside WezTerm or kitty. */
+export const PANE_VARS = ["HERDR_PANE_ID", "TMUX_PANE", "ZELLIJ_PANE_ID", "WEZTERM_PANE", "KITTY_WINDOW_ID"] as const;
+export type PaneVar = (typeof PANE_VARS)[number];
+
 /**
  * The session an agent writes to. The terminal pane identifies the agent: the CLI and the MCP server
- * both see HERDR_PANE_ID (or TMUX_PANE). Outside a pane, both descend from the Claude Code process;
+ * both see its PANE_VARS. Outside a pane, both descend from the Claude Code process;
  * Claude Code's session id would not do, since /clear changes it for the CLI but not the MCP server.
  */
 export function agentSessionName(explicit?: string): string {
-  const raw = explicit || process.env.PAIRTTY_SESSION || process.env.HERDR_PANE_ID || process.env.TMUX_PANE || claudeSession() || "default";
+  const pane = PANE_VARS.map((v) => process.env[v]).find(Boolean);
+  const raw = explicit || process.env.PAIRTTY_SESSION || pane || claudeSession() || "default";
   return raw.replace(/[^\w.-]/g, "_");
 }
 

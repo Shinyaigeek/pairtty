@@ -4,8 +4,14 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { configErrors, DEFAULTS, parseComponents, type Components, type ConfigError } from "@pairtty/ui/config";
 
-/** Whether pairtty opens a viewer itself when it renders and none is running. */
-export type ViewerOpen = { open: "never" } | { open: "herdr"; direction: "right" | "down"; ratio?: number; focus: boolean };
+/** The multiplexers pairtty can split a pane in, innermost first, in the order of PANE_VARS. */
+export const MULTIPLEXERS = ["herdr", "tmux", "zellij", "wezterm", "kitty"] as const;
+export type Multiplexer = (typeof MULTIPLEXERS)[number];
+
+export type Placement = { direction: "right" | "down"; ratio?: number; focus: boolean };
+
+/** Whether pairtty opens a viewer itself when it renders and none is running: `pane` in whichever multiplexer the agent runs in. */
+export type ViewerOpen = { open: "never" } | ({ open: "pane" | Multiplexer } & Placement);
 
 export type Config = { path: string; components: Components; viewer: ViewerOpen };
 
@@ -15,12 +21,12 @@ export const configPath = () => process.env.PAIRTTY_CONFIG || join(process.env.X
 
 const viewer = z
   .strictObject({
-    open: z.enum(["never", "herdr"]).default("never"),
+    open: z.enum(["never", "pane", ...MULTIPLEXERS]).default("never"),
     direction: z.enum(["right", "down"]).default("right"),
     ratio: z.number().gt(0).lt(1).optional(),
     focus: z.boolean().default(false),
   })
-  .transform(({ open, ...rest }): ViewerOpen => (open === "herdr" ? { open, ...rest } : { open }));
+  .transform(({ open, ...rest }): ViewerOpen => (open === "never" ? { open } : { open, ...rest }));
 
 const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.default({ open: "never" }) });
 
@@ -53,7 +59,9 @@ export function configSummary(c: Config): string {
     existsSync(c.path) ? undefined : "no file, so the defaults",
     `${c.components.enabled.size} of ${DEFAULTS.enabled.size} built-in components on${off.length ? ` (off: ${off.join(", ")})` : ""}`,
     c.components.defines.size ? `custom: ${[...c.components.defines.keys()].join(", ")}` : undefined,
-    c.viewer.open === "herdr" ? `opens a viewer in a herdr pane (${c.viewer.direction}) when none is running` : "never opens a viewer",
+    c.viewer.open === "never"
+      ? "never opens a viewer"
+      : `opens a viewer in a new ${c.viewer.open === "pane" ? "pane of the agent's multiplexer" : `${c.viewer.open} pane`} (${c.viewer.direction}) when none shows its session`,
   ];
   return parts.filter(Boolean).join("; ");
 }
