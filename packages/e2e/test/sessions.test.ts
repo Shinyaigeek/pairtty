@@ -14,7 +14,7 @@ pick = Choice("Pick for B", ["left", "right"])`;
 const SRC = `root = Stack([pick])
 pick = Choice("ok?", ["y", "n"])`;
 
-const agent = (vars: { PAIRTTY_SESSION?: string; HERDR_PANE_ID?: string; TMUX_PANE?: string }): Env => ({
+const agent = (vars: { PAIRTTY_SESSION?: string; HERDR_PANE_ID?: string; TMUX_PANE?: string; WEZTERM_PANE?: string }): Env => ({
   PAIRTTY_SESSION: undefined,
   HERDR_PANE_ID: undefined,
   TMUX_PANE: undefined,
@@ -238,14 +238,16 @@ test("the header labels the session with the agent's directory and pane, for the
   expect(await v.until("Drawn over MCP")).toContain(`[⇄ ${basename(ROOT)} · w5_p9]`);
 });
 
-test("an agent's session is named after its herdr pane, then its tmux pane, then default", async () => {
+test("an agent's session is named after its herdr pane, then its tmux pane, then its WezTerm pane, then default", async () => {
   const t = box.current;
   showAs(t, { HERDR_PANE_ID: "w2:p1C", TMUX_PANE: "%3" });
   expect(t.sessions()).toEqual(["w2_p1C"]);
-  showAs(t, { TMUX_PANE: "%3" });
+  showAs(t, { TMUX_PANE: "%3", WEZTERM_PANE: "7" });
   expect(t.sessions()).toEqual(["_3", "w2_p1C"]);
+  showAs(t, { WEZTERM_PANE: "7" });
+  expect(t.sessions()).toEqual(["7", "_3", "w2_p1C"]);
   await showOrphaned(t);
-  expect(t.sessions()).toEqual(["_3", "default", "w2_p1C"]);
+  expect(t.sessions()).toEqual(["7", "_3", "default", "w2_p1C"]);
 });
 
 test("outside a pane, the CLI and the MCP server under one Claude Code share its session, and another Claude Code gets its own", async () => {

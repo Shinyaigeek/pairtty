@@ -24,7 +24,7 @@ const matches = (screen: string, m: Matcher) => (typeof m === "string" ? screen.
 function cleanEnv(home: string): Env {
   // The user's own config must not reach a test; a test writes `config.toml` into the sandbox to use one.
   const env: Env = { ...process.env, PAIRTTY_HOME: home, PAIRTTY_IMAGES: "0", PAIRTTY_SESSION: "agent-a", PAIRTTY_CONFIG: join(home, "config.toml") };
-  for (const k of Object.keys(env)) if (/^(TMUX|HERDR)/.test(k)) delete env[k];
+  for (const k of Object.keys(env)) if (/^(TMUX|HERDR|ZELLIJ|WEZTERM|KITTY)/.test(k)) delete env[k];
   delete env.PAIRTTY_MOUSE;
   return env;
 }
@@ -172,6 +172,24 @@ if (args[0] === "pane" && args[1] === "split") {
 }
 `;
 
+const FAKE_MUX = `#!/usr/bin/env bun
+import { appendFileSync, readFileSync } from "node:fs";
+const args = process.argv.slice(2);
+const log = process.env.FAKE_MUX_LOG;
+const opened = (() => { try { return readFileSync(log, "utf8").split("\\n").filter((l) => l.includes('"--"')).length; } catch { return 0; } })();
+appendFileSync(log, JSON.stringify(args) + "\\n");
+const dash = args.indexOf("--");
+if (dash < 0) process.exit(0);
+if (process.env.FAKE_MUX_FAIL) {
+  console.error(process.env.FAKE_MUX_FAIL);
+  process.exit(1);
+}
+const id = String(opened + 8);
+const q = (s) => "'" + s.replaceAll("'", "'\\\\''") + "'";
+Bun.spawnSync(["tmux", "-L", process.env.FAKE_MUX_TMUX, "new-session", "-d", "-s", "mux-" + id, "-x", "100", "-y", "30", args.slice(dash + 1).map(q).join(" ")]);
+if (process.env.FAKE_MUX_PRINTS_ID) console.log(id);
+`;
+
 const HOMES = join(tmpdir(), `pairtty-e2e-${process.getuid!()}`);
 const LEFTOVER_MS = 10 * 60_000;
 mkdirSync(HOMES, { recursive: true });
@@ -303,6 +321,32 @@ export class Sandbox {
               .map((l) => JSON.parse(l))
           : [],
       pane: (id: string) => new Pane(this, `herdr-${id.replace(/\W/g, "_")}`),
+    };
+  }
+  /**
+   * A stand-in for zellij, WezTerm's `wezterm` or kitty's `kitten`. It logs each call's argv and runs the
+   * argv after `--` in a new session `mux-<id>` of this sandbox's tmux server, ids counting from 8.
+   * With `printsId` it prints the id, as `wezterm cli split-pane` and `kitten @ launch` do.
+   * With `fail`, a call that opens a pane prints that to stderr and exits 1.
+   */
+  fakeMultiplexer(opts: { printsId?: boolean; fail?: string } = {}): { bin: string; calls(): string[][]; pane(id: string): Pane } {
+    const log = join(this.home, "mux-calls.jsonl");
+    const bin = this.file("fake-mux.ts", FAKE_MUX);
+    chmodSync(bin, 0o755);
+    this.env.FAKE_MUX_LOG = log;
+    this.env.FAKE_MUX_TMUX = this.sock;
+    if (opts.printsId) this.env.FAKE_MUX_PRINTS_ID = "1";
+    if (opts.fail) this.env.FAKE_MUX_FAIL = opts.fail;
+    return {
+      bin,
+      calls: () =>
+        existsSync(log)
+          ? readFileSync(log, "utf8")
+              .split("\n")
+              .filter(Boolean)
+              .map((l) => JSON.parse(l))
+          : [],
+      pane: (id: string) => new Pane(this, `mux-${id}`),
     };
   }
   /** The viewer files in `viewers/`, live or stale. */

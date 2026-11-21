@@ -2,11 +2,11 @@ import { check, type LangError } from "@pairtty/ui/lang";
 import { liveViewers, newDocId, saveDoc, type Session } from "@pairtty/store/store";
 import type { Doc } from "@pairtty/store/types";
 import type { Config } from "./config.ts";
-import { openInHerdr, type Launch } from "./herdr.ts";
+import { openViewer, type Launch } from "./panes.ts";
 
 /**
  * Whether the user sees the doc now: a viewer shows this session, viewers show only other sessions, or no viewer runs.
- * With `[viewer] open = "herdr"`, a session no viewer shows instead gets one pairtty opened, one still starting, or a failed launch.
+ * With `[viewer] open` set, a session no viewer shows instead gets one pairtty opened, one still starting, or a failed launch.
  */
 export type Viewer = "here" | { other: string[] } | "none" | Launch;
 
@@ -26,7 +26,7 @@ export function showSource(ch: Session, source: string, opts: { baseDir: string;
   };
   saveDoc(ch, doc);
   let viewer = where(ch);
-  if (viewer !== "here" && config.viewer.open === "herdr") viewer = openInHerdr(ch, config.viewer) ?? viewer;
+  if (viewer !== "here" && config.viewer.open !== "never") viewer = openViewer(ch, config.viewer) ?? viewer;
   return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer };
 }
 
@@ -40,10 +40,11 @@ function where(ch: Session): Viewer {
 export function whereText(ch: Session, v: Viewer): string {
   if (v === "here") return "It is showing in the user's open pairtty viewer.";
   if (v === "none") return "No viewer is running, so the doc is stored; the user sees it when they run `pairtty view`. Do not say a pane was opened.";
-  if (v === "starting") return "A viewer pane pairtty opened in herdr a moment ago is still starting; it will show this doc.";
-  if ("opened" in v) return `No viewer showed this session, so pairtty opened one in a new herdr pane (${v.opened}); the doc is showing there.`;
+  if ("starting" in v) return `A viewer pane pairtty opened in ${v.mux} a moment ago is still starting; it will show this doc.`;
+  if ("opened" in v)
+    return `No viewer showed this session, so pairtty opened one in a new ${v.mux} pane${v.opened ? ` (${v.opened})` : ""}; the doc is showing there.`;
   if ("failed" in v)
-    return `No viewer shows this session and pairtty could not open one in herdr (${v.failed}), so the doc is stored; the user sees it when they run \`pairtty view\`. Do not say a pane was opened.`;
+    return `No viewer shows this session and pairtty could not open one in ${v.mux} (${v.failed}), so the doc is stored; the user sees it when they run \`pairtty view\`. Do not say a pane was opened.`;
   const others =
     v.other.length === 1 ? `The open viewer is on another session (${v.other[0]})` : `The open viewers are on other sessions (${v.other.join(", ")})`;
   return `${others}; this one is ${ch.name}. The user switches with s or the session button, or runs \`pairtty view --session ${ch.name}\`.`;
@@ -53,10 +54,10 @@ export function whereText(ch: Session, v: Viewer): string {
 export function showLine(ch: Session, id: string, v: Viewer): string {
   if (v === "here") return `shown ${id} in the open viewer`;
   if (v === "none") return `stored ${id}; no viewer is open (run \`pairtty view\` in a pane to see it)`;
-  if (v === "starting") return `stored ${id}; the viewer pane pairtty opened in herdr a moment ago is starting`;
-  if ("opened" in v) return `stored ${id}; opened a viewer in herdr pane ${v.opened}`;
+  if ("starting" in v) return `stored ${id}; the viewer pane pairtty opened in ${v.mux} a moment ago is starting`;
+  if ("opened" in v) return `stored ${id}; opened a viewer in a new ${v.mux} pane${v.opened ? ` ${v.opened}` : ""}`;
   if ("failed" in v)
-    return `stored ${id}; no viewer shows this session and pairtty could not open one in herdr: ${v.failed} (run \`pairtty view\` in a pane to see it)`;
+    return `stored ${id}; no viewer shows this session and pairtty could not open one in ${v.mux}: ${v.failed} (run \`pairtty view\` in a pane to see it)`;
   if (v.other.length === 1) return `stored ${id} in session ${ch.name}; the open viewer is on ${v.other[0]} (press s there to switch)`;
   return `stored ${id} in session ${ch.name}; the open viewers are on other sessions: ${v.other.join(", ")} (press s in one to switch)`;
 }

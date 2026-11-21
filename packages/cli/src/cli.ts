@@ -15,13 +15,15 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
   pairtty config                      check the config file and print what it turns on and off
 
-  Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID or
-  TMUX_PANE), else after the Claude Code process it runs under (claude-<pid>), else default.
+  Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID, TMUX_PANE,
+  ZELLIJ_PANE_ID, WEZTERM_PANE or KITTY_WINDOW_ID), else after the Claude Code process it runs
+  under (claude-<pid>), else default.
   --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
   session drawn most recently unless --session pins one.
 
   The config file ($PAIRTTY_CONFIG, else $XDG_CONFIG_HOME/pairtty/config.toml) can turn
-  components off, add your own, and have show open a viewer in a herdr pane when none shows its session.`;
+  components off, add your own, and have show open a viewer in a new pane of herdr, tmux, zellij,
+  WezTerm or kitty when none shows its session.`;
 
 function fail(message: string): never {
   console.error(`pairtty: ${message}`);
