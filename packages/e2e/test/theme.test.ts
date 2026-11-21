@@ -29,6 +29,15 @@ test("theme in the config file picks the palette, and PAIRTTY_THEME overrides it
   expect(s).not.toContain(LIGHT.bar);
 });
 
+test("an unknown PAIRTTY_THEME stops the viewer with the error before it takes the terminal", async () => {
+  const t = box.current;
+  t.show({ file: example("code") });
+  const v = t.viewer({ env: { PAIRTTY_THEME: "LIGHT" } });
+  const s = await v.until(/VIEWER-EXITED 1/);
+  expect(s).toContain('pairtty: PAIRTTY_THEME: Invalid option: expected one of "auto"|"dark"|"light"');
+  expect(s).not.toContain("renameSync(tmp");
+});
+
 test("an unknown theme in the config file stops the viewer with the error", async () => {
   const t = box.current;
   t.file("config.toml", '[viewer]\ntheme = "solarized"\n');

@@ -31,7 +31,7 @@ const viewer = z
     focus: z.boolean().default(false),
     theme: z.enum(THEME_SETTINGS).default("auto"),
   })
-  .transform(({ open, theme, ...rest }) => ({ open: (open === "never" ? { open } : { open, ...rest }) as ViewerOpen, theme }));
+  .transform(({ open, theme, ...rest }): { open: ViewerOpen; theme: ThemeSetting } => ({ open: open === "never" ? { open } : { open, ...rest }, theme }));
 
 const DEFAULT_STORE: Store = { dailyPrune: true, olderThanMs: DEFAULT_OLDER_THAN_MS };
 
