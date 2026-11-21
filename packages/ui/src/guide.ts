@@ -88,8 +88,9 @@ Syntax:
 - Statement names are block ids. The user clicks (or Tabs to) a statement to comment on it, and Choice and
   Input answers come back with the statement name, so name statements after what they hold (\`plan\`, \`risks\`, \`pick_db\`).
 - Every statement other than root must be reachable from root. An optional \`title = "..."\` names the document.
-- Values: "strings" (\\n escapes; a string may also span lines), numbers, true/false, null, [lists], statement
-  names, and Component(...) calls.
+- Values: "strings", numbers, true/false, null, [lists], statement names, and Component(...) calls. A one-line
+  string follows JSON escapes: \\n is a line break and \\\\* a literal star. A string that spans lines is taken
+  as written: real line breaks and \\* for a literal star.
 - Arguments are positional, in the order listed below. There are no named arguments: write
   \`Callout("Deploy done", "success")\`, not \`Callout("Deploy done", kind: "success")\`. Use null to skip an
   optional argument, and leave trailing optional arguments out.
