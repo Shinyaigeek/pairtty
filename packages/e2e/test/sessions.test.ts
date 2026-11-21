@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { example, ROOT, useSandbox, type Env, type Pane, type Sandbox, type Viewer } from "../src/harness.ts";
 
@@ -23,7 +23,7 @@ const agent = (vars: { PAIRTTY_SESSION?: string; HERDR_PANE_ID?: string; TMUX_PA
 
 const showAs = (t: Sandbox, vars: Parameters<typeof agent>[0], extra: string[] = []) => t.cli(["show", ...extra, "-"], { stdin: SRC, env: agent(vars) });
 const unpinned = (t: Sandbox, opts: { cols?: number; rows?: number } = {}) => t.viewer({ ...opts, env: { PAIRTTY_SESSION: undefined } });
-const viewerSession = (t: Sandbox) => JSON.parse(readFileSync(join(t.home, "viewer.json"), "utf8")).session;
+const viewerSessions = (t: Sandbox) => t.viewers().map((v) => v.session);
 
 async function untilFeedback(t: Sandbox, session: string): Promise<any[]> {
   const end = Date.now() + 5000;
@@ -54,7 +54,7 @@ test("another session's doc only badges the header, and the viewer stays on its 
   expect(s).toContain("Words of A");
   expect(s).not.toContain("Words of B");
   expect(s).not.toContain("From agent B");
-  expect(viewerSession(t)).toBe("agent-a");
+  expect(viewerSessions(t)).toEqual(["agent-a"]);
 });
 
 test("the badge counts every other session that drew", async () => {
@@ -92,7 +92,7 @@ test("s switches to the session with the new doc, clears the badge, and the view
   expect(s).toContain("agent-b");
   expect(s).not.toContain("● 1");
   expect(s).not.toContain("Words of A");
-  expect(viewerSession(t)).toBe("agent-b");
+  expect(viewerSessions(t)).toEqual(["agent-b"]);
   expect(t.show({ file: example("code") }, { session: "agent-b" }).out).toMatch(/shown .* in the open viewer/);
   expect(t.show({ source: A_DOC }).out).toContain("open viewer is on agent-b");
 });
@@ -111,7 +111,7 @@ test("clicking the [⇄ button switches to the session with the new doc and back
   v.click("[⇄");
   s = await v.until("Words of A");
   expect(s).toContain("agent-a");
-  expect(viewerSession(t)).toBe("agent-a");
+  expect(viewerSessions(t)).toEqual(["agent-a"]);
 });
 
 test("an unpinned viewer opens on the session that drew last, and stays there when another draws", async () => {
@@ -130,7 +130,7 @@ test("an unpinned viewer opens on the session that drew last, and stays there wh
   expect(moved).not.toContain("● 1");
   v.keys("q");
   expect(await v.exit()).toBe(0);
-  expect(() => viewerSession(t)).toThrow();
+  expect(viewerSessions(t)).toEqual([]);
 });
 
 test("an unpinned viewer with nothing stored yet shows the first doc any session draws", async () => {
@@ -148,7 +148,7 @@ test("a viewer pinned with --session opens there even though another session dre
   const v = t.viewer({ args: ["--session", "pinned"], env: { PAIRTTY_SESSION: undefined } });
   const s = await v.until("Words of A");
   expect(s).toContain("pinned");
-  expect(viewerSession(t)).toBe("pinned");
+  expect(viewerSessions(t)).toEqual(["pinned"]);
 
   t.show({ source: `root = Text("Second of pinned")` }, { session: "pinned" });
   await v.until("Second of pinned");
@@ -278,14 +278,37 @@ test("show tells the agent whether the open viewer is on its session, another on
   expect(showAs(t, { PAIRTTY_SESSION: "b" }).out).toContain("the open viewer is on a");
 });
 
-test("show says no viewer is open when the viewer died without releasing viewer.json", async () => {
+test("two viewers pinned to two sessions each count as open for their own session", async () => {
+  const t = box.current;
+  const va = t.viewer({ args: ["--session", "a"], env: { PAIRTTY_SESSION: undefined } });
+  const vb = t.viewer({ args: ["--session", "b"], env: { PAIRTTY_SESSION: undefined } });
+  await va.until("No document yet");
+  await vb.until("No document yet");
+  expect(showAs(t, { PAIRTTY_SESSION: "a" }).out).toContain("in the open viewer");
+  expect(showAs(t, { PAIRTTY_SESSION: "b" }).out).toContain("in the open viewer");
+  expect(showAs(t, { PAIRTTY_SESSION: "c" }).out).toContain("the open viewers are on other sessions: a, b");
+  await va.until("ok?");
+  await vb.until("ok?");
+
+  va.click("( ) y");
+  await va.until("(•) y");
+  va.click("[Send]", { below: "ok?" });
+  expect(await untilFeedback(t, "a")).toMatchObject([{ kind: "choice", statementId: "pick", value: ["y"] }]);
+  await ask(vb, "to b");
+  expect(await untilFeedback(t, "b")).toMatchObject([{ kind: "ask", text: "to b" }]);
+  expect(t.feedback("a")).toEqual([]);
+  expect(t.feedback("c")).toEqual([]);
+});
+
+test("show says no viewer is open when the viewer died without releasing its viewer file", async () => {
   const t = box.current;
   const v = t.viewer({ args: ["--session", "a"], env: { PAIRTTY_SESSION: undefined } });
   await v.until("No document yet");
-  process.kill(JSON.parse(readFileSync(join(t.home, "viewer.json"), "utf8")).pid, "SIGKILL");
+  process.kill(t.viewers()[0]!.pid, "SIGKILL");
   await v.exit();
-  expect(viewerSession(t)).toBe("a");
+  expect(viewerSessions(t)).toEqual(["a"]);
   expect(showAs(t, { PAIRTTY_SESSION: "a" }).out).toContain("no viewer is open");
+  expect(t.viewers()).toEqual([]);
 });
 
 test("a session name that could escape the state directory is rejected or kept inside it", () => {

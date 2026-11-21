@@ -31,7 +31,7 @@ function cleanEnv(home: string): Env {
 
 export class Pane {
   constructor(
-    private readonly box: Sandbox,
+    protected readonly box: Sandbox,
     readonly name: string,
   ) {}
 
@@ -97,13 +97,11 @@ export class Viewer extends Pane {
     const s = await this.until(/VIEWER-EXITED \d+/, ms);
     return Number(/VIEWER-EXITED (\d+)/.exec(s)![1]);
   }
-  signal = (name: "SIGTERM" | "SIGHUP" | "SIGINT") => process.kill(JSON.parse(readFileSync(join(this.home, "viewer.json"), "utf8")).pid, name);
-  constructor(
-    box: Sandbox,
-    name: string,
-    private readonly home: string,
-  ) {
-    super(box, name);
+  /** Signal the sandbox's one running viewer. */
+  signal(name: "SIGTERM" | "SIGHUP" | "SIGINT") {
+    const all = this.box.viewers();
+    if (all.length !== 1) throw new Error(`expected one viewer, found ${all.length}`);
+    process.kill(all[0]!.pid, name);
   }
 }
 
@@ -258,7 +256,7 @@ export class Sandbox {
     const cmd = `${prefix ? `env ${prefix} ` : ""}${[...PAIRTTY, "view", ...(opts.args ?? [])].join(" ")}; echo VIEWER-EXITED $?; cat -v`;
     const r = this.tmux("new-session", "-d", "-s", name, "-x", String(opts.cols ?? 100), "-y", String(opts.rows ?? 30), cmd);
     if (r.code !== 0) throw new Error(`tmux: ${r.err}`);
-    return new Viewer(this, name, this.home);
+    return new Viewer(this, name);
   }
   pane(cmd: string, cols = 80, rows = 20): Pane {
     const name = `p${++this.panes}`;
@@ -302,6 +300,15 @@ export class Sandbox {
           : [],
       pane: (id: string) => new Pane(this, `herdr-${id.replace(/\W/g, "_")}`),
     };
+  }
+  /** The viewer files in `viewers/`, live or stale. */
+  viewers(): { pid: number; session: string }[] {
+    const dir = join(this.home, "viewers");
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .filter((f) => f.endsWith(".json"))
+          .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")))
+      : [];
   }
   appendFeedback(session: string, item: object) {
     mkdirSync(join(this.home, session), { recursive: true });

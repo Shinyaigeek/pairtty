@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { useSandbox, type Sandbox, type Viewer } from "../src/harness.ts";
 
@@ -26,27 +26,30 @@ const quitsClean = async (v: Viewer) => {
   expect(v.modes()).toEqual(RESTORED);
 };
 
-test("a viewer.json naming a dead pid counts as no viewer, for show and render_ui", async () => {
+test("a viewer file naming a dead pid counts as no viewer, for show and render_ui, and is removed", async () => {
   const t = box.current;
-  t.file("viewer.json", JSON.stringify({ pid: deadPid(), session: "agent-a" }));
+  const pid = deadPid();
+  t.file(`viewers/${pid}.json`, JSON.stringify({ pid, session: "agent-a" }));
   expect(t.show({ source: `root = Text("one")` }).out).toContain("no viewer is open");
+  expect(t.viewers()).toEqual([]);
+  t.file(`viewers/${pid}.json`, JSON.stringify({ pid, session: "agent-a" }));
   expect((await t.mcp().tool("render_ui", { source: `root = Text("two")` })).text).toContain("No viewer is running");
 });
 
-test("a viewer.json that is not JSON counts as no viewer", () => {
+test("a viewer file that is not JSON counts as no viewer", () => {
   const t = box.current;
-  t.file("viewer.json", "{ not json");
+  t.file("viewers/1.json", "{ not json");
   expect(t.show({ source: `root = Text("one")` }).out).toContain("no viewer is open");
 });
 
-test("a viewer killed outright leaves a stale viewer.json that counts as none, and the next viewer takes over", async () => {
+test("a viewer killed outright leaves a stale viewer file that counts as none, and the next viewer takes over", async () => {
   const t = box.current;
   t.show({ source: `root = Text("first doc")` });
   const killed = t.viewer();
   await killed.until("first doc");
-  process.kill(JSON.parse(readFileSync(join(t.home, "viewer.json"), "utf8")).pid, "SIGKILL");
+  process.kill(t.viewers()[0]!.pid, "SIGKILL");
   expect(await killed.exit()).toBe(137);
-  expect(existsSync(join(t.home, "viewer.json"))).toBe(true);
+  expect(t.viewers()).toHaveLength(1);
   expect(t.show({ source: `root = Text("second doc")` }).out).toContain("no viewer is open");
 
   const next = t.viewer();

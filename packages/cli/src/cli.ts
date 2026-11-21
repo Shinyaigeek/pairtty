@@ -20,7 +20,7 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   session drawn most recently unless --session pins one.
 
   The config file ($PAIRTTY_CONFIG, else $XDG_CONFIG_HOME/pairtty/config.toml) can turn
-  components off, add your own, and have show open a viewer in a herdr pane when none runs.`;
+  components off, add your own, and have show open a viewer in a herdr pane when none shows its session.`;
 
 function fail(message: string): never {
   console.error(`pairtty: ${message}`);
