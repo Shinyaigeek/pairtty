@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { check, formatErrors, statementSource } from "../src/lang.ts";
 import { guide } from "../src/guide.ts";
 import { COMPONENTS } from "../src/registry.tsx";
-import { ROOT } from "./helpers.ts";
+import { plainRender, ROOT } from "./helpers.ts";
 
 const errs = (src: string) => {
   const r = check(src, { baseDir: ROOT });
@@ -70,6 +70,13 @@ test("statementSource gives a repeated name's last definition, and ends the stat
   const src = `root = Stack([a, b])\na = Text("1")\nb = Text("2")\na = Text("3")`;
   expect(statementSource(src, "a")).toBe(`a = Text("3")`);
   expect(statementSource(src, "b")).toBe(`b = Text("2")`);
+});
+
+test("a one-line string follows JSON escapes and a string that spans lines is taken as written", () => {
+  const blocks = (src: string) => plainRender(src, 40).split("\n").filter(Boolean).slice(0, 2);
+  expect(blocks(`root = Markdown("x\\\\*y\\n\\n# h")`)).toEqual(["x*y", "h"]);
+  expect(blocks(`root = Markdown("x\\*y\n\n# h")`)).toEqual(["x*y", "h"]);
+  expect(blocks(`root = Markdown("x\\*y\\n\\n# h")`)).toEqual(["x*y\\n\\n# h"]);
 });
 
 test("every component's own example validates", () => {
