@@ -15,6 +15,7 @@ pairtty renders an OpenUI Lang program in a terminal pane running `pairtty view`
 - The components in the guide depend on the user's config. Use only what `get_ui_guide` or `pairtty guide` lists, including the custom components under Custom. If a tool reports a config error, tell the user; do not try to fix their config.
 - Each agent has its own session, named after its terminal pane or its Claude Code process, so you never see another agent's docs or feedback. If the tool reports the viewer is on another session, add one short line: "It's in your session; press `s` in pairtty to switch."
 - Keep the chat reply short. The drawing carries the detail; do not restate it.
+- When you update something you drew earlier, such as progress or steps, redraw that doc in place. Call `render_ui` with `replace` set to the id it returned in `Rendered doc <id>`, or run `pairtty show --replace <id>`, where the id is the second word of `pairtty show`'s output line. A new doc for every update piles up in the user's history.
 
 ## Setup
 
