@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { formatDuration, parseDuration, planPrune, prune, type PruneContext, type SessionListing } from "../src/prune.ts";
@@ -104,4 +104,82 @@ test("a dry run removes nothing, a real run removes what it listed, and a second
   expect(readdirSync(join(home, "project", "docs"))).toEqual(["openapi.json"]);
 
   expect(prune(opts)).toEqual([]);
+});
+
+const opts = { olderThanMs: 7 * DAY, callerSession: "nobody" };
+const pruned = (removals: { session: string }[]) => removals.map((r) => r.session);
+
+function killThrows(code: string, pid: number) {
+  return spyOn(process, "kill").mockImplementation((p) => {
+    throw Object.assign(new Error(code), { code: p === pid ? code : "ESRCH" });
+  });
+}
+
+test("prune does not follow a symlinked docs or meta.json out of the home", () => {
+  const outside = mkdtempSync(join(tmpdir(), "pairtty-outside-"));
+  try {
+    backdated(join(outside, "docs", "secret.json"), "{}", 10);
+    backdated(join(outside, "docs", "x.1.2.tmp"), "", 10);
+    backdated(join(outside, "meta.json"), JSON.stringify({ cwd: "/" }), 10);
+    backdated(join(home, "linkeddocs", "meta.json"), JSON.stringify({ cwd: "/" }), 10);
+    symlinkSync(join(outside, "docs"), join(home, "linkeddocs", "docs"));
+    backdated(join(home, "linkedmeta", "docs", "a.json"), "{}", 10);
+    symlinkSync(join(outside, "meta.json"), join(home, "linkedmeta", "meta.json"));
+
+    expect(pruned(prune(opts))).not.toContainAnyValues(["linkeddocs", "linkedmeta"]);
+    expect(readdirSync(join(outside, "docs")).sort()).toEqual(["secret.json", "x.1.2.tmp"]);
+    expect(readdirSync(join(home, "linkeddocs")).sort()).toEqual(["docs", "meta.json"]);
+    expect(readdirSync(join(home, "linkedmeta")).sort()).toEqual(["docs", "meta.json"]);
+    expect(readdirSync(join(home, "linkedmeta", "docs"))).toEqual(["a.json"]);
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("a meta.json with a key saveDoc never writes does not make a session", () => {
+  backdated(join(home, "tool", "docs", "openapi.json"), "{}", 10);
+  backdated(join(home, "tool", "meta.json"), JSON.stringify({ name: "my tool", cwd: "/work", version: 3 }), 10);
+  expect(pruned(prune({ ...opts, dryRun: true }))).not.toContain("tool");
+  expect(pruned(prune(opts))).not.toContain("tool");
+  expect(readdirSync(join(home, "tool", "docs"))).toEqual(["openapi.json"]);
+});
+
+test("a viewer run by another user still protects its session", () => {
+  doc("watched", "a", 10);
+  backdated(join(home, "viewers", "4242.json"), JSON.stringify({ pid: 4242, session: "watched" }), 0);
+  const kill = killThrows("EPERM", 4242);
+  try {
+    expect(pruned(prune(opts))).not.toContain("watched");
+  } finally {
+    kill.mockRestore();
+  }
+  expect(existsSync(join(home, "viewers", "4242.json"))).toBe(true);
+  expect(readdirSync(join(home, "watched", "docs"))).toEqual(["a.json"]);
+  rmSync(join(home, "viewers", "4242.json"));
+});
+
+test("a dry run leaves a dead viewer's record, and a real run drops it", () => {
+  doc("deadview", "a", 10);
+  backdated(join(home, "viewers", "4243.json"), JSON.stringify({ pid: 4243, session: "deadview" }), 0);
+  const kill = killThrows("ESRCH", 4243);
+  try {
+    expect(pruned(prune({ ...opts, dryRun: true }))).toContain("deadview");
+    expect(existsSync(join(home, "viewers", "4243.json"))).toBe(true);
+    expect(pruned(prune(opts))).toContain("deadview");
+    expect(existsSync(join(home, "viewers", "4243.json"))).toBe(false);
+  } finally {
+    kill.mockRestore();
+  }
+});
+
+test("prune does not warn about a malformed line in another session's feedback", () => {
+  doc("garbled", "a", 10);
+  backdated(join(home, "garbled", "feedback.jsonl"), "not json\n", 10);
+  const err = spyOn(console, "error");
+  try {
+    expect(pruned(prune(opts))).toContain("garbled");
+    expect(err).not.toHaveBeenCalled();
+  } finally {
+    err.mockRestore();
+  }
 });

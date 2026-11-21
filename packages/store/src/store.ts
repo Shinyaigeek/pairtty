@@ -100,9 +100,24 @@ export function newDocId(): DocId {
   return `${ts}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}` as DocId;
 }
 
+/** Every key saveDoc has ever written to meta.json. Prune trusts a directory only when its meta.json has no other key, so keep old keys here. */
+const META_KEYS = ["cwd"] as const;
+type Meta = Record<(typeof META_KEYS)[number], string>;
+
+export function isMeta(v: unknown): v is Meta {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    Object.keys(v).every((k) => (META_KEYS as readonly string[]).includes(k)) &&
+    typeof (v as Meta).cwd === "string"
+  );
+}
+
 export function saveDoc(ch: Session, doc: Doc) {
   mkdirSync(ch.docs, { recursive: true });
-  atomicWrite(ch.meta, JSON.stringify({ cwd: process.cwd() }));
+  const meta: Meta = { cwd: process.cwd() };
+  atomicWrite(ch.meta, JSON.stringify(meta));
   atomicWrite(join(ch.docs, `${doc.id}.json`), JSON.stringify(doc));
 }
 
@@ -163,17 +178,17 @@ const readCursor = (ch: Session) => {
 
 const warnedLines = new Set<string>();
 
-function parseFeedback(ch: Session, line: string): Feedback[] {
+function parseFeedback(ch: Session, line: string, warn: boolean): Feedback[] {
   try {
     const item = JSON.parse(line);
     if (typeof item?.kind === "string") return [item as Feedback];
   } catch {}
-  if (!warnedLines.has(line)) console.error(`pairtty: skipping a malformed line in ${ch.feedback}: ${line.slice(0, 80)}`);
+  if (warn && !warnedLines.has(line)) console.error(`pairtty: skipping a malformed line in ${ch.feedback}: ${line.slice(0, 80)}`);
   warnedLines.add(line);
   return [];
 }
 
-function readNewFeedback(ch: Session): { items: Feedback[]; next: number } | null {
+function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; next: number } | null {
   if (!existsSync(ch.feedback)) return null;
   let from = readCursor(ch);
   const size = statSync(ch.feedback).size;
@@ -193,7 +208,7 @@ function readNewFeedback(ch: Session): { items: Feedback[]; next: number } | nul
     .toString("utf8")
     .split("\n")
     .filter(Boolean)
-    .flatMap((l) => parseFeedback(ch, l));
+    .flatMap((l) => parseFeedback(ch, l, warn));
   return { items, next: from + end + 1 };
 }
 
@@ -232,6 +247,9 @@ export function takeFeedback(ch: Session, consume = true): Feedback[] {
   });
 }
 
+/** Unconsumed feedback, read without consuming it and without warning about malformed lines. */
+export const peekFeedbackQuietly = (ch: Session) => readNewFeedback(ch, false)?.items ?? [];
+
 export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consume?: boolean; signal?: AbortSignal } = {}): Promise<Feedback[]> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
@@ -259,8 +277,18 @@ export function releaseViewer() {
   rmSync(ownViewerFile(), { force: true });
 }
 
-/** Each running `pairtty view` and the session it shows. A viewer that died without releasing counts as none, and its file is removed. */
-export function liveViewers(): { pid: number; session: string }[] {
+/** EPERM means the process exists but belongs to another user. */
+export function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/** Each running `pairtty view` and the session it shows. A viewer that died without releasing counts as none, and its file is removed unless `dropDead` is false. */
+export function liveViewers(dropDead = true): { pid: number; session: string }[] {
   let files: string[];
   try {
     files = readdirSync(viewersDir()).filter((f) => f.endsWith(".json"));
@@ -278,13 +306,9 @@ export function liveViewers(): { pid: number; session: string }[] {
     if (typeof v !== "object" || v === null || !("pid" in v) || !("session" in v)) return [];
     const { pid, session } = v;
     if (typeof pid !== "number" || typeof session !== "string") return [];
-    try {
-      process.kill(pid, 0);
-    } catch {
-      rmSync(path, { force: true });
-      return [];
-    }
-    return [{ pid, session }];
+    if (pidAlive(pid)) return [{ pid, session }];
+    if (dropDead) rmSync(path, { force: true });
+    return [];
   });
 }
 
