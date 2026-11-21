@@ -134,7 +134,7 @@ lang-core is lenient. It drops an element it cannot validate and keeps going, an
 
 Components, grouped as in `examples/`:
 
-- Layout: `Stack`, `Row` (columns that stack when narrow), `Card`, `Heading`, `Text`, `Separator`, `Callout` (info, warn, error, success).
+- Layout: `Stack`, `Row` (columns that stack when narrow), `Card`, `Heading`, `Text`, `Separator`, `Callout` (info, warn, error, success), `Markdown` (headings, paragraphs, bullet and numbered lists, fenced code, blockquotes, rules and pipe tables from one Markdown string).
 - Structured: `Table`, `List`, `KV`, `Steps` (done, doing, todo, failed), `Tree`, `Compare`.
 - Diagram: `Flow`, a layered box-and-arrow diagram, top-down or left-to-right, with edge labels.
 - Charts: `BarChart`, `Sparkline`, `LineChart` (braille), `Progress`.
@@ -176,6 +176,8 @@ Interactive, `examples/interactive.oui`:
 </details>
 
 `pairtty guide` lists every argument with its type, description and an example, generated from the zod schemas. react-lang's own `library.prompt()` was not used: it drops the per-argument descriptions, prints tuples as `any[]`, and spends most of its length on streaming, forms and tool calls, which a terminal viewer does not have.
+
+`Markdown` draws a Markdown string with the renderers of `Heading`, `Text`, `List`, `Code`, `Table` and `Separator`, so the output matches the equivalent statements. It knows ATX and setext headings (levels 4 to 6 draw like level 3), paragraphs, bullet and numbered lists with nesting and start numbers, fenced code with a language, blockquotes, horizontal rules, pipe tables with `\|` in a cell, and inline bold, code, em and links, which draw as `text (url)`. A backslash before `*`, `_` or `` ` `` writes the character itself, in `Markdown` and in every other text argument. Soft line breaks join, so prose wrapped in the source rewraps at the pane width, and a line that ends in a backslash or two spaces breaks. A Markdown statement is one statement: the user focuses and comments on the whole block, as with `Text`, not on a heading or a row inside it. Content the user may want to discuss per row still goes in `Table`, `List` or `Choice` statements.
 
 ## Adding a component
 
@@ -228,7 +230,7 @@ The zod schema is the single source. lang-core validates positional arguments ag
 What a component can use, all in `packages/ui/src/context.tsx` and `packages/ui/src/ink/`:
 
 - `useWidth()` is the cell width the component draws into. Ink only knows widths after layout, so containers that split space (`Row`, `Card`, `KV`) set it for their children with `<WithWidth width={n}>`.
-- `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup, breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
+- `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup (a backslash before a marker writes it literally), breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
 - `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`packages/ui/src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
 - `useRenderOpts()` gives the doc's `baseDir`, whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
 - An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action, typed)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
@@ -385,7 +387,7 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 ```
 
 - `packages/store` is the filesystem bus and the `Doc` and `Feedback` types. `prune.ts` decides what `pairtty prune` removes, as a pure function over a listing of the sessions.
-- `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
+- `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers, the Markdown block parser and the width table. `kitty.ts` is the kitty placeholder encoding.
 - `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
 - `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `panes.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update.ts` is `pairtty update`, and `version.ts` compares versions and finds the plugin's.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
