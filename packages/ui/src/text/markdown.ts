@@ -1,3 +1,5 @@
+import { scan } from "./scan.ts";
+
 /** `number` is set on an ordered item and is the number to draw. */
 export type ListItem = { depth: number; text: string; number?: number };
 
@@ -169,27 +171,22 @@ export function parseMarkdown(src: string): Block[] {
   return blocks;
 }
 
-const PARK = 0xf0000;
-const PARKED = /[\u{F0000}-\u{10FFFD}]/gu;
-const LITERAL = /\\([!-/:-@[-`{-~])|`[^`]*`|[\u{F0000}-\u{10FFFD}]/gu;
+const guard = (text: string) => text.replace(/[*_]/g, "\\$&");
 
-/** Markdown inline syntax to pairtty's: **bold**, `code`, _em_, and links as `text (url)`. A backslash-escaped punctuation character is drawn bare, and a code span passes through untouched. */
+/** Markdown inline syntax to pairtty's: **bold**, `code`, _em_, and links as `text (url)`. A backslash-escaped punctuation character is drawn bare, and a code span passes through untouched. Nested emphasis keeps the outer style: pairtty cannot draw bold italic. */
 export function inlineMarkdown(text: string): string {
-  const literals: string[] = [];
-  const park = (literal: string) => String.fromCodePoint(PARK + literals.push(literal) - 1);
-  // A URL is parked with pairtty escapes so no emphasis rule reads the underscores in `src/__init__.py`.
-  const url = (href: string) => park(href.replace(/[\\`*_]/g, "\\$&"));
-  return (
-    text
-      .replace(LITERAL, (m, escaped: string | undefined) => park(escaped === undefined ? m : "*_`\\".includes(escaped) ? `\\${escaped}` : escaped))
-      .replace(/!\[([^\]]*)\]\([^)\s]*(?:\s+"[^"]*")?\)/g, "$1")
-      .replace(/\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g, (_, label: string, href: string) => (label === href ? url(href) : `${label} (${url(href)})`))
-      .replace(/<(https?:\/\/[^>\s]+)>/g, (_, href: string) => url(href))
-      .replace(/(\*\*\*|___)(?!\s)(.+?)(?<!\s)\1/g, "**$2**")
-      .replace(/(?<![\p{L}\p{N}_])__(?!\s)(.+?)(?<!\s)__(?![\p{L}\p{N}_])/gu, "**$1**")
-      .replace(/(?<![\p{L}\p{N}*])\*(?![\s*])((?:\*\*.+?\*\*|[^*])+?)(?<!\s)\*(?![\p{L}\p{N}*])/gu, (_, inner: string) => `_${inner.replaceAll("**", "")}_`)
-      // Nested emphasis keeps the outer style: pairtty cannot draw bold italic.
-      .replace(/\*\*(.+?)\*\*/g, (_, inner: string) => `**${inner.replace(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, "$1")}**`)
-      .replace(PARKED, (c) => literals[c.codePointAt(0)! - PARK]!)
-  );
+  let out = "";
+  let depth = 0;
+  for (const piece of scan(text, "markdown")) {
+    if (piece.kind === "code") out += depth ? `\`${piece.text.replace(/[\\*_]/g, "\\$&")}\`` : `\`${piece.text}\``;
+    else if (piece.kind === "text") out += depth && !piece.raw ? guard(piece.text) : piece.text;
+    else if (!piece.matched) out += depth ? guard(piece.text) : piece.text;
+    else {
+      const marker = piece.style === "bold" ? "**" : "_";
+      if (piece.open) depth++;
+      else depth--;
+      if (depth === (piece.open ? 1 : 0)) out += marker;
+    }
+  }
+  return out;
 }

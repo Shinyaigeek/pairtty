@@ -1,33 +1,28 @@
+import { scan } from "./scan.ts";
 import { span, type Line, type Span } from "./span.ts";
 import { charWidth, strWidth } from "./width.ts";
 
 type Style = Omit<Span, "text">;
 
-const unescape = (text: string) => text.replace(/\\([*_`\\])/g, "$1");
-
 /** Parse inline markup: **bold**, `code`, _em_. A backslash before `*`, `_`, a backtick or a backslash is that character. Unclosed markers stay literal. */
 export function inline(text: string, base: Style = {}): Span[] {
   const out: Span[] = [];
-  const re = /\\([*_`\\])|\*\*((?:\\.|[^\\\n])+?)\*\*|`([^`]+)`|(?<![\p{L}\p{N}])_((?:\\.|[^\\\n])+?)_(?![\p{L}\p{N}])/gu;
+  let style = base;
   let plain = "";
   const flush = () => {
-    if (plain) out.push(span(plain, base));
+    if (plain) out.push(span(plain, style));
     plain = "";
   };
-  let last = 0;
-  for (const m of text.matchAll(re)) {
-    plain += text.slice(last, m.index);
-    last = m.index! + m[0].length;
-    if (m[1] !== undefined) {
-      plain += m[1];
-      continue;
+  for (const piece of scan(text, "pairtty")) {
+    if (piece.kind === "code") {
+      flush();
+      out.push(span(piece.text, { ...base, fg: "code" }));
+    } else if (piece.kind === "text" || !piece.matched) plain += piece.text;
+    else {
+      flush();
+      style = !piece.open ? base : piece.style === "bold" ? { ...base, bold: true } : { ...base, italic: true };
     }
-    flush();
-    if (m[2] !== undefined) out.push(span(unescape(m[2]), { ...base, bold: true }));
-    else if (m[3] !== undefined) out.push(span(m[3], { ...base, fg: "code" }));
-    else out.push(span(unescape(m[4]!), { ...base, italic: true }));
   }
-  plain += text.slice(last);
   flush();
   return out;
 }
