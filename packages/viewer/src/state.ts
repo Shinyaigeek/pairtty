@@ -224,6 +224,53 @@ function goto(s: State, index: number): Result {
   return done({ ...s, index, follow: index === s.ids.length - 1, notice: null }, { type: "load", id: s.ids[index]! });
 }
 
+type HistoryMode = Extract<Mode, { kind: "history" }>;
+
+/** The history list with the cursor on `ids[cursor]`, scrolled from `top` just enough to show it. List row r shows the r-th newest doc. */
+function listAt(s: State, cursor: number, top: number): State {
+  const n = s.ids.length;
+  const at = Math.max(0, Math.min(cursor, n - 1));
+  const row = n - 1 - at;
+  const h = viewHeight(s);
+  const shown = Math.max(row - h + 1, Math.min(top, row));
+  return { ...s, mode: { kind: "history", cursor: at, top: Math.max(0, Math.min(shown, n - h)) } };
+}
+
+const summarizeUnknown = (s: State, ids: DocId[]): Effect[] => {
+  const unknown = ids.filter((id) => !s.summaries[id]);
+  return unknown.length ? [{ type: "summarize", ids: unknown }] : [];
+};
+
+function openHistory(s: State): Result {
+  if (!s.ids.length) return done({ ...s, notice: "no docs yet" });
+  return done(listAt(s, s.index, 0), ...summarizeUnknown(s, s.ids));
+}
+
+function historyKey(s: State, mode: HistoryMode, key: Key): Result {
+  const move = (n: number) => done(listAt(s, mode.cursor + n, mode.top));
+  const page = viewHeight(s) - 1;
+  const ch = key.name === "char" ? key.ch : null;
+  if (key.name === "ctrl-c" || ch === "q") return done(s, { type: "quit" });
+  if (key.name === "down" || ch === "j") return move(-1);
+  if (key.name === "up" || ch === "k") return move(1);
+  if (key.name === "pagedown") return move(-page);
+  if (key.name === "pageup") return move(page);
+  if (key.name === "home" || ch === "g") return move(Infinity);
+  if (key.name === "end" || ch === "G") return move(-Infinity);
+  if (key.name === "enter") return goto({ ...s, mode: IDLE }, mode.cursor);
+  if (key.name === "escape" || ch === "h") return done({ ...s, mode: IDLE });
+  return done(s);
+}
+
+function historyMouse(s: State, mode: HistoryMode, m: Mouse): Result {
+  if (m.kind === "wheel") return done(listAt(s, mode.cursor - m.dy * WHEEL_LINES, mode.top));
+  if (m.kind !== "press") return done(s);
+  const hit = hitAt(frame(s), m.x, m.y);
+  const closed = { ...s, mode: IDLE };
+  if (m.button !== "left" || !hit || (hit.kind === "footer" && hit.action === "history")) return done(closed);
+  return click(closed, hit, m.x);
+}
+
 const multilineOf = (s: State, t: Target): boolean => {
   if (t.kind !== "input") return true;
   const a = view(s)?.focusables.find((f) => f.id === t.id);
@@ -288,8 +335,8 @@ export function reduce(s: State, ev: Event): Result {
       const ids = ev.ids;
       if (!ids.length) return done({ ...s, ids, index: -1, doc: null, ...FRESH });
       const current = s.doc ? ids.indexOf(s.doc.id) : -1;
-      // Jumping to a new doc would drop what the user is typing, so a draft holds them on this one.
-      const typing = Object.keys(s.drafts).length > 0;
+      // Jumping to a new doc would drop what the user is typing or close the list they browse, so either holds them on this one.
+      const typing = Object.keys(s.drafts).length > 0 || s.mode.kind === "history";
       if ((s.follow && !typing) || current < 0) {
         const { [s.session]: draftDoc, ...draftDocOfSession } = s.draftDocOfSession;
         const withDraft = draftDoc ? ids.indexOf(draftDoc) : -1;
@@ -298,7 +345,15 @@ export function reduce(s: State, ev: Event): Result {
         return ids[index] === s.doc?.id ? done(next) : done(next, { type: "load", id: ids[index]! });
       }
       const newer = ids.length - 1 - current;
-      return done({ ...s, ids, index: current, follow: newer === 0 && s.follow });
+      const next = { ...s, ids, index: current, follow: newer === 0 && s.follow };
+      if (s.mode.kind !== "history") return done(next);
+      return done(
+        listAt(next, s.mode.cursor, s.mode.top),
+        ...summarizeUnknown(
+          s,
+          ids.filter((id) => !s.ids.includes(id)),
+        ),
+      );
     }
     case "sessions": {
       const list = ev.list;
@@ -318,9 +373,12 @@ export function reduce(s: State, ev: Event): Result {
       return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows, selection: null })));
     case "key": {
       const t = s.selection ? { ...s, selection: null } : s;
-      return t.active && t.drafts[t.active] ? fieldKeyPress(t, t.active, ev.key) : browseKey(t, ev.key);
+      if (t.active && t.drafts[t.active]) return fieldKeyPress(t, t.active, ev.key);
+      if (t.mode.kind === "history") return historyKey(t, t.mode, ev.key);
+      return browseKey(t, ev.key);
     }
     case "paste":
+      if (s.mode.kind === "history") return done(s);
       return paste(s.selection ? { ...s, selection: null } : s, ev.text);
     case "mouse":
       return mouse(s, ev.mouse);
@@ -419,6 +477,7 @@ function browseKey(s0: State, key: Key): Result {
     return done(reveal({ ...s, focus: fs[next]!.id }));
   }
   if (ch === "s") return nextSession(s);
+  if (ch === "h") return openHistory(s);
   if (ch === "c" && s.doc) return done(open(s, { kind: "comment", id: s.focus ?? ("root" as StatementId) }));
   if (ch === "a" && s.doc) return done(open(s, { kind: "ask" }));
   if (ch === "y") return copy(s, focusedText(s));
@@ -440,6 +499,8 @@ function click(s0: State, hit: Hit, x: number): Result {
           return goto({ ...s, active: null }, s.index - 1);
         case "forward":
           return goto({ ...s, active: null }, s.index + 1);
+        case "history":
+          return openHistory({ ...s, active: null });
         case "ask":
           return s.doc ? done(open(s, { kind: "ask" })) : done(s);
         case "unfocus":
@@ -447,6 +508,8 @@ function click(s0: State, hit: Hit, x: number): Result {
         case "session":
           return nextSession({ ...s, active: null });
       }
+    case "history":
+      return goto(s, hit.index);
     case "comment":
       return done(open(s, { kind: "comment", id: hit.id }));
     case "field-button":
@@ -474,6 +537,7 @@ function click(s0: State, hit: Hit, x: number): Result {
 }
 
 function mouse(s: State, m: Mouse): Result {
+  if (s.mode.kind === "history") return historyMouse(s, s.mode, m);
   if (m.kind === "wheel") return done(clampScroll({ ...s, scroll: s.scroll + m.dy * WHEEL_LINES }));
   if (m.kind === "drag") {
     const head = m.button === "left" && s.selection?.live ? pointAt(s, m.x, m.y) : null;

@@ -26,7 +26,7 @@ const keys = (...ks: Key[]): Event[] => ks.map((key) => ({ type: "key", key }));
 const ch = (c: string): Key => ({ name: "char", ch: c });
 
 function loaded(): State {
-  const s0 = initial({ cols: 40, rows: 10, images: false, session: "t", pinned: true });
+  const s0 = initial({ cols: 60, rows: 10, images: false, session: "t", pinned: true });
   const a = reduce(s0, { type: "docs", ids: ["d1" as DocId] });
   expect(a.effects).toEqual([{ type: "load", id: "d1" as DocId }]);
   return reduce(a.state, { type: "loaded", doc: doc("d1", SRC) }).state;
@@ -611,4 +611,74 @@ test("clicking the session button in the header switches session", () => {
   const hit = hitAt(frame(s), x, 0);
   expect(hit).toEqual({ kind: "footer", action: "session" });
   expect(reduce(s, { type: "mouse", mouse: { kind: "press", button: "left", x, y: 0 } }).effects).toEqual([{ type: "switch", session: "p2" }]);
+});
+
+const clockAt = (h: number, m: number) => new Date(2026, 0, 2, h, m).toISOString();
+const HISTORY: Doc[] = [
+  { ...doc("d1", "root = Stack([])"), createdAt: clockAt(9, 5) },
+  { ...doc("d2", `root = Text("ignored")`), title: "Second one", createdAt: clockAt(10, 30) },
+  { ...doc("d3", SRC), createdAt: clockAt(23, 59) },
+];
+function threeDocs(): State {
+  const s0 = initial({ cols: 80, rows: 10, images: false, session: "t", pinned: true });
+  const a = reduce(s0, { type: "docs", ids: ["d1", "d2", "d3"] as DocId[] }).state;
+  return reduce(a, { type: "loaded", doc: HISTORY[2]! }).state;
+}
+const listRows = (s: State) => screenText(s).slice(1, 4);
+const footerText = (s: State) => screenText(s).at(-1)!;
+
+test("h lists the docs newest first with ● on the one on screen, and fills time and title once summarized", () => {
+  const r = reduce(threeDocs(), { type: "key", key: ch("h") });
+  expect(r.effects).toEqual([{ type: "summarize", ids: ["d1", "d2", "d3"] as DocId[] }]);
+  expect(listRows(r.state)).toEqual(["▌ ● --:--  …", "    --:--  …", "    --:--  …"]);
+  expect(footerText(r.state)).toContain("Enter open · j/k move · Esc close");
+  const filled = reduce(r.state, { type: "summaries", docs: HISTORY }).state;
+  expect(listRows(filled)).toEqual(["▌ ● 23:59  hello", "    10:30  Second one", "    09:05  untitled"]);
+  const again = drive(filled, keys({ name: "escape" }, ch("h")));
+  expect(again.effects).toEqual([]);
+  const empty = initial({ cols: 60, rows: 10, images: false, session: "t", pinned: true });
+  expect(footerText(reduce(empty, { type: "key", key: ch("h") }).state)).toContain("no docs yet");
+});
+
+test("in the history list j/k move the cursor and Enter opens the doc under it", () => {
+  const s = drive(threeDocs(), [...keys(ch("h")), { type: "summaries", docs: HISTORY }]).state;
+  const down = drive(s, keys(ch("j"))).state;
+  expect(listRows(down)).toEqual(["  ● 23:59  hello", "▌   10:30  Second one", "    09:05  untitled"]);
+  expect(listRows(drive(down, keys(ch("k"))).state)).toEqual(listRows(s));
+  const r = drive(down, keys({ name: "enter" }));
+  expect(r.effects).toEqual([{ type: "load", id: "d2" as DocId }]);
+  expect(footerText(r.state)).not.toContain("Enter open");
+});
+
+test("Esc and h close the history list and leave the doc's scroll where it was", () => {
+  const s = drive(threeDocs(), keys(ch("j"), ch("j"))).state;
+  expect(s.scroll).toBe(2);
+  for (const close of [{ name: "escape" } as Key, ch("h")]) {
+    const r = drive(s, keys(ch("h"), ch("j"), close));
+    expect(r.effects).toEqual([{ type: "summarize", ids: ["d1", "d2", "d3"] as DocId[] }]);
+    expect(r.state.scroll).toBe(2);
+    expect(screenText(r.state)).toEqual(screenText(s));
+  }
+});
+
+test("[History] toggles the list, the wheel moves its cursor, and a click on a row opens that doc", () => {
+  const s = reduce(threeDocs(), { type: "summaries", docs: HISTORY }).state;
+  const open = clickOn(s, "[History]");
+  expect(open.effects).toEqual([]);
+  expect(footerText(open.state)).toContain("Enter open");
+  expect(footerText(clickOn(open.state, "[History]").state)).not.toContain("Enter open");
+  const wheeled = reduce(open.state, { type: "mouse", mouse: { kind: "wheel", dy: 1, x: 5, y: 2 } }).state;
+  expect(listRows(wheeled)[2]).toStartWith("▌   09:05  untitled");
+  const row = where(open.state, "09:05");
+  expect(hitAt(frame(open.state), row.x, row.y)).toEqual({ kind: "history", index: 0 });
+  const r = reduce(open.state, press(row));
+  expect(r.effects).toEqual([{ type: "load", id: "d1" as DocId }]);
+  expect(footerText(r.state)).not.toContain("Enter open");
+});
+
+test("a new doc while the history list is open adds a row on top instead of pulling the user away", () => {
+  const s = drive(threeDocs(), [...keys(ch("h")), { type: "summaries", docs: HISTORY }]).state;
+  const r = reduce(s, { type: "docs", ids: ["d1", "d2", "d3", "d4"] as DocId[] });
+  expect(r.effects).toEqual([{ type: "summarize", ids: ["d4"] as DocId[] }]);
+  expect(listRows(r.state).slice(0, 2)).toEqual(["    --:--  …", "▌ ● 23:59  hello"]);
 });

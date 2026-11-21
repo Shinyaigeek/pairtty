@@ -4,11 +4,12 @@ import { clipLine, padLine, span, type Line } from "@pairtty/ui/text/span";
 import { strWidth, truncate } from "@pairtty/ui/text/width";
 import type { StatementId } from "@pairtty/store/types";
 import { invert, lineToAnsi, sgr } from "./ansi.ts";
+import { historyRows } from "./history.ts";
 import { cellsOf } from "./select.ts";
 import type { State } from "./state.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight, type FieldKey } from "./view.ts";
 
-export type FooterAction = "back" | "forward" | "ask" | "unfocus" | "session";
+export type FooterAction = "back" | "forward" | "history" | "ask" | "unfocus" | "session";
 
 /** What a click at a cell means. The reducer turns a hit into a state change. */
 export type Hit =
@@ -17,7 +18,8 @@ export type Hit =
   | { kind: "component"; id: StatementId; action: string }
   | { kind: "field"; key: FieldKey; row: number }
   | { kind: "field-button"; key: FieldKey; what: "send" | "cancel" }
-  | { kind: "footer"; action: FooterAction };
+  | { kind: "footer"; action: FooterAction }
+  | { kind: "history"; index: number };
 
 /** A rectangle of the screen, rows [top, bottom) and cells [left, right). Later regions sit on top of earlier ones. */
 export type Region = { top: number; bottom: number; left: number; right: number; hit: Hit };
@@ -50,6 +52,7 @@ function footerButtons(s: State): { text: string; action: FooterAction; on: bool
   return [
     { text: "[Prev]", action: "back", on: s.index > 0 },
     { text: "[Next]", action: "forward", on: s.index < s.ids.length - 1 },
+    { text: "[History]", action: "history", on: s.ids.length > 0 },
     { text: "[Ask]", action: "ask", on: !!s.doc },
     { text: "[Unfocus]", action: "unfocus", on: s.focus !== null || s.active !== null },
   ];
@@ -58,6 +61,7 @@ function footerButtons(s: State): { text: string; action: FooterAction; on: bool
 const newerDocs = (s: State) => (s.index < 0 ? 0 : s.ids.length - 1 - s.index);
 
 function hint(s: State): string {
+  if (s.mode.kind === "history") return "Enter open · j/k move · Esc close";
   const n = newerDocs(s);
   const newer = n > 0 ? `${n} newer doc${n > 1 ? "s" : ""}` : "";
   const v = view(s);
@@ -102,7 +106,11 @@ export function frame(s: State): Frame {
   regions.push({ top: 0, bottom: 1, left: sx, right: sx + strWidth(sessionText), hit: { kind: "footer", action: "session" } });
 
   const body: string[] = [];
-  if (!v) {
+  if (s.mode.kind === "history") {
+    const list = historyRows(s, s.mode);
+    body.push(...list.lines);
+    regions.push(...list.regions);
+  } else if (!v) {
     const msg = ["", "  No document yet.", "", "  Ask your agent to show something, or run `pairtty show file.oui`."];
     for (let r = 0; r < h; r++) body.push(lineToAnsi([span(msg[r] ?? "", { fg: "muted" })]) + "\x1b[K");
   } else {
@@ -195,7 +203,7 @@ export function frame(s: State): Frame {
   }
   const footer: Line = [...buttons, span(" " + hint(s), { fg: (s.notice || newerDocs(s) > 0) && !s.active ? "yellow" : "muted" })];
   const total = d.rows.length;
-  const pct = total > h ? ` ${Math.round(((s.scroll + h) / total) * 100)}% ` : "";
+  const pct = total > h && s.mode.kind !== "history" ? ` ${Math.round(((s.scroll + h) / total) * 100)}% ` : "";
   const footLine = clipLine(footer, s.cols - strWidth(pct));
   const filled = padLine(footLine, s.cols - strWidth(pct));
   return { lines: [header, ...body, bar([...filled, span(pct, { fg: "muted" })], s.cols)], images, cursor, regions };
