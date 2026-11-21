@@ -46,3 +46,23 @@ test.each([`prune = "1w"`, `prune = true`, `prune = 7`, `keep = "7d"`])("[store]
     line.startsWith("keep") ? "store.keep: unknown key" : 'store.prune: must be false or a duration like "30m", "12h" or "7d"',
   ]);
 });
+
+test("theme defaults to auto, with or without a viewer section", () => {
+  const r = load(`[viewer]\nopen = "tmux"\n`);
+  expect(r.ok && r.config.theme).toBe("auto");
+  expect(r.ok && r.config.viewer).toEqual({ open: "tmux", direction: "right", focus: false });
+  const empty = load("");
+  expect(empty.ok && empty.config.theme).toBe("auto");
+});
+
+test.each(["auto", "dark", "light"])("theme = %s parses", (theme) => {
+  const r = load(`[viewer]\ntheme = "${theme}"\n`);
+  expect(r.ok && r.config.theme).toBe(theme as "auto");
+  expect(r.ok && r.config.viewer).toEqual({ open: "never" });
+});
+
+test("an unknown theme is an error naming viewer.theme", () => {
+  const r = load(`[viewer]\ntheme = "solarized"\n`);
+  expect(r.ok).toBe(false);
+  expect(!r.ok && r.errors.map((e) => e.path)).toEqual(["viewer.theme"]);
+});
