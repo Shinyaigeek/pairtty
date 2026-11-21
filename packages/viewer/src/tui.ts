@@ -215,9 +215,16 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
     }
     const ids = listDocs(ch);
     const sig = `${ch.name}:${ids.join(",")}`;
-    if (sig === last) return;
-    last = sig;
-    dispatch({ type: "docs", ids });
+    if (sig !== last) {
+      last = sig;
+      dispatch({ type: "docs", ids });
+    }
+    reloadShown();
+  };
+  const reloadShown = () => {
+    if (!state.doc) return;
+    const fresh = loadDoc(ch, state.doc.id);
+    if (fresh) dispatch({ type: "loaded", doc: fresh });
   };
   let watcher: ReturnType<typeof watch> | null = null;
   // Only the session on screen is watched; the others are noticed by the one-second poll.
