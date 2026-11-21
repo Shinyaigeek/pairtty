@@ -62,7 +62,7 @@ for (const name of NAMES) {
       expect(lines(s)[0]).toContain("pairtty");
       for (const screen of await pages(v, bottom)) {
         expect(widest(screen)).toBeLessThanOrEqual(cols);
-        expect(lines(screen)[23]).toContain("[Prev]");
+        expect(lines(screen)[23]).toMatch(cols < 43 ? /^ \[<\] \[>\] \[Hist\] / : /^ \[Prev\] \[Next\] \[History\] /);
       }
     });
 

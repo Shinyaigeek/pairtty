@@ -5,7 +5,7 @@ import type { Key } from "@pairtty/ui/library";
 import { frame, hitAt } from "../src/frame.ts";
 import { initial, reduce, view, type Effect, type Event, type State } from "../src/state.ts";
 const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
-import { strWidth } from "@pairtty/ui/text/width";
+import { sliceCells, strWidth } from "@pairtty/ui/text/width";
 
 const doc = (id: string, src: string): Doc => ({ id: id as DocId, session: "t", source: src, baseDir: "/", createdAt: "" });
 const SRC = `root = Stack([intro, pick, notes])
@@ -676,6 +676,35 @@ test("[History] toggles the list, the wheel moves its cursor, and a click on a r
   expect(footerText(r.state)).not.toContain("Enter open");
 });
 
+test("in the history list [ ] and s close it and act, as a click on their buttons does, while other browse keys wait", () => {
+  const s = drive(threeDocs(), [...keys(ch("h")), { type: "summaries", docs: HISTORY }]).state;
+  const back = reduce(s, { type: "key", key: ch("[") });
+  expect(back.effects).toEqual([{ type: "load", id: "d2" as DocId }]);
+  expect(back.state.mode).toEqual({ kind: "idle" });
+  expect(reduce(drive(s, keys(ch("j"))).state, { type: "key", key: ch("]") }).effects).toEqual([]);
+  const withSessions = reduce(s, { type: "sessions", list: [info("t", "d3"), info("p2", "d9")] }).state;
+  expect(reduce(withSessions, { type: "key", key: ch("s") }).effects).toEqual([{ type: "switch", session: "p2" }]);
+  for (const k of [ch("c"), ch("a"), ch("y"), ch("/"), { name: "tab" } as Key]) {
+    const r = reduce(s, { type: "key", key: k });
+    expect(r.effects).toEqual([]);
+    expect(r.state).toBe(s);
+  }
+});
+
+test("reloading the doc on screen changes nothing when its text is the same, and refreshes its summary when it is not", () => {
+  const s = threeDocs();
+  expect(reduce(s, { type: "loaded", doc: { ...HISTORY[2]! } }).state).toBe(s);
+  const kept = drive(s, [...typeText("/hello"), ...keys({ name: "enter" })]).state;
+  expect(reduce(kept, { type: "loaded", doc: HISTORY[2]! }).state).toBe(kept);
+  const r = reduce(kept, { type: "loaded", doc: { ...HISTORY[2]!, title: "Renamed", source: `root = Text("new words, hello")` } });
+  expect(r.effects).toEqual([]);
+  expect(r.state.doc?.title).toBe("Renamed");
+  expect(r.state.summaries["d3" as DocId]).toEqual({ title: "Renamed", createdAt: HISTORY[2]!.createdAt });
+  expect(screenText(r.state).join("\n")).toContain("new words, hello");
+  expect(footerText(r.state)).toContain("/hello · match 1/1");
+  expect(listRows(drive(r.state, keys({ name: "escape" }, ch("h"))).state)[0]).toContain("Renamed");
+});
+
 test("a new doc while the history list is open adds a row on top instead of pulling the user away", () => {
   const s = drive(threeDocs(), [...keys(ch("h")), { type: "summaries", docs: HISTORY }]).state;
   const r = reduce(s, { type: "docs", ids: ["d1", "d2", "d3", "d4"] as DocId[] });
@@ -693,19 +722,19 @@ test("/ highlights every match as you type and scrolls to the first; n and N ste
   const typed = drive(s, typeText("/needle")).state;
   expect(typed.scroll).toBeGreaterThan(0);
   expect(screenText(typed).join("\n")).toContain("alpha Needle here");
-  expect(styled(typed)).toContain("\x1b[7mNeedle\x1b[27m");
+  expect(styled(typed)).toContain("\x1b[1;7mNeedle\x1b[27;22m");
   expect(footerText(typed)).toMatch(/^ \/needle +match 1\/2 $/);
   expect(frame(typed).cursor).toEqual({ row: 11, col: 2 + 6 });
 
   const kept = drive(typed, keys({ name: "enter" })).state;
   expect(footerText(kept)).toContain("[History]");
   expect(footerText(kept)).toContain("/needle · match 1/2");
-  expect(styled(kept)).toContain("\x1b[7mNeedle\x1b[27m");
+  expect(styled(kept)).toContain("\x1b[1;7mNeedle\x1b[27;22m");
 
   const next = drive(kept, keys(ch("n"))).state;
   expect(footerText(next)).toContain("match 2/2");
   expect(next.scroll).toBeGreaterThan(kept.scroll);
-  expect(styled(next)).toContain("\x1b[7mneedle\x1b[27m");
+  expect(styled(next)).toContain("\x1b[1;7mneedle\x1b[27;22m");
   const back = drive(next, keys(ch("N"))).state;
   expect(footerText(back)).toContain("match 1/2");
   expect(back.scroll).toBeLessThan(next.scroll);
@@ -713,8 +742,84 @@ test("/ highlights every match as you type and scrolls to the first; n and N ste
 
   const scrolled = drive(kept, keys(ch("j"))).state;
   expect(scrolled.scroll).toBe(kept.scroll + 1);
-  expect(styled(scrolled)).toContain("\x1b[7mNeedle\x1b[27m");
-  expect(styled(drive(scrolled, keys({ name: "escape" })).state)).not.toContain("\x1b[7m");
+  expect(styled(scrolled)).toContain("\x1b[1;7mNeedle\x1b[27;22m");
+  expect(styled(drive(scrolled, keys({ name: "escape" })).state)).not.toMatch(/\x1b\[(1;)?7m/);
+});
+
+test("the current match is bold as well as reversed, so n and N show where they went without the counter", () => {
+  const s = mouseDoc(`root = List(["alpha Needle here", "omega needle there"])`, 40, 12);
+  const kept = drive(s, [...typeText("/needle"), ...keys({ name: "enter" })]).state;
+  expect(footerText(kept)).not.toContain("match");
+  expect(styled(kept)).toContain("\x1b[1;7mNeedle\x1b[27;22m");
+  expect(styled(kept)).toContain("\x1b[7mneedle\x1b[27m");
+  const next = drive(kept, keys(ch("n"))).state;
+  expect(styled(next)).toContain("\x1b[7mNeedle\x1b[27m");
+  expect(styled(next)).toContain("\x1b[1;7mneedle\x1b[27;22m");
+});
+
+const FULL = " [Prev] [Next] [History] [Ask] [Unfocus]";
+const SHORT = " [<] [>] [Hist] [Ask] [Unfocus]";
+const footerWithoutPercent = (s: State) => {
+  const line = footerText(s);
+  expect(strWidth(line)).toBe(s.cols);
+  return line.replace(/ +\d+% $/, "").trimEnd();
+};
+
+test("the footer drops its key help, then shortens the newer-doc lead, then the buttons, and never cuts a button", () => {
+  const footers = (cols: number) => {
+    const s = mouseDoc(LONG, cols, 12);
+    const search = (t: State) => drive(t, [...typeText("/needle"), ...keys({ name: "enter" })]).state;
+    const older = drive(s, [...keys(ch("[")), { type: "loaded", doc: doc("d0", LONG) }]).state;
+    return {
+      idle: footerWithoutPercent(s),
+      focus: footerWithoutPercent(drive(s, keys({ name: "tab" })).state),
+      kept: footerWithoutPercent(search(s)),
+      newer: footerWithoutPercent(older),
+      keptNewer: footerWithoutPercent(search(older)),
+    };
+  };
+  expect(footers(100)).toEqual({
+    idle: `${FULL}  Tab focus · c comment · q quit`,
+    focus: `${FULL}  root  c comment · y copy`,
+    kept: `${FULL}  /needle · match 1/2 · n next · N prev · Esc clear`,
+    newer: `${FULL}  1 newer doc: press ] to view`,
+    keptNewer: `${FULL}  1 newer doc: press ] to view · /needle · match 1/2`,
+  });
+  expect(footers(80)).toEqual({
+    idle: `${FULL}  Tab focus · c comment · q quit`,
+    focus: `${FULL}  root  c comment · y copy`,
+    kept: `${FULL}  /needle · match 1/2`,
+    newer: `${FULL}  1 newer doc: press ] to view`,
+    keptNewer: `${FULL}  1 newer ] · /needle · match 1/2`,
+  });
+  expect(footers(60)).toEqual({
+    idle: FULL,
+    focus: `${FULL}  root`,
+    kept: `${FULL}  match 1/2`,
+    newer: `${FULL}  1 newer ]`,
+    keptNewer: `${SHORT}  1 newer ] · match 1/2`,
+  });
+  expect(footers(40)).toEqual({ idle: SHORT, focus: SHORT, kept: SHORT, newer: SHORT, keptNewer: SHORT });
+});
+
+test("a notice that does not fit is cut with an ellipsis and leaves the buttons as they are", () => {
+  const s = drive(mouseDoc(LONG, 60, 12), keys(ch("n"))).state;
+  expect(footerWithoutPercent(s)).toBe(`${FULL}  press / to s…`);
+});
+
+test("every footer button is drawn whole, and nothing under the scroll percentage hits one", () => {
+  for (const cols of [20, 24, 30, 32, 36, 40, 41, 44, 47, 60]) {
+    const s = drive(mouseDoc(LONG, cols, 12), keys({ name: "tab" })).state;
+    const f = frame(s);
+    const y = f.lines.length - 1;
+    const row = screenText(s)[y]!;
+    expect(strWidth(row)).toBe(cols);
+    expect(row).toMatch(/ \d+% $/);
+    const buttons = f.regions.filter((r) => r.top === y && r.hit.kind === "footer");
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const r of buttons) expect(sliceCells(row, r.left, r.right)).toMatch(/^\[[^[\]]+\]$/);
+    for (let x = cols - 5; x < cols; x++) expect(hitAt(f, x, y)).toBeNull();
+  }
 });
 
 test("search without a match keeps the view and says so; n before any search says how to start one", () => {
@@ -737,7 +842,7 @@ test("a paste goes into the search field, a click on the field moves the caret, 
   expect(footerText(caret.state)).toMatch(/^ \/NEEDLE +match 1\/2 $/);
   const clicked = reduce(pasted, press({ x: 10, y: 3 })).state;
   expect(footerText(clicked)).toContain("/NEEDLE · match 1/2");
-  expect(styled(clicked)).toContain("\x1b[7mNeedle\x1b[27m");
+  expect(styled(clicked)).toContain("\x1b[1;7mNeedle\x1b[27;22m");
 });
 
 test("a new doc while a query is being typed does not pull the user away", () => {
@@ -747,7 +852,7 @@ test("a new doc while a query is being typed does not pull the user away", () =>
   expect(footerText(r.state)).toMatch(/^ \/nee +match 1\/2 $/);
   const more = drive(r.state, typeText("dle")).state;
   expect(footerText(more)).toMatch(/^ \/needle +match 1\/2 $/);
-  expect(footerText(drive(more, keys({ name: "enter" })).state)).toContain("1 newer doc");
+  expect(footerText(drive(more, keys({ name: "enter" })).state)).toContain("1 newer ] · /needle · match 1/2");
 });
 
 test("a query longer than the footer slides so the caret stays in view", () => {
