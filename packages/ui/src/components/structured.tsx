@@ -5,6 +5,7 @@ import { useWidth, WithWidth } from "../context.tsx";
 import { Para } from "../ink/inline.tsx";
 import { color, Lines } from "../ink/lines.tsx";
 import { pairtty } from "../library.ts";
+import type { ListItem } from "../text/markdown.ts";
 import { drawTable, drawTree, kvLines } from "../text/structured.ts";
 import { strWidth, truncate } from "../text/width.ts";
 
@@ -26,6 +27,20 @@ export const Table = pairtty(
   { group: "structured", example: `root = Table(["Service", "p95", "Status"], [["api", "120ms", "ok"], ["worker", "2.4s", "**slow**"]], "Latency")` },
 );
 
+export function ListView({ items }: { items: ListItem[] }) {
+  const width = useWidth();
+  return (
+    <Box flexDirection="column">
+      {items.map(({ depth, text, number }, i) => {
+        const marker = number === undefined ? ["• ", "◦ ", "▪ "][depth % 3]! : `${number}. `;
+        const pad = "  ".repeat(depth);
+        if (strWidth(pad + marker) >= width) return <Para key={i} text={text} />;
+        return <Para key={i} text={text} prefix={[{ text: pad }, { text: marker, fg: "accent" }]} indent={[{ text: " ".repeat(strWidth(pad + marker)) }]} />;
+      })}
+    </Box>
+  );
+}
+
 export const List = pairtty(
   defineComponent({
     name: "List",
@@ -34,29 +49,15 @@ export const List = pairtty(
       items: z.array(z.string()).describe("item text (inline markup allowed); indent with two leading spaces per nesting level"),
       ordered: z.boolean().optional().describe("number the items (default false)"),
     }),
-    component: function List({ props }) {
-      const width = useWidth();
+    component: ({ props }) => {
       const counters: number[] = [];
-      return (
-        <Box flexDirection="column">
-          {props.items.map((raw, i) => {
-            const depth = Math.floor((raw.length - raw.trimStart().length) / 2);
-            counters.length = depth + 1;
-            counters[depth] = (counters[depth] ?? 0) + 1;
-            const marker = props.ordered ? `${counters[depth]}. ` : ["• ", "◦ ", "▪ "][depth % 3]!;
-            const pad = "  ".repeat(depth);
-            if (strWidth(pad + marker) >= width) return <Para key={i} text={raw.trim()} />;
-            return (
-              <Para
-                key={i}
-                text={raw.trim()}
-                prefix={[{ text: pad }, { text: marker, fg: "accent" }]}
-                indent={[{ text: " ".repeat(strWidth(pad + marker)) }]}
-              />
-            );
-          })}
-        </Box>
-      );
+      const items = props.items.map((raw): ListItem => {
+        const depth = Math.floor((raw.length - raw.trimStart().length) / 2);
+        counters.length = depth + 1;
+        counters[depth] = (counters[depth] ?? 0) + 1;
+        return props.ordered ? { depth, text: raw.trim(), number: counters[depth] } : { depth, text: raw.trim() };
+      });
+      return <ListView items={items} />;
     },
   }),
   { group: "structured", example: `root = List(["Parse the program", "Render statements", "  measure width in cells", "Ship"])` },
