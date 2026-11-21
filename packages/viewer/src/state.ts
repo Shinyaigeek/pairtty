@@ -6,7 +6,8 @@ import type { SessionInfo } from "@pairtty/store/store";
 import { editKey, emptyEditor, insert, layoutEditor, offsetAt, type Editor } from "./editor.ts";
 import { blockOf, frame, hitAt, type Hit } from "./frame.ts";
 import { listRow, summarize } from "./history.ts";
-import { matches, queryWidth } from "./search.ts";
+import { matches, PROMPT, queryField } from "./search.ts";
+import { strWidth } from "@pairtty/ui/text/width";
 import type { Key } from "@pairtty/ui/library";
 import type { Input, Mouse } from "./keys.ts";
 import { empty, focusedText, pointAt, selectedText, type Selection } from "./select.ts";
@@ -200,7 +201,6 @@ function switchTo(s0: State, name: string): Result {
       doc: null,
       follow: true,
       seen,
-      summaries: {},
       notice: `session ${info?.label ?? name}`,
     },
     { type: "switch", session: name },
@@ -294,7 +294,7 @@ function searchKey(s: State, mode: SearchMode, key: Key): Result {
     case "backtab":
       return browseKey({ ...s, mode: { ...mode, typing: false } }, key);
   }
-  const editor = editKey(mode.editor, key, false, queryWidth(s));
+  const editor = editKey(mode.editor, key, false, s.cols);
   return editor ? setQuery(s, mode, editor) : done(s);
 }
 
@@ -369,7 +369,7 @@ export function reduce(s: State, ev: Event): Result {
       const ids = ev.ids;
       if (!ids.length) return done({ ...s, ids, index: -1, doc: null, ...FRESH });
       const current = s.doc ? ids.indexOf(s.doc.id) : -1;
-      const hold = Object.keys(s.drafts).length > 0 || s.mode.kind === "history";
+      const hold = Object.keys(s.drafts).length > 0 || s.mode.kind === "history" || (s.mode.kind === "search" && s.mode.typing);
       if ((s.follow && !hold) || current < 0) {
         const { [s.session]: draftDoc, ...draftDocOfSession } = s.draftDocOfSession;
         const withDraft = draftDoc ? ids.indexOf(draftDoc) : -1;
@@ -380,13 +380,7 @@ export function reduce(s: State, ev: Event): Result {
       const newer = ids.length - 1 - current;
       const next = { ...s, ids, index: current, follow: newer === 0 && s.follow };
       if (s.mode.kind !== "history") return done(next);
-      return done(
-        listAt(next, s.mode.cursor, s.mode.top),
-        ...summarizeUnknown(
-          s,
-          ids.filter((id) => !s.ids.includes(id)),
-        ),
-      );
+      return done(listAt(next, s.mode.cursor, s.mode.top), ...summarizeUnknown(next, ids));
     }
     case "sessions": {
       const list = ev.list;
@@ -398,12 +392,19 @@ export function reduce(s: State, ev: Event): Result {
     }
     case "loaded": {
       if (s.ids[s.index] !== ev.doc.id) return done(s);
-      return done(s.doc?.id === ev.doc.id ? replaceDoc(s, ev.doc) : clampScroll(enterDoc(keepDrafts(s), ev.doc)));
+      if (s.doc?.id === ev.doc.id) {
+        const r = replaceDoc(s, ev.doc);
+        return done(r === s ? s : { ...r, summaries: { ...r.summaries, [ev.doc.id]: summarize(ev.doc) } });
+      }
+      const t = { ...s, summaries: { ...s.summaries, [ev.doc.id]: summarize(ev.doc) } };
+      return done(clampScroll(enterDoc(keepDrafts(t), ev.doc)));
     }
     case "summaries":
       return done({ ...s, summaries: { ...s.summaries, ...Object.fromEntries(ev.docs.map((d) => [d.id, summarize(d)])) } });
-    case "resize":
-      return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows, selection: null })));
+    case "resize": {
+      const t = clampScroll({ ...s, cols: ev.cols, rows: ev.rows, selection: null });
+      return done(t.mode.kind === "history" ? listAt(t, t.mode.cursor, t.mode.top) : reveal(t));
+    }
     case "key": {
       const t = s.selection ? { ...s, selection: null } : s;
       if (t.active && t.drafts[t.active]) return fieldKeyPress(t, t.active, ev.key);
@@ -576,7 +577,12 @@ function click(s0: State, hit: Hit, x: number): Result {
 
 function mouse(s: State, m: Mouse): Result {
   if (s.mode.kind === "history") return historyMouse(s, s.mode, m);
-  if (m.kind === "press" && s.mode.kind === "search" && s.mode.typing) return mouse({ ...s, mode: { ...s.mode, typing: false } }, m);
+  if (m.kind === "press" && s.mode.kind === "search" && s.mode.typing) {
+    if (m.y !== 1 + viewHeight(s)) return mouse({ ...s, mode: { ...s.mode, typing: false } }, m);
+    const { editor } = s.mode;
+    const cursor = offsetAt(layoutEditor(editor, Infinity), 0, queryField(s, editor).start + m.x - strWidth(PROMPT));
+    return done({ ...s, mode: { ...s.mode, editor: { ...editor, cursor } } });
+  }
   if (m.kind === "wheel") return done(clampScroll({ ...s, scroll: s.scroll + m.dy * WHEEL_LINES }));
   if (m.kind === "drag") {
     const head = m.button === "left" && s.selection?.live ? pointAt(s, m.x, m.y) : null;
