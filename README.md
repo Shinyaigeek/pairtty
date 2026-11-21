@@ -50,7 +50,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
-A viewer shows one session at a time, and several viewers can run, for example one per agent. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`; press `s` or click it to switch. Answers and comments go back to the session on screen.
+A viewer shows one session at a time, and several viewers can run, for example one per agent. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`, unless another viewer already shows that session; press `s` or click it to switch. Answers and comments go back to the session on screen.
 
 State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.json`, `feedback.jsonl`, the consumed-feedback `cursor`, and `meta.json` (the agent's directory, for the label). `~/.pairtty/viewers/<pid>.json` records which session each running viewer shows. There is no daemon; the filesystem is the bus.
 

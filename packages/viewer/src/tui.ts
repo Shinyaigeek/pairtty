@@ -145,7 +145,7 @@ export async function runViewer(pin: string | null) {
   let lastSessions: string | null = null;
   const refresh = () => {
     const list = listSessions();
-    const sessionsSig = list.map((x) => `${x.name}=${x.latest}=${x.label}`).join(",");
+    const sessionsSig = list.map((x) => `${x.name}=${x.latest}=${x.label}=${x.viewer}`).join(",");
     if (sessionsSig !== lastSessions) {
       lastSessions = sessionsSig;
       dispatch({ type: "sessions", list });
