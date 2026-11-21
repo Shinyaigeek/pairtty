@@ -41,8 +41,8 @@ export function hitAt(f: Frame, x: number, y: number): Hit | null {
   return null;
 }
 
-/** Other sessions that drew something since the viewer last looked at them. */
-export const unread = (s: State) => s.sessions.filter((x) => x.name !== s.session && s.seen && x.latest !== (s.seen[x.name] ?? null));
+/** Other sessions that drew something since the viewer last looked at them, and that no other viewer shows. */
+export const unread = (s: State) => s.sessions.filter((x) => x.name !== s.session && !x.viewer && s.seen && x.latest !== (s.seen[x.name] ?? null));
 const labelOf = (s: State) => s.sessions.find((x) => x.name === s.session)?.label ?? s.session;
 
 function footerButtons(s: State): { text: string; action: FooterAction; on: boolean }[] {

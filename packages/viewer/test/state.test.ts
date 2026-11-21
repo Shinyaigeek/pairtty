@@ -235,7 +235,7 @@ test("a new doc does not pull the user away from an unsent draft", () => {
   expect(r.state.drafts["comment:intro" as never]?.editor.text).toBe("x");
 });
 
-const info = (name: string, latest: string) => ({ name, label: `proj · ${name}`, latest: latest as DocId });
+const info = (name: string, latest: string, viewer = false) => ({ name, label: `proj · ${name}`, latest: latest as DocId, viewer });
 
 test("an unpinned viewer adopts the latest session once, then stays put and badges others", () => {
   const s0 = initial({ cols: 60, rows: 10, images: false, session: "default", pinned: false });
@@ -256,6 +256,16 @@ test("s jumps to a session with new docs and clears the badge", () => {
   expect(r.effects).toEqual([{ type: "switch", session: "p3" }]);
   expect(r.state.doc).toBeNull();
   expect(stripAnsi(frame(r.state).lines[0]!)).not.toContain("●");
+});
+
+test("a session another viewer shows does not badge, and s goes to a fresh session first", () => {
+  let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
+  s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2", true), info("p3", "d0")] }).state;
+  s = reduce(s, { type: "sessions", list: [info("p2", "d5", true), info("p1", "d1"), info("p3", "d0")] }).state;
+  expect(stripAnsi(frame(s).lines[0]!)).not.toContain("●");
+  s = reduce(s, { type: "sessions", list: [info("p2", "d5", true), info("p3", "d4"), info("p1", "d1")] }).state;
+  expect(stripAnsi(frame(s).lines[0]!)).toContain("● 1");
+  expect(reduce(s, { type: "key", key: ch("s") }).effects).toEqual([{ type: "switch", session: "p3" }]);
 });
 
 test("clicking the session button in the header switches session", () => {

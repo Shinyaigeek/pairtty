@@ -148,7 +148,7 @@ function switchTo(s0: State, name: string): Result {
 function nextSession(s: State): Result {
   const others = s.sessions.filter((x) => x.name !== s.session);
   if (!others.length) return done({ ...s, notice: "no other session has drawn anything" });
-  const fresh = others.filter((x) => s.seen && x.latest !== (s.seen[x.name] ?? null));
+  const fresh = others.filter((x) => !x.viewer && s.seen && x.latest !== (s.seen[x.name] ?? null));
   if (fresh.length) return switchTo(s, fresh[0]!.name);
   const order = s.sessions.map((x) => x.name);
   const i = order.indexOf(s.session);

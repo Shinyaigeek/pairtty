@@ -300,6 +300,27 @@ test("two viewers pinned to two sessions each count as open for their own sessio
   expect(t.feedback("c")).toEqual([]);
 });
 
+test("a session another viewer shows does not badge, until that viewer quits", async () => {
+  const t = box.current;
+  t.show({ source: A_DOC }, { session: "a" });
+  const va = t.viewer({ args: ["--session", "a"], env: { PAIRTTY_SESSION: undefined } });
+  const vb = t.viewer({ args: ["--session", "b"], env: { PAIRTTY_SESSION: undefined } });
+  await va.until("Words of A");
+  await vb.until("No document yet");
+  t.show({ source: B_DOC }, { session: "b" });
+  await vb.until("Words of B");
+  await Bun.sleep(1500);
+  const s = va.screen();
+  expect(s).toContain("Words of A");
+  expect(s).toContain("1/1");
+  expect(s).not.toContain("●");
+
+  vb.keys("q");
+  expect(await vb.exit()).toBe(0);
+  t.show({ source: `root = Text("B again")` }, { session: "b" });
+  expect(await va.until("● 1")).toContain("Words of A");
+});
+
 test("show says no viewer is open when the viewer died without releasing its viewer file", async () => {
   const t = box.current;
   const v = t.viewer({ args: ["--session", "a"], env: { PAIRTTY_SESSION: undefined } });

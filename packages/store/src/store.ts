@@ -21,7 +21,8 @@ import type { Doc, DocId, Feedback } from "./types.ts";
  * Each agent writes to its own session, so two agents never draw over each other.
  */
 export type Session = { name: string; dir: string; docs: string; feedback: string; cursor: string; meta: string };
-export type SessionInfo = { name: string; label: string; latest: DocId | null };
+/** `viewer`: another running viewer shows this session, so its new docs are already in front of the user. */
+export type SessionInfo = { name: string; label: string; latest: DocId | null; viewer: boolean };
 
 const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
 const viewersDir = () => join(root(), "viewers");
@@ -66,6 +67,7 @@ export function saveDoc(ch: Session, doc: Doc) {
 /** Sessions that hold docs, most recently drawn first. */
 export function listSessions(): SessionInfo[] {
   if (!existsSync(root())) return [];
+  const elsewhere = new Set(liveViewers().flatMap((v) => (v.pid === process.pid ? [] : [v.session])));
   const out: SessionInfo[] = [];
   for (const name of readdirSync(root())) {
     if (!validName(name)) continue;
@@ -76,7 +78,7 @@ export function listSessions(): SessionInfo[] {
     try {
       cwd = JSON.parse(readFileSync(ch.meta, "utf8")).cwd ?? "";
     } catch {}
-    out.push({ name, label: cwd ? `${basename(cwd)} · ${name}` : name, latest: ids.at(-1)! });
+    out.push({ name, label: cwd ? `${basename(cwd)} · ${name}` : name, latest: ids.at(-1)!, viewer: elsewhere.has(name) });
   }
   return out.sort((a, b) => (a.latest! < b.latest! ? 1 : -1));
 }
