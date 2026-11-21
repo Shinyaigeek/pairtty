@@ -369,6 +369,131 @@ test("a new doc does not pull the user away from an unsent draft", () => {
   expect(r.state.drafts["comment:intro" as never]?.editor.text).toBe("x");
 });
 
+const replaced = (s: State, src: string) => reduce(s, { type: "loaded", doc: doc(s.doc!.id, src) });
+const WITHOUT_INTRO = `root = Stack([pick, notes])
+pick = Choice("Which?", ["A", "B", "C"])
+notes = List(["1", "2"])`;
+
+test("a doc rewritten under its id redraws in place without becoming a newer doc", () => {
+  const s = mouseDoc();
+  const src = MOUSE_SRC.replace(`"hello"`, `"rewritten"`);
+  const r = replaced(s, src);
+  expect(r.effects).toEqual([]);
+  expect(r.state.doc!.source).toBe(src);
+  expect([r.state.ids, r.state.index, r.state.follow]).toEqual([s.ids, s.index, s.follow]);
+  expect(screenText(r.state).join("\n")).toContain("rewritten");
+  expect(stripAnsi(frame(r.state).lines.at(-1)!)).not.toContain("newer");
+});
+
+test("rereading an unchanged doc leaves the state untouched", () => {
+  const s = loaded();
+  expect(replaced(s, SRC).state).toBe(s);
+});
+
+test("a rewrite keeps the scroll position within the new length", () => {
+  const s = drive(loaded(), keys(ch("G"))).state;
+  expect(s.scroll).toBeGreaterThan(0);
+  expect(replaced(s, `root = Text("short")`).state.scroll).toBe(0);
+  const mid = replaced(s, SRC.replace(`"14", "15"`, `"14"`)).state;
+  expect(mid.scroll).toBe(s.scroll - 1);
+});
+
+test("focus stays on a statement the rewrite keeps and clears when it is gone", () => {
+  const s = drive(loaded(), keys({ name: "tab" })).state;
+  expect(s.focus).toBe("intro" as never);
+  expect(replaced(s, SRC.replace(`"hello"`, `"hi"`)).state.focus).toBe("intro" as never);
+  expect(replaced(s, WITHOUT_INTRO).state.focus).toBeNull();
+});
+
+test("a sent Choice stays answered through a rewrite that leaves it alone, and resets when its options change", () => {
+  let s = clickOn(mouseDoc(), "( ) C").state;
+  s = clickOn(s, "[Send]").state;
+  expect(screenText(s).join("\n")).toContain("✓ sent: C");
+  const kept = replaced(s, MOUSE_SRC.replace(`"hello"`, `"rewritten"`)).state;
+  expect(screenText(kept).join("\n")).toContain("✓ sent: C");
+  const asked = drive(clickOn(kept, "[Ask]").state, keys(ch("q"), { name: "enter" }));
+  expect(asked.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, kind: "ask", text: "q" } }]);
+  const reset = replaced(s, MOUSE_SRC.replace(`["A", "B", "C"]`, `["A", "B", "D"]`)).state;
+  const screen = screenText(reset).join("\n");
+  expect(screen).not.toContain("✓ sent");
+  expect(screen).toContain("( ) D");
+});
+
+test("unsent text survives a rewrite while its statement exists; an ask box always does", () => {
+  const s = drive(loaded(), keys(ch("a"), ch("q"), { name: "tab" }, ch("c"), ch("x"))).state;
+  expect(s.active).toBe("comment:intro" as never);
+  const kept = replaced(s, SRC.replace(`"hello"`, `"hi"`)).state;
+  expect(kept.active).toBe("comment:intro" as never);
+  expect(kept.drafts["comment:intro" as never]?.editor.text).toBe("x");
+  expect(kept.drafts["ask" as never]?.editor.text).toBe("q");
+  const gone = replaced(s, WITHOUT_INTRO).state;
+  expect(gone.active).toBeNull();
+  expect(gone.drafts["comment:intro" as never]).toBeUndefined();
+  expect(gone.drafts["ask" as never]?.editor.text).toBe("q");
+});
+
+test("an Input draft survives a rewrite of its question and goes when the statement is no longer a field", () => {
+  let s = clickOn(mouseDoc(), "e.g. 24h").state;
+  s = reduce(s, { type: "paste", text: "48h" }).state;
+  expect(s.active).toBe("input:ttl" as never);
+  const kept = replaced(s, MOUSE_SRC.replace(`"How long?"`, `"For how long?"`)).state;
+  expect(kept.active).toBe("input:ttl" as never);
+  expect(kept.drafts["input:ttl" as never]?.editor.text).toBe("48h");
+  const gone = replaced(s, MOUSE_SRC.replace(`Input("How long?", "e.g. 24h")`, `Text("24h it is")`)).state;
+  expect(gone.active).toBeNull();
+  expect(gone.drafts["input:ttl" as never]).toBeUndefined();
+});
+
+test("a comment mark stays while its statement exists and goes with it", () => {
+  const s = drive(loaded(), keys({ name: "tab" }, ch("c"), ch("x"), { name: "enter" }, { name: "tab" }, ch("c"), ch("y"), { name: "enter" })).state;
+  expect(s.commented).toEqual(["intro", "pick"] as never[]);
+  expect(replaced(s, SRC.replace(`"hello"`, `"hi"`)).state.commented).toEqual(["intro", "pick"] as never[]);
+  expect(replaced(s, WITHOUT_INTRO).state.commented).toEqual(["pick"] as never[]);
+});
+
+test("a rewrite that changes an answered statement's kind under its id does not throw and drops the answer", () => {
+  let s = clickOn(mouseDoc(), "( ) C").state;
+  s = clickOn(s, "[Send]").state;
+  const asInput = replaced(s, MOUSE_SRC.replace(`pick = Choice("Which?", ["A", "B", "C"])`, `pick = Input("Which?", "type one")`)).state;
+  const screen = screenText(asInput).join("\n");
+  expect(screen).toContain("type one");
+  expect(screen).not.toContain("✓ sent");
+  let t = clickOn(mouseDoc(), "e.g. 24h").state;
+  t = reduce(t, { type: "paste", text: "48h" }).state;
+  t = reduce(t, { type: "key", key: { name: "enter" } }).state;
+  expect(screenText(t).join("\n")).toContain("✓ sent: 48h");
+  const asChoice = replaced(t, MOUSE_SRC.replace(`ttl = Input("How long?", "e.g. 24h")`, `ttl = Choice("How long?", ["24h", "48h"])`)).state;
+  expect(screenText(asChoice).join("\n")).toContain("( ) 48h");
+});
+
+test("drafts parked on a doc the user left are filtered against the doc as it is when they come back", () => {
+  const typed = drive(mouseDoc(), keys({ name: "tab" }, ch("c"), ch("x"), { name: "tab" })).state;
+  expect(typed.drafts["comment:intro" as never]?.editor.text).toBe("x");
+  const left = reduce(typed, { type: "key", key: ch("[") });
+  expect(left.effects).toEqual([{ type: "load", id: "d0" as DocId }]);
+  let s = reduce(left.state, { type: "loaded", doc: doc("d0", `root = Text("older")`) }).state;
+  s = reduce(s, { type: "key", key: ch("]") }).state;
+  const kept = reduce(s, { type: "loaded", doc: doc("d1", MOUSE_SRC.replace(`"hello"`, `"hi"`)) }).state;
+  expect(kept.drafts["comment:intro" as never]?.editor.text).toBe("x");
+  const without = MOUSE_SRC.replace("[intro, pick, many, ttl]", "[pick, many, ttl]").replace(`intro = Text("hello")\n`, "");
+  const gone = reduce(s, { type: "loaded", doc: doc("d1", without) }).state;
+  expect(gone.drafts).toEqual({});
+});
+
+test("a rewrite that pushes the open field box down keeps its caret on screen", () => {
+  const s = drive(loaded(), keys({ name: "tab" }, ch("c"), ch("x"))).state;
+  expect(frame(s).cursor).not.toBeNull();
+  const pads = Array.from({ length: 12 }, (_, i) => `p${i}`);
+  const padded = SRC.replace(
+    "root = Stack([intro, pick, notes])",
+    `root = Stack([${pads.join(", ")}, intro, pick, notes])\n${pads.map((p) => `${p} = Text("pad")`).join("\n")}`,
+  );
+  const r = replaced(s, padded).state;
+  expect(r.active).toBe("comment:intro" as never);
+  expect(r.scroll).toBeGreaterThan(0);
+  expect(frame(r).cursor).not.toBeNull();
+});
+
 const info = (name: string, latest: string, viewer = false) => ({ name, label: `proj · ${name}`, latest: latest as DocId, viewer });
 
 test("an unpinned viewer adopts the latest session once, then stays put and badges others", () => {

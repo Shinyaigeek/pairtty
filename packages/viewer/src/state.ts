@@ -123,9 +123,44 @@ function keepDrafts(s: State): State {
   return { ...s, draftsOfLeftDocs: kept.length ? { ...draftsOfLeftDocs, [s.doc.id]: Object.fromEntries(kept) } : draftsOfLeftDocs };
 }
 
+/** The drafts whose statement is still in `s.doc`: a comment box can go anywhere, an Input draft needs its field, an ask box has no statement. */
+function liveDrafts(s: State, drafts: Record<FieldKey, Draft>): Record<FieldKey, Draft> {
+  const anchors = view(s)?.layout.anchors ?? [];
+  const keeps = (t: Target) => (t.kind === "ask" ? true : t.kind === "input" ? isField(s, t.id) : anchors.some((a) => a.id === t.id));
+  return Object.fromEntries(Object.entries(drafts).filter(([, d]) => keeps(d.target)));
+}
+
 function enterDoc(s: State, doc: Doc): State {
-  const { [doc.id]: drafts = {}, ...draftsOfLeftDocs } = s.draftsOfLeftDocs;
-  return { ...s, doc, ...FRESH, drafts, draftsOfLeftDocs };
+  const { [doc.id]: parked = {}, ...draftsOfLeftDocs } = s.draftsOfLeftDocs;
+  const next = { ...s, doc, ...FRESH, draftsOfLeftDocs };
+  return { ...next, drafts: liveDrafts(next, parked) };
+}
+
+function replaceDoc(s: State, doc: Doc): State {
+  const old = s.doc!;
+  if (doc.source === old.source && doc.title === old.title && doc.baseDir === old.baseDir) return s;
+  // The new doc is probed with no interactive state: a statement that changed kind under its id would render state of the wrong shape.
+  const before = new Map(view(s)!.layout.anchors.map((a) => [a.id as string, a]));
+  const after = new Map(view({ ...s, doc, local: {} })!.layout.anchors.map((a) => [a.id as string, a]));
+  const drawnUnchanged = (id: string) => {
+    const a = after.get(id);
+    const b = before.get(id);
+    return !!a && !!b && a.kind === b.kind && JSON.stringify(a.props) === JSON.stringify(b.props);
+  };
+  const kept = Object.keys(s.local).filter(drawnUnchanged);
+  const local = kept.length === Object.keys(s.local).length ? s.local : Object.fromEntries(kept.map((id) => [id, s.local[id]]));
+  const next = { ...s, doc, local };
+  const drafts = liveDrafts(next, s.drafts);
+  const t = clampScroll({
+    ...next,
+    drafts,
+    active: s.active && drafts[s.active] ? s.active : null,
+    commented: s.commented.filter((id) => after.has(id)),
+    focus: s.focus && view(next)!.focusables.some((f) => f.id === s.focus) ? s.focus : null,
+    hover: null,
+    selection: null,
+  });
+  return t.active ? reveal(t) : t;
 }
 
 function switchTo(s0: State, name: string): Result {
@@ -254,7 +289,7 @@ export function reduce(s: State, ev: Event): Result {
     }
     case "loaded": {
       if (s.ids[s.index] !== ev.doc.id) return done(s);
-      return done(clampScroll(s.doc?.id === ev.doc.id ? { ...s, doc: ev.doc } : enterDoc(keepDrafts(s), ev.doc)));
+      return done(s.doc?.id === ev.doc.id ? replaceDoc(s, ev.doc) : clampScroll(enterDoc(keepDrafts(s), ev.doc)));
     }
     case "resize":
       return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows, selection: null })));
