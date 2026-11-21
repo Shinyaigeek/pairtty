@@ -46,6 +46,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | Command                                            | What it does                                                                                    |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `pairtty show [file\|-] [--title T]`               | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1.               |
+| `pairtty show --replace ID [file\|-]`              | Redraw doc `ID` in place with a new program. It keeps its id and its place in history.          |
 | `pairtty view`                                     | The viewer. Shows the newest doc and follows new ones.                                          |
 | `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout). |
 | `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                    |
@@ -55,6 +56,8 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
 | `pairtty update [--version vX.Y.Z]`                | Replace this binary with the latest release, or the one named. See [Install](#install).         |
 | `pairtty --version`                                | Print the version, and the Claude Code plugin's version when it finds the plugin.               |
+
+`show` prints one line, `shown <docId> in the open viewer` or `stored <docId> and ...` when no viewer shows the session, so the second word is the doc's id. `pairtty show --replace <docId>` validates a program the same way and overwrites that doc. The id and its place in history stay, the source and the title are the new ones, and a missing id is an error. A viewer that shows the doc redraws it in place. It keeps the scroll position, keeps the focused statement while a statement with that id exists, and keeps an answer already sent while its statement is unchanged. A replaced doc elsewhere in the history is not a newer doc. An agent that reports progress therefore replaces its one doc instead of adding ten, and feedback on it keeps the same `docId`.
 
 Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (the first set of `HERDR_PANE_ID`, `TMUX_PANE`, `ZELLIJ_PANE_ID`, `WEZTERM_PANE` and `KITTY_WINDOW_ID`), which the CLI and the MCP server both inherit. Outside a pane it is named after the Claude Code process both run under (`claude-<pid>`), so agents in any terminal stay apart. Outside both it is `default`. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
@@ -297,7 +300,7 @@ In Claude Code, install the plugin. It brings the skill and the MCP server:
 
 Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add Shinyaigeek/pairtty`, then `/plugin install pairtty@pairtty`.
 
-The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, plus the statement ids), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and to say a pane opened only when `render_ui` or `pairtty show` reports that pairtty opened one. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
+The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, or the doc id and the statement ids, and takes `replace` to redraw a doc drawn earlier), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and to say a pane opened only when `render_ui` or `pairtty show` reports that pairtty opened one. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
 
 Claude Code updates the plugin, but not the binary. The plugin's MCP config passes its own directory to the server as `PAIRTTY_PLUGIN_ROOT`, and the server reads the plugin's version from there. When the binary is older, `get_ui_guide` and `render_ui` results carry one line that tells the agent to ask you whether to run `pairtty update`, run it only when you say yes, and tell you what it printed. The line comes first, except on an error result, where it follows the errors. A server started without the plugin never adds the line. The server keeps running the old binary until `/mcp` reconnects it or a new session starts.
 
