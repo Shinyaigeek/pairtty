@@ -29,10 +29,17 @@ let memo: { key: unknown[]; view: View } | null = null;
 /** Render the current doc at the pane width and list the statements Tab can reach. Pure, memoized on its inputs. */
 export function view(s: State): View | null {
   if (!s.doc) return null;
-  const key = [s.doc, contentWidth(s), s.local, s.images];
+  const typing = new Set(Object.values(s.drafts).flatMap((d) => (d.target.kind === "input" ? [d.target.id] : [])));
+  // A string, so typing into a field that is already open keeps the memo.
+  const key = [s.doc, contentWidth(s), s.local, s.images, [...typing].sort().join("\n")];
   if (memo && memo.key.every((k, i) => k === key[i])) return memo.view;
   const local = s.local;
-  const layout = renderDoc(s.doc.source, contentWidth(s), { baseDir: s.doc.baseDir, images: s.images, local: (id) => local[id] });
+  const layout = renderDoc(s.doc.source, contentWidth(s), {
+    baseDir: s.doc.baseDir,
+    images: s.images,
+    local: (id) => local[id],
+    typing: (id) => typing.has(id),
+  });
   const seen = new Set<string>();
   const focusables: Anchor[] = [];
   for (const a of layout.anchors) {
@@ -123,7 +130,10 @@ function insertionLine(v: View, id: StatementId): number {
 
 const ORDER = { input: 0, comment: 1, ask: 2 } as const;
 
-/** Every text field to draw: one per unanswered Input (and an answered one being edited), plus open comment and ask boxes. */
+/**
+ * Every text field to draw: one per unanswered Input (and an answered one being edited), an interactive
+ * component's own field while it is open, plus open comment and ask boxes.
+ */
 export function fields(s: State): FieldBox[] {
   const v = view(s);
   if (!v) return [];
@@ -139,12 +149,15 @@ export function fields(s: State): FieldBox[] {
     out.push({ key, target, at, layout, multiline, active, ...box });
   };
   for (const f of v.focusables) {
-    const field = registry[f.kind]?.field;
-    if (!field) continue;
+    const meta = registry[f.kind];
     const target: Target = { kind: "input", id: f.id };
+    const open = !!s.drafts[fieldKey(target)];
+    const own = meta?.interactive?.field;
+    if (own && open) add(target, "", false, own(f.props).placeholder);
+    if (!meta?.field) continue;
     const answered = (s.local[f.id] as FieldState | undefined)?.sent != null;
-    if (answered && !s.drafts[fieldKey(target)]) continue;
-    const { placeholder, multiline } = field(f.props);
+    if (answered && !open) continue;
+    const { placeholder, multiline } = meta.field(f.props);
     add(target, "", multiline, placeholder);
   }
   for (const d of Object.values(s.drafts)) {

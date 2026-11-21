@@ -225,6 +225,32 @@ test("clicks toggle a multi Choice, and Send sends what stayed on", async () => 
   expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "many", value: ["metrics", "runbook"] }]);
 });
 
+test("clicking a Choice's other option opens a field, and the typed text is sent as the answer", async () => {
+  const { t, v } = await open(
+    `root = Stack([plain, pick, many])\nplain = Text("Plain words")\npick = Choice("Which store?", ["Redis", "Postgres"], null, "something else")\nmany = Choice("Also set up:", ["metrics", "alerts"], true, "more")`,
+    "Which store?",
+  );
+  v.click("( ) something else");
+  await v.until(() => v.modes().cursor);
+  v.type("Valkey 日本");
+  await v.until("Valkey 日本");
+  expect(t.feedback()).toEqual([]);
+  v.click("[Send]", { below: "Which store?" });
+  const s = await v.until("✓ sent: Valkey 日本");
+  expect(s).toContain("(•) Valkey 日本");
+  expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "pick", value: ["Valkey 日本"] }]);
+
+  v.click("[ ] alerts");
+  await v.until("[x] alerts");
+  v.click("[ ] more");
+  await v.until("[Cancel]");
+  v.type("tracing");
+  await v.until("tracing");
+  v.keys("Enter");
+  await v.until("✓ sent: alerts, tracing");
+  expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "many", value: ["alerts", "tracing"] }]);
+});
+
 test("clicking an Input field takes a paste, and Enter sends it on one line", async () => {
   const { t, v } = await open(PICKS, "e.g. 24h");
   v.click("e.g. 24h");

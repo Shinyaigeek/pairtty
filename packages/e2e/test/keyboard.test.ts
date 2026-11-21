@@ -280,6 +280,21 @@ test("Choice: selecting a second option in a single Choice replaces the first", 
   expect((await t.onlyFeedback()).value).toEqual(["Blue"]);
 });
 
+test("Choice: Enter on the other option starts typing, and Enter sends the typed text", async () => {
+  const t = box.current;
+  const id = draw(t, { file: example("interactive") });
+  const v = t.viewer();
+  await v.until("Pick a database");
+  await tabTo(v, "Where should the cache run?");
+  v.keys("Down", "Down", "Enter");
+  await caretShown(v);
+  v.type("a sidecar");
+  await v.until("a sidecar");
+  v.keys("Enter");
+  await v.until("✓ sent: a sidecar");
+  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "cache", kind: "choice", value: ["a sidecar"], at: FEEDBACK_AT });
+});
+
 test("multi Choice: space toggles each option and Enter sends all the picks", async () => {
   const t = box.current;
   const id = draw(t, { file: example("interactive") });
