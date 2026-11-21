@@ -8,7 +8,7 @@ const UNBLOCKED_WAITER_EXITS_MS = 500;
 
 const PNG = join(ROOT, "examples/assets/pairtty.png");
 const STACK_TRACE = /^\s+at .*:\d+:\d+\)?$|^Bun v\d/m;
-const COMMANDS = ["show", "view", "feedback", "guide", "clear", "mcp"];
+const COMMANDS = ["show", "view", "feedback", "guide", "clear", "prune", "mcp"];
 
 const docs = (t: Sandbox, session = "agent-a") => {
   const dir = join(t.home, session, "docs");

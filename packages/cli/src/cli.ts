@@ -12,6 +12,8 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
                                     print unconsumed feedback as JSON lines
   pairtty guide                       print the OpenUI Lang guide for the components
   pairtty clear                       remove all docs and feedback for this session
+  pairtty prune [--older-than 7d] [--dry-run]
+                                    remove sessions and docs idle for longer than that (30m, 12h, 7d)
   pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
   pairtty config                      check the config file and print what it turns on and off
   pairtty update [--version vX.Y.Z]   replace this binary with the latest release, or the one named
@@ -40,7 +42,7 @@ function parseArgs(argv: string[]): Flags {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2) as [string, string?];
       if (v !== undefined) flags.set(k, v);
-      else if (["session", "title", "timeout", "version"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
+      else if (["session", "title", "timeout", "version", "older-than"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
       else flags.set(k, true);
     } else positional.push(a);
   }
@@ -118,6 +120,20 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     if (pin !== undefined && (pin === true || !isVersion(pin))) fail(`--version needs a release like v0.2.0, got ${pin === true ? "nothing" : pin}`);
     const { runUpdate } = await import("./update.ts");
     process.exit(await runUpdate(version, pin, pluginVersion()));
+  },
+  async prune(f, ch) {
+    const { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration, prune } = await import("@pairtty/store/prune");
+    const given = f.flags.get("older-than");
+    // `prune = false` turns off only the daily prune, so a prune by hand still takes the default age.
+    const ms = given === undefined ? (await config()).store.prune || DEFAULT_OLDER_THAN_MS : parseDuration(String(given));
+    if (ms === null) fail(`--older-than needs a duration like 30m, 12h or 7d, got ${given}`);
+    const dryRun = f.flags.has("dry-run");
+    const pruned = prune({ olderThanMs: ms, current: ch.name, dryRun });
+    const verb = dryRun ? "would remove" : "removed";
+    const docs = (n: number) => `${n} doc${n === 1 ? "" : "s"}`;
+    for (const p of pruned)
+      console.log(p.whole ? `${verb} session ${p.session} (${docs(p.docs.length)})` : `${verb} ${docs(p.docs.length)} from session ${p.session}`);
+    if (!pruned.length) console.log(`no session or doc is idle for longer than ${formatDuration(ms)}`);
   },
   async mcp(_f, ch) {
     const { runMcp } = await import("./mcp.ts");
