@@ -122,13 +122,12 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     process.exit(await runUpdate(version, pin, pluginVersion()));
   },
   async prune(f, ch) {
-    const { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration, prune } = await import("@pairtty/store/prune");
+    const { formatDuration, parseDuration, prune } = await import("@pairtty/store/prune");
     const given = f.flags.get("older-than");
-    // `prune = false` turns off only the daily prune, so a prune by hand still takes the default age.
-    const ms = given === undefined ? (await config()).store.prune || DEFAULT_OLDER_THAN_MS : parseDuration(String(given));
-    if (ms === null) fail(`--older-than needs a duration like 30m, 12h or 7d, got ${given}`);
+    const ms = given === undefined ? (await config()).store.olderThanMs : parseDuration(String(given));
+    if (ms === null) fail(`--older-than needs a duration like 30m, 12h or 7d${given === true ? "" : `, got ${given}`}`);
     const dryRun = f.flags.has("dry-run");
-    const pruned = prune({ olderThanMs: ms, current: ch.name, dryRun });
+    const pruned = prune({ olderThanMs: ms, callerSession: ch.name, dryRun });
     const verb = dryRun ? "would remove" : "removed";
     const docs = (n: number) => `${n} doc${n === 1 ? "" : "s"}`;
     for (const p of pruned)

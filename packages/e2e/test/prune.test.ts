@@ -7,8 +7,7 @@ const box = useSandbox();
 const DAY = 86_400_000;
 const SRC = `root = Text("hello")`;
 
-/** Set the mtime of everything a session holds `days` back, as if nothing touched it since. */
-function age(t: Sandbox, session: string, days: number) {
+function backdate(t: Sandbox, session: string, days: number) {
   const dir = join(t.home, session);
   const when = new Date(Date.now() - days * DAY);
   const files = [...readdirSync(join(dir, "docs")).map((f) => join("docs", f)), "feedback.jsonl", "meta.json"];
@@ -17,7 +16,7 @@ function age(t: Sandbox, session: string, days: number) {
 
 const drawn = (t: Sandbox, session: string, days = 0) => {
   t.show({ source: SRC }, { session });
-  if (days) age(t, session, days);
+  if (days) backdate(t, session, days);
 };
 
 async function deadPid(): Promise<number> {
@@ -45,7 +44,7 @@ test("prune removes idle sessions and old docs, keeps what is in use, and a seco
   drawn(t, "fresh");
   drawn(t, "agent-a", 10);
   t.appendFeedback("agent-a", { docId: t.docIds("agent-a")[0], kind: "ask", text: "still there?", at: "2026-11-04T11:29:16.216Z" });
-  age(t, "agent-a", 10);
+  backdate(t, "agent-a", 10);
   drawn(t, "watched", 10);
   const v = t.viewer({ args: ["--session", "watched"] });
   await v.until("hello");

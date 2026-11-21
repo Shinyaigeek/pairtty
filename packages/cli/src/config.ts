@@ -14,8 +14,7 @@ export type Placement = { direction: "right" | "down"; ratio?: number; focus: bo
 /** Whether pairtty opens a viewer itself when it renders and none is running: `pane` in whichever multiplexer the agent runs in. */
 export type ViewerOpen = { open: "never" } | ({ open: "pane" | Multiplexer } & Placement);
 
-/** `prune`: how long a session or doc stays idle before prune removes it, in ms, or false to turn the daily automatic prune off. */
-export type Store = { prune: number | false };
+export type Store = { dailyPrune: boolean; olderThanMs: number };
 
 export type Config = { path: string; components: Components; viewer: ViewerOpen; store: Store };
 
@@ -32,21 +31,23 @@ const viewer = z
   })
   .transform(({ open, ...rest }): ViewerOpen => (open === "never" ? { open } : { open, ...rest }));
 
-const DEFAULT_STORE: Store = { prune: DEFAULT_OLDER_THAN_MS };
+const DEFAULT_STORE: Store = { dailyPrune: true, olderThanMs: DEFAULT_OLDER_THAN_MS };
 
-const store = z.strictObject({
-  prune: z
-    .unknown()
-    .optional()
-    .transform((v, ctx) => {
-      if (v === undefined) return DEFAULT_STORE.prune;
-      if (v === false) return false;
-      const ms = typeof v === "string" ? parseDuration(v) : null;
-      if (ms !== null) return ms;
-      ctx.addIssue({ code: "custom", message: 'must be false or a duration like "30m", "12h" or "7d"' });
-      return z.NEVER;
-    }),
-});
+const store = z
+  .strictObject({
+    prune: z
+      .unknown()
+      .optional()
+      .transform((v, ctx): Store => {
+        if (v === undefined) return DEFAULT_STORE;
+        if (v === false) return { ...DEFAULT_STORE, dailyPrune: false };
+        const ms = typeof v === "string" ? parseDuration(v) : null;
+        if (ms !== null) return { dailyPrune: true, olderThanMs: ms };
+        ctx.addIssue({ code: "custom", message: 'must be false or a duration like "30m", "12h" or "7d"' });
+        return z.NEVER;
+      }),
+  })
+  .transform((s) => s.prune);
 
 const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.default({ open: "never" }), store: store.default(DEFAULT_STORE) });
 
@@ -84,11 +85,11 @@ export function configSummary(c: Config): string {
     c.viewer.open === "never"
       ? "never opens a viewer"
       : `opens a viewer in a new ${c.viewer.open === "pane" ? "pane of the agent's multiplexer" : `${c.viewer.open} pane`} (${c.viewer.direction}) when none shows its session`,
-    c.store.prune === DEFAULT_STORE.prune
-      ? undefined
-      : c.store.prune === false
-        ? "never prunes on its own"
-        : `prunes what is idle for ${formatDuration(c.store.prune)}`,
+    !c.store.dailyPrune
+      ? "never prunes on its own"
+      : c.store.olderThanMs === DEFAULT_STORE.olderThanMs
+        ? undefined
+        : `prunes what is idle for ${formatDuration(c.store.olderThanMs)}`,
   ];
   return parts.filter(Boolean).join("; ");
 }

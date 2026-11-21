@@ -3,7 +3,7 @@ import { claimDailyPrune, formatDuration } from "@pairtty/store/prune";
 import { liveViewers, newDocId, saveDoc, type Session } from "@pairtty/store/store";
 import type { Doc } from "@pairtty/store/types";
 import type { Config } from "./config.ts";
-import { openViewer, type Launch } from "./panes.ts";
+import { openViewer, self, type Launch } from "./panes.ts";
 
 /**
  * Whether the user sees the doc now: a viewer shows this session, viewers show only other sessions, or no viewer runs.
@@ -32,13 +32,12 @@ export function showSource(ch: Session, source: string, opts: { baseDir: string;
   return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer };
 }
 
-/** Run `pairtty prune` once a day in a detached process, so neither this command nor the agent waits for it. */
 function pruneDaily(ch: Session, config: Config) {
-  const age = config.store.prune;
-  if (age === false || process.env.PAIRTTY_PRUNE === "0" || !claimDailyPrune()) return;
-  // Compiled, execPath is pairtty itself and Bun.main is a path inside the binary; from source, execPath is bun.
-  const self = Bun.main.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, Bun.main];
-  Bun.spawn([...self, "prune", "--older-than", formatDuration(age), "--session", ch.name], { detached: true, stdio: ["ignore", "ignore", "ignore"] }).unref();
+  if (!config.store.dailyPrune || process.env.PAIRTTY_PRUNE === "0" || !claimDailyPrune()) return;
+  const argv = [...self(), "prune", "--older-than", formatDuration(config.store.olderThanMs), "--session", ch.name];
+  try {
+    Bun.spawn(argv, { detached: true, stdio: ["ignore", "ignore", "ignore"] }).unref();
+  } catch {}
 }
 
 function where(ch: Session): Viewer {

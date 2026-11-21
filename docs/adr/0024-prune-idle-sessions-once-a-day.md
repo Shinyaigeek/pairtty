@@ -6,4 +6,4 @@ Docs pile up under `~/.pairtty/<session>/docs/` without limit, and outside a pan
 
 ## Consequences
 
-A prune that removes a session at the same moment an agent first draws in it again (a reused pane id, or `default`) can remove the new doc or make that `show` fail. A session needs to be idle for 7 days first, and the window is a few milliseconds.
+An agent can draw again in a session at the moment prune removes it, for example after a pane id is reused, or in `default`. Then prune can remove the new feedback or meta.json, or make that `show` fail. The session must first be idle for longer than the configured age. Prune also checks the session's activity again just before it removes the session, so the window is the few milliseconds the removal itself takes.

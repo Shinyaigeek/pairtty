@@ -29,7 +29,7 @@ const withEnv = (env: string[], command: string[]) => (env.length ? ["env", ...e
 const printed = (out: string) => out.trim() || null;
 
 /** The command that runs this pairtty: the compiled binary itself, or bun with the CLI's source. */
-const self = () => (import.meta.path.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, join(import.meta.dir, "cli.ts")]);
+export const self = () => (import.meta.path.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, join(import.meta.dir, "cli.ts")]);
 
 const TABLE: Record<Multiplexer, Entry> = {
   herdr: {
