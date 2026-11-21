@@ -5,12 +5,18 @@ import type { Doc, DocId, FeedbackDraft, StatementId } from "@pairtty/store/type
 import type { SessionInfo } from "@pairtty/store/store";
 import { editKey, insert, layoutEditor, offsetAt, type Editor } from "./editor.ts";
 import { blockOf, frame, hitAt, type Hit } from "./frame.ts";
+import { summarize } from "./history.ts";
 import type { Key } from "@pairtty/ui/library";
 import type { Input, Mouse } from "./keys.ts";
 import { empty, focusedText, pointAt, selectedText, type Selection } from "./select.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, fieldKey, fields, GUTTER, view, viewHeight, type Draft, type FieldKey, type Target } from "./view.ts";
 
 export { contentWidth, view, viewHeight } from "./view.ts";
+
+/** What the keyboard drives besides the doc: nothing, the history list, or a search (typing its query, or keeping its matches). */
+export type Mode = { kind: "idle" } | { kind: "history"; cursor: number; top: number } | { kind: "search"; editor: Editor; typing: boolean; at: number };
+
+export type DocSummary = { title: string; createdAt: string };
 
 export type State = {
   ids: DocId[];
@@ -43,12 +49,16 @@ export type State = {
   /** Latest doc of each session when the viewer last looked; null until the first session list arrives. */
   seen: Record<string, DocId | null> | null;
   selection: Selection | null;
+  mode: Mode;
+  /** Title and time of the session's docs, filled in when the history list asks for them. */
+  summaries: Record<DocId, DocSummary>;
 };
 
 export type Event =
   | { type: "docs"; ids: DocId[] }
   | { type: "sessions"; list: SessionInfo[] }
   | { type: "loaded"; doc: Doc }
+  | { type: "summaries"; docs: Doc[] }
   | { type: "resize"; cols: number; rows: number }
   | Input;
 
@@ -57,6 +67,7 @@ export type Effect =
   | { type: "switch"; session: string }
   | { type: "emit"; feedback: FeedbackDraft }
   | { type: "copy"; text: string }
+  | { type: "summarize"; ids: DocId[] }
   | { type: "quit" };
 
 export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
@@ -78,11 +89,14 @@ export function initial(opts: { cols: number; rows: number; images: CellPx | fal
     sessions: [],
     seen: null,
     selection: null,
+    mode: { kind: "idle" },
+    summaries: {},
     ...opts,
   };
 }
 
-const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], selection: null } satisfies Partial<State>;
+const IDLE: Mode = { kind: "idle" };
+const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], selection: null, mode: IDLE } satisfies Partial<State>;
 
 type Result = { state: State; effects: Effect[] };
 const done = (state: State, ...effects: Effect[]): Result => ({ state, effects });
@@ -187,6 +201,7 @@ function switchTo(s0: State, name: string): Result {
       doc: null,
       follow: true,
       seen,
+      summaries: {},
       notice: `session ${info?.label ?? name}`,
     },
     { type: "switch", session: name },
@@ -297,6 +312,8 @@ export function reduce(s: State, ev: Event): Result {
       if (s.ids[s.index] !== ev.doc.id) return done(s);
       return done(s.doc?.id === ev.doc.id ? replaceDoc(s, ev.doc) : clampScroll(enterDoc(keepDrafts(s), ev.doc)));
     }
+    case "summaries":
+      return done({ ...s, summaries: { ...s.summaries, ...Object.fromEntries(ev.docs.map((d) => [d.id, summarize(d)])) } });
     case "resize":
       return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows, selection: null })));
     case "key": {

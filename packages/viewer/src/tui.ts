@@ -158,6 +158,7 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
         const doc = loadDoc(ch, e.id);
         if (doc) dispatch({ type: "loaded", doc });
       }
+      if (e.type === "summarize") dispatch({ type: "summaries", docs: e.ids.flatMap((id) => loadDoc(ch, id) ?? []) });
     }
   };
   const dispatch = (ev: Event) => {
