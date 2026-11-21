@@ -95,7 +95,7 @@ test("the second word of show's output is the id, with and without a viewer, and
   expect(t.docIds()).toEqual([id, id2]);
 });
 
-test("a replace of an older doc says the viewer redraws it when the user goes back, from the CLI and from render_ui", async () => {
+test("a replace of an older doc says the viewer redraws it now if the user is on it or when they go back, from the CLI and from render_ui", async () => {
   const t = box.current;
   t.show({ source: `root = Text("first")` });
   t.show({ source: `root = Text("second")` });
@@ -103,7 +103,7 @@ test("a replace of an older doc says the viewer redraws it when the user goes ba
   const v = t.viewer();
   await v.until("second");
   const r = t.show({ source: `root = Text("first again")` }, { replace: first });
-  expect(r.out).toStartWith(`shown ${first} in the open viewer as an older doc`);
+  expect(r.out.trim()).toBe(`replaced ${first} in the open viewer as an older doc (redrawn now if the user is on it, or when they go back to it)`);
   const m = await t.mcp().tool("render_ui", { source: `root = Text("first once more")`, replace: first });
   expect(m.isError).toBe(false);
   expect(m.text).toContain("go back to it");
