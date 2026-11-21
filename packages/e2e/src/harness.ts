@@ -23,7 +23,14 @@ const matches = (screen: string, m: Matcher) => (typeof m === "string" ? screen.
 
 function cleanEnv(home: string): Env {
   // The user's own config must not reach a test; a test writes `config.toml` into the sandbox to use one.
-  const env: Env = { ...process.env, PAIRTTY_HOME: home, PAIRTTY_IMAGES: "0", PAIRTTY_SESSION: "agent-a", PAIRTTY_CONFIG: join(home, "config.toml") };
+  const env: Env = {
+    ...process.env,
+    PAIRTTY_HOME: home,
+    PAIRTTY_IMAGES: "0",
+    PAIRTTY_CLIPBOARD: "0",
+    PAIRTTY_SESSION: "agent-a",
+    PAIRTTY_CONFIG: join(home, "config.toml"),
+  };
   for (const k of Object.keys(env)) if (/^(TMUX|HERDR|ZELLIJ|WEZTERM|KITTY)/.test(k)) delete env[k];
   delete env.PAIRTTY_MOUSE;
   return env;
@@ -168,7 +175,7 @@ if (args[0] === "pane" && args[1] === "split") {
   const env = split.filter((_, i) => split[i - 1] === "--env").map((kv) => "'" + kv.replaceAll("'", "'\\\\''") + "' ");
   const name = "herdr-" + args[2].replace(/\\W/g, "_");
   const cmd = (env.length ? "env " + env.join("") : "") + args.slice(3).join(" ");
-  Bun.spawnSync(["tmux", "-L", process.env.FAKE_HERDR_TMUX, "new-session", "-d", "-s", name, "-x", "100", "-y", "30", cmd]);
+  Bun.spawnSync(["tmux", "-L", process.env.FAKE_HERDR_TMUX, "-f", process.env.PAIRTTY_HOME + "/tmux.conf", "new-session", "-d", "-s", name, "-x", "100", "-y", "30", cmd]);
 }
 `;
 
@@ -186,7 +193,7 @@ if (process.env.FAKE_MUX_FAIL) {
 }
 const id = String(opened + 8);
 const q = (s) => "'" + s.replaceAll("'", "'\\\\''") + "'";
-Bun.spawnSync(["tmux", "-L", process.env.FAKE_MUX_TMUX, "new-session", "-d", "-s", "mux-" + id, "-x", "100", "-y", "30", args.slice(dash + 1).map(q).join(" ")]);
+Bun.spawnSync(["tmux", "-L", process.env.FAKE_MUX_TMUX, "-f", process.env.PAIRTTY_HOME + "/tmux.conf", "new-session", "-d", "-s", "mux-" + id, "-x", "100", "-y", "30", args.slice(dash + 1).map(q).join(" ")]);
 if (process.env.FAKE_MUX_PRINTS_ID) console.log(id);
 `;
 
@@ -203,6 +210,8 @@ for (const name of readdirSync(HOMES)) {
 export class Sandbox {
   readonly home = mkdtempSync(join(HOMES, "home-"));
   readonly env = cleanEnv(this.home);
+  // Our own config keeps ~/.tmux.conf out, and set-clipboard on turns an app's OSC 52 into a paste buffer a test can read.
+  private readonly conf = this.file("tmux.conf", "set -g set-clipboard on\n");
   private readonly sock = `pairtty-e2e-${process.pid}-${++sandboxes}`;
   private panes = 0;
   private readonly procs: { kill(): void }[] = [];
@@ -211,7 +220,7 @@ export class Sandbox {
     const r = Bun.spawnSync(cmd, { env, cwd: ROOT, timeout: SYNC_LIMIT_MS, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin) });
     return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
   }
-  tmux = (...args: string[]) => this.spawnSync(["tmux", "-L", this.sock, ...args], this.env);
+  tmux = (...args: string[]) => this.spawnSync(["tmux", "-L", this.sock, "-f", this.conf, ...args], this.env);
 
   cli(args: string[], opts: { stdin?: string; env?: Env } = {}): Result {
     return this.spawnSync([...PAIRTTY, ...args], { ...this.env, ...opts.env }, opts.stdin);

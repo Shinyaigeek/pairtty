@@ -18,6 +18,26 @@ const PASTE_ON = "\x1b[?2004h";
 const PASTE_OFF = "\x1b[?2004l";
 const RESTORE = MOUSE_OFF + PASTE_OFF + "\x1b[?2026l\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l";
 
+const CLIPBOARD_TOOLS = [["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"], ["pbcopy"]];
+
+/** The local command that takes text on stdin into the clipboard. PAIRTTY_CLIPBOARD=0 turns it off, any other value is the command. */
+export function clipboardTool(env: Record<string, string | undefined>, which: (bin: string) => string | null): string[] | null {
+  if (env.PAIRTTY_CLIPBOARD === "0") return null;
+  if (env.PAIRTTY_CLIPBOARD) return env.PAIRTTY_CLIPBOARD.split(" ").filter(Boolean);
+  const tools = env.WAYLAND_DISPLAY ? [["wl-copy"], ...CLIPBOARD_TOOLS] : CLIPBOARD_TOOLS;
+  return tools.find((t) => which(t[0]!)) ?? null;
+}
+
+// OSC 52 reaches the terminal even over ssh; the local tool covers terminals and tmux setups that drop OSC 52.
+function copyToClipboard(text: string) {
+  out(`\x1b]52;c;${Buffer.from(text).toString("base64")}\x07`);
+  const tool = clipboardTool(process.env, Bun.which);
+  if (!tool) return;
+  try {
+    Bun.spawn(tool, { stdin: new TextEncoder().encode(text), stdout: "ignore", stderr: "ignore" });
+  } catch {}
+}
+
 /** Ask the terminal whether it speaks kitty graphics and how big a cell is. PAIRTTY_IMAGES=1/0 overrides. */
 async function detectImages(): Promise<CellPx | false> {
   if (process.env.PAIRTTY_IMAGES === "0") return false;
@@ -83,6 +103,7 @@ export async function runViewer(pin: string | null) {
   const run = (effects: Effect[]) => {
     for (const e of effects) {
       if (e.type === "quit") return quit(0);
+      if (e.type === "copy") copyToClipboard(e.text);
       if (e.type === "emit") appendFeedback(ch, { ...e.feedback, at: new Date().toISOString() });
       if (e.type === "switch") {
         ch = session(e.session);
