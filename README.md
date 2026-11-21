@@ -48,7 +48,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
 | `pairtty --version`                                | Print the version.                                                                              |
 
-Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. `--session NAME` or `PAIRTTY_SESSION` overrides it.
+Each agent draws in its own session, so two agents never overwrite each other's docs or read each other's feedback. The session is named after the agent's terminal pane (`HERDR_PANE_ID`, else `TMUX_PANE`), which the CLI and the MCP server both inherit. Outside a pane it is named after the Claude Code process both run under (`claude-<pid>`), so agents in any terminal stay apart. Outside both it is `default`. `--session NAME` or `PAIRTTY_SESSION` overrides it.
 
 A viewer shows one session at a time, and several viewers can run, for example one per agent. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`, unless another viewer already shows that session; press `s` or click it to switch. Answers and comments go back to the session on screen.
 

@@ -143,6 +143,9 @@ export class McpClient {
     return { isError: !!r.result.isError, text: r.result.content[0].text };
   }
   kill = () => this.proc.kill();
+  get pid() {
+    return this.proc.pid;
+  }
 }
 
 let sandboxes = 0;
@@ -263,8 +266,9 @@ export class Sandbox {
     this.tmux("new-session", "-d", "-s", name, "-x", String(cols), "-y", String(rows), cmd);
     return new Pane(this, name);
   }
-  mcp(opts: { env?: Env } = {}): McpClient {
-    const proc = Bun.spawn([...PAIRTTY, "mcp"], { env: { ...this.env, ...opts.env }, cwd: ROOT, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  /** `cmd` replaces the `pairtty mcp` argv, for a server started under a wrapper. */
+  mcp(opts: { env?: Env; cmd?: string[] } = {}): McpClient {
+    const proc = Bun.spawn(opts.cmd ?? [...PAIRTTY, "mcp"], { env: { ...this.env, ...opts.env }, cwd: ROOT, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
     this.procs.push(proc);
     return new McpClient(proc);
   }
