@@ -103,6 +103,20 @@ export function truncate(s: string, width: number, ellipsis = "…"): string {
   return out + ellipsis;
 }
 
+/** The characters of `s` whose start cell lies in [from, to). A zero-width mark goes with the character before it. */
+export function sliceCells(s: string, from: number, to: number): string {
+  let out = "";
+  let w = 0;
+  let took = false;
+  for (const ch of s) {
+    const cw = charWidth(ch);
+    if (cw > 0) took = w >= from && w < to;
+    if (took) out += ch;
+    w += cw;
+  }
+  return out;
+}
+
 export function padEnd(s: string, width: number): string {
   const w = strWidth(s);
   return w >= width ? s : s + " ".repeat(width - w);

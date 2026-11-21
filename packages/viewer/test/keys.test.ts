@@ -24,9 +24,10 @@ test("escape sequences, control keys and UTF-8 text become key events", () => {
   expect(parseKeys("\x1b_Gi=31;OK\x1b\\q")).toEqual([{ name: "char", ch: "q" }]);
 });
 
-test("SGR mouse reports become 0-based press, release, motion and wheel events", () => {
-  expect(parseInput("\x1b[<0;10;5M\x1b[<0;10;5m\x1b[<35;3;4M\x1b[<64;1;1M\x1b[<65;1;1M\x1b[<2;7;8M").events).toEqual([
+test("SGR mouse reports become 0-based press, drag, release, motion and wheel events", () => {
+  expect(parseInput("\x1b[<0;10;5M\x1b[<32;10;6M\x1b[<0;10;5m\x1b[<35;3;4M\x1b[<64;1;1M\x1b[<65;1;1M\x1b[<2;7;8M").events).toEqual([
     { type: "mouse", mouse: { kind: "press", button: "left", x: 9, y: 4 } },
+    { type: "mouse", mouse: { kind: "drag", button: "left", x: 9, y: 5 } },
     { type: "mouse", mouse: { kind: "release", x: 9, y: 4 } },
     { type: "mouse", mouse: { kind: "move", x: 2, y: 3 } },
     { type: "mouse", mouse: { kind: "wheel", dy: -1, x: 0, y: 0 } },

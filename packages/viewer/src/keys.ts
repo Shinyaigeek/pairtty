@@ -4,6 +4,7 @@ import type { Key } from "@pairtty/ui/library";
 export type Mouse =
   | { kind: "press"; button: "left" | "middle" | "right"; x: number; y: number }
   | { kind: "release"; x: number; y: number }
+  | { kind: "drag"; button: "left" | "middle" | "right"; x: number; y: number }
   | { kind: "move"; x: number; y: number }
   | { kind: "wheel"; dy: 1 | -1; x: number; y: number };
 
@@ -51,12 +52,14 @@ const LOST_PASTE_END_TIMEOUT_MS = 1000;
 
 const partialPasteStart = (s: string) => s.length > 1 && PASTE_START.startsWith(s);
 
+const BUTTONS = ["left", "middle", "right"] as const;
+
 function mouse(b: number, x: number, y: number, release: boolean): Mouse {
   const at = { x: x - 1, y: y - 1 };
   if (b & 64) return { kind: "wheel", dy: (b & 1) === 0 ? -1 : 1, ...at };
-  if (b & 32) return { kind: "move", ...at };
+  if (b & 32) return (b & 3) === 3 ? { kind: "move", ...at } : { kind: "drag", button: BUTTONS[b & 3]!, ...at };
   if (release || (b & 3) === 3) return { kind: "release", ...at };
-  return { kind: "press", button: (["left", "middle", "right"] as const)[b & 3]!, ...at };
+  return { kind: "press", button: BUTTONS[b & 3]!, ...at };
 }
 
 /**
