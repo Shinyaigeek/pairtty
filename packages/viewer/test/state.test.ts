@@ -1,5 +1,6 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import type { Doc, DocId } from "@pairtty/store/types";
+import * as render from "@pairtty/ui/render";
 import type { Key } from "@pairtty/ui/library";
 import { frame, hitAt } from "../src/frame.ts";
 import { initial, reduce, view, type Effect, type Event, type State } from "../src/state.ts";
@@ -383,6 +384,18 @@ test("a doc rewritten under its id redraws in place without becoming a newer doc
   expect([r.state.ids, r.state.index, r.state.follow]).toEqual([s.ids, s.index, s.follow]);
   expect(screenText(r.state).join("\n")).toContain("rewritten");
   expect(stripAnsi(frame(r.state).lines.at(-1)!)).not.toContain("newer");
+});
+
+test("a rewrite with no answers to keep renders the new doc once, painting included", () => {
+  const s = loaded();
+  frame(s);
+  const renders = spyOn(render, "renderDoc");
+  try {
+    frame(replaced(s, SRC.replace(`"hello"`, `"hi"`)).state);
+    expect(renders).toHaveBeenCalledTimes(1);
+  } finally {
+    renders.mockRestore();
+  }
 });
 
 test("rereading an unchanged doc leaves the state untouched", () => {

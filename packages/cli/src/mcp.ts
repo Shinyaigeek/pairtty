@@ -64,11 +64,12 @@ const tools: Record<string, Tool> = {
     call(args, ch) {
       const source = args.source;
       if (typeof source !== "string") return text("render_ui needs a `source` string", true);
-      const id = args.replace ?? "";
-      if (typeof id !== "string") return text("`replace` must be a doc id string", true);
-      const replace = id ? docToReplace(ch, id) : undefined;
-      if (replace === null)
-        return text(`No doc ${id} in session ${ch.name}. Call render_ui without replace to draw a new doc, and pass the id it returns next time.`, true);
+      const id = args.replace;
+      if (id !== undefined && typeof id !== "string") return text("`replace` must be a doc id string; leave it out to draw a new doc", true);
+      const found = id === undefined ? undefined : docToReplace(ch, id);
+      if (found && "error" in found)
+        return text(`Cannot replace: ${found.error}. Call render_ui without replace to draw a new doc, and pass the id it returns next time.`, true);
+      const replace = found?.doc;
       const opts = {
         baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(),
         title: typeof args.title === "string" ? args.title : undefined,
@@ -80,7 +81,7 @@ const tools: Record<string, Tool> = {
           return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
         const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
         return text(
-          `${replace ? "Replaced" : "Rendered"} doc ${r.doc.id}. ${whereText(ch, r.viewer, r.latest)}\nStatement ids: ${r.statements.join(", ")}${warn}`,
+          `${replace ? "Replaced" : "Rendered"} doc ${r.doc.id}. ${whereText(ch, r.viewer, r.replaced)}\nStatement ids: ${r.statements.join(", ")}${warn}`,
         );
       });
     },

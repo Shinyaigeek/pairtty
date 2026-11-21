@@ -11,14 +11,19 @@ import { openViewer, self, type Launch } from "./panes.ts";
  */
 export type Viewer = "here" | { other: string[] } | "none" | Launch;
 
-/** `latest`: the doc is the session's newest, so a viewer on the session shows it unless the user browses history. */
-export type Shown = { ok: true; doc: Doc; statements: string[]; warnings: LangError[]; viewer: Viewer; latest: boolean } | { ok: false; errors: LangError[] };
+/** Which doc a replace rewrote, or null for a new doc. The newest is not always on screen: the user may browse history. */
+export type Replaced = "newest" | "older" | null;
 
-/** The doc a `--replace` id names in this session, or null. */
-export function docToReplace(ch: Session, raw: string): Doc | null {
-  const id = parseDocId(raw);
-  const doc = id && loadDoc(ch, id);
-  return doc && doc.id === id ? doc : null;
+export type Shown =
+  | { ok: true; doc: Doc; statements: string[]; warnings: LangError[]; viewer: Viewer; replaced: Replaced }
+  | { ok: false; errors: LangError[] };
+
+/** The doc a `--replace` id names in this session, or why there is none. */
+export function docToReplace(ch: Session, raw: string): { doc: Doc } | { error: string } {
+  const p = parseDocId(raw);
+  if ("error" in p) return p;
+  const doc = loadDoc(ch, p.id);
+  return doc && doc.id === p.id ? { doc } : { error: `no doc ${p.id} in session ${ch.name}` };
 }
 
 /** Validate and store a doc, then open a viewer if the config asks for it. Shared by `pairtty show` and the MCP render_ui tool. */
@@ -42,8 +47,8 @@ export function showSource(
   let viewer = where(ch);
   if (viewer !== "here" && config.viewer.open !== "never") viewer = openViewer(ch, config.viewer) ?? viewer;
   pruneDaily(ch, config);
-  const latest = !opts.replace || listDocs(ch).at(-1) === doc.id;
-  return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer, latest };
+  const replaced: Replaced = !opts.replace ? null : listDocs(ch).at(-1) === doc.id ? "newest" : "older";
+  return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer, replaced };
 }
 
 function pruneDaily(ch: Session, config: Config) {
@@ -61,9 +66,11 @@ function where(ch: Session): Viewer {
 }
 
 /** One line telling the agent what the user sees, worded so it claims a pane was opened only when pairtty opened one. */
-export function whereText(ch: Session, v: Viewer, latest = true): string {
-  if (v === "here" && !latest)
+export function whereText(ch: Session, v: Viewer, replaced: Replaced): string {
+  if (v === "here" && replaced === "older")
     return "A viewer shows this session. This doc is not its newest, so it redrew in place only if the user is on it, and they see the new version when they go back to it.";
+  if (v === "here" && replaced === "newest")
+    return "A viewer shows this session. It redraws this doc in place now if the user is on it, or when they go back to it from history.";
   if (v === "here") return "It is showing in the user's open pairtty viewer.";
   if (v === "none") return "No viewer is running, so the doc is stored; the user sees it when they run `pairtty view`. Do not say a pane was opened.";
   if ("starting" in v) return `A viewer pane pairtty opened in ${v.mux} a moment ago is still starting; it will show this doc.`;
@@ -77,8 +84,10 @@ export function whereText(ch: Session, v: Viewer, latest = true): string {
 }
 
 /** The same, as the one line `pairtty show` prints. The id is always the second word, so an agent can take it from there. */
-export function showLine(ch: Session, id: string, v: Viewer, latest = true): string {
-  if (v === "here") return latest ? `shown ${id} in the open viewer` : `shown ${id} in the open viewer as an older doc (redrawn when the user goes back to it)`;
+export function showLine(ch: Session, id: string, v: Viewer, replaced: Replaced): string {
+  if (v === "here" && replaced === "older") return `shown ${id} in the open viewer as an older doc (redrawn when the user goes back to it)`;
+  if (v === "here" && replaced === "newest") return `replaced ${id} in the open viewer (redrawn now if the user is on it, or when they go back to it)`;
+  if (v === "here") return `shown ${id} in the open viewer`;
   if (v === "none") return `stored ${id} and no viewer is open (run \`pairtty view\` in a pane to see it)`;
   if ("starting" in v) return `stored ${id} while the viewer pane pairtty opened in ${v.mux} a moment ago is starting`;
   if ("opened" in v) return `stored ${id} and opened a viewer in a new ${v.mux} pane${v.opened ? ` ${v.opened}` : ""}`;

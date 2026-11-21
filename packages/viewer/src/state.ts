@@ -136,19 +136,22 @@ function enterDoc(s: State, doc: Doc): State {
   return { ...next, drafts: liveDrafts(next, parked) };
 }
 
+/** The probe render and a replace that keeps no answers share this object, so `view`'s memo renders the new doc once. */
+const NO_LOCAL: State["local"] = {};
+
 function replaceDoc(s: State, doc: Doc): State {
   const old = s.doc!;
   if (doc.source === old.source && doc.title === old.title && doc.baseDir === old.baseDir) return s;
   // The new doc is probed with no interactive state: a statement that changed kind under its id would render state of the wrong shape.
   const before = new Map(view(s)!.layout.anchors.map((a) => [a.id as string, a]));
-  const after = new Map(view({ ...s, doc, local: {} })!.layout.anchors.map((a) => [a.id as string, a]));
+  const after = new Map(view({ ...s, doc, local: NO_LOCAL })!.layout.anchors.map((a) => [a.id as string, a]));
   const drawnUnchanged = (id: string) => {
     const a = after.get(id);
     const b = before.get(id);
     return !!a && !!b && a.kind === b.kind && JSON.stringify(a.props) === JSON.stringify(b.props);
   };
   const kept = Object.keys(s.local).filter(drawnUnchanged);
-  const local = kept.length === Object.keys(s.local).length ? s.local : Object.fromEntries(kept.map((id) => [id, s.local[id]]));
+  const local = !kept.length ? NO_LOCAL : kept.length === Object.keys(s.local).length ? s.local : Object.fromEntries(kept.map((id) => [id, s.local[id]]));
   const next = { ...s, doc, local };
   const drafts = liveDrafts(next, s.drafts);
   const t = clampScroll({

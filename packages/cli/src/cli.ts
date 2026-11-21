@@ -70,8 +70,9 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     const { formatErrors } = await import("@pairtty/ui/lang");
     const id = f.flags.get("replace");
     if (id === true) fail("--replace needs a doc id");
-    const replace = id === undefined ? undefined : docToReplace(ch, id);
-    if (replace === null) fail(`no doc ${id} in session ${ch.name}`);
+    const found = id === undefined ? undefined : docToReplace(ch, id);
+    if (found && "error" in found) fail(found.error);
+    const replace = found?.doc;
     const file = f.positional[0] ?? "-";
     const name = file === "-" ? "<stdin>" : file;
     let source: string;
@@ -92,7 +93,7 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
       process.exit(1);
     }
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
-    console.log(showLine(ch, r.doc.id, r.viewer, r.latest));
+    console.log(showLine(ch, r.doc.id, r.viewer, r.replaced));
   },
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui");
