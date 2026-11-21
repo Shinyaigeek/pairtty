@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { useSandbox } from "../src/harness.ts";
 
 const box = useSandbox();
-const STALE = /^The pairtty binary \(\S+\) is older than the pairtty plugin \(99\.0\.0\)\. Run `pairtty update`.*\n/;
+const NOTICE =
+  /The pairtty binary \(\S+\) is older than the pairtty plugin \(99\.0\.0\)\. Ask the user whether to run `pairtty update`; run it only when they say yes\b[^\n]*/;
+const STALE = new RegExp(`^${NOTICE.source}\\n`);
 
 const plugin = (version: string) => ({
   PAIRTTY_PLUGIN_ROOT: box.current
@@ -11,7 +13,7 @@ const plugin = (version: string) => ({
 });
 const binary = () => box.current.cli(["--version"]).out.trim();
 
-test("a plugin newer than the binary puts one update line at the top of get_ui_guide and render_ui, and nowhere else", async () => {
+test("a plugin newer than the binary adds one update line to get_ui_guide and render_ui, after any errors, and nowhere else", async () => {
   const mcp = box.current.mcp({ env: plugin("99.0.0") });
   await mcp.request("initialize", {});
   const guide = await mcp.tool("get_ui_guide");
@@ -22,7 +24,9 @@ test("a plugin newer than the binary puts one update line at the top of get_ui_g
   expect(ok.text.split("\n")[1]).toStartWith("Rendered doc ");
   const bad = await mcp.tool("render_ui", { source: "root = Txet()" });
   expect(bad).toMatchObject({ isError: true });
-  expect(bad.text).toMatch(STALE);
+  expect(bad.text).toStartWith("pairtty rejected the program.");
+  expect(bad.text.split("\n")[1]).toStartWith("line ");
+  expect(bad.text).toMatch(new RegExp(`\\n${NOTICE.source}$`));
   expect((await mcp.tool("await_feedback", { timeout_s: 0 })).text).toBe("No feedback within 0s.");
 });
 

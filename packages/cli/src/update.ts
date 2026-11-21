@@ -108,6 +108,6 @@ export async function runUpdate(current: string, pin: string | undefined, plugin
   } finally {
     rmSync(tmp, { force: true });
   }
-  console.log(`${current} -> ${next}`);
+  console.log(`${current} -> ${next}${order < 0 ? " (downgrade)" : ""}`);
   return 0;
 }

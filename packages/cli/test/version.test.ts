@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compareVersions, pluginVersion, staleNotice } from "../src/version.ts";
+import { compareVersions, isVersion, pluginVersion, staleNotice } from "../src/version.ts";
 
 test.each([
   ["0.1.0", "0.1.0", 0],
@@ -21,12 +21,19 @@ test.each([
   expect(Math.sign(compareVersions(b, a)!)).toBe(-sign || 0);
 });
 
-test.each(["", "latest", "1.0", "1.0.0.0", "01.x.0"])("compareVersions rejects %p", (v) => {
+test.each(["", "latest", "1.0", "1.0.0.0", "01.x.0", "V0.2.0", "0.2.0-rc..1", "0.2.0-", "0.2.0-rc.1.", "0.2.0+b..1"])("compareVersions rejects %p", (v) => {
+  expect(isVersion(v)).toBe(false);
   expect(compareVersions(v, "1.0.0")).toBeUndefined();
 });
 
+test.each(["0.2.0", "v0.2.0", "0.2.0-rc.1", "0.2.0-x-y.2", "0.2.0+build.5", "0.2.0-rc.1+b-1"])("isVersion accepts %p", (v) => {
+  expect(isVersion(v)).toBe(true);
+});
+
 test("staleNotice speaks only when the binary is older than the plugin", () => {
-  expect(staleNotice("0.1.0", "0.2.0")).toContain("Run `pairtty update`");
+  expect(staleNotice("0.1.0", "0.2.0")).toStartWith(
+    "The pairtty binary (0.1.0) is older than the pairtty plugin (0.2.0). Ask the user whether to run `pairtty update`; run it only when they say yes, and tell them what it printed.",
+  );
   expect(staleNotice("0.1.0", "0.2.0")).not.toContain("\n");
   expect(staleNotice("0.2.0", "0.1.0")).toBeUndefined();
   expect(staleNotice("0.1.0", "0.1.0")).toBeUndefined();
