@@ -178,6 +178,108 @@ test("clicking Choice options picks one (single) or toggles (multi); Send sends 
   expect(many.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "many" as never, kind: "choice", value: ["y", "z"] } }]);
 });
 
+const OTHER_SRC = `root = Stack([one, many, tail])
+one = Choice("Which?", ["A", "B"], null, "something else")
+many = Choice("Also?", ["x", "y"], true, "more")
+tail = Text("the tail")`;
+const choice = (feedbackOf: Effect[]) => feedbackOf.flatMap((e) => (e.type === "emit" && e.feedback.kind === "choice" ? [e.feedback.value] : []));
+const type = (s: State, text: string) =>
+  drive(
+    s,
+    [...text].map((c) => ({ type: "key", key: ch(c) }) as Event),
+  ).state;
+
+test("single Choice: clicking the other option opens its field, and Enter sends the typed text; the answer reopens on click", () => {
+  let s = clickOn(mouseDoc(OTHER_SRC), "( ) something else").state;
+  expect(s.active).toBe("input:one" as never);
+  expect(screenText(s).join("\n")).toContain("╭─");
+  expect(screenText(s).join("\n")).toContain("(•) something else");
+  s = type(s, "Valkey");
+  const r = reduce(s, { type: "key", key: { name: "enter" } });
+  expect(r.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "one" as never, kind: "choice", value: ["Valkey"] } }]);
+  const after = screenText(r.state).join("\n");
+  expect(after).toContain("(•) Valkey");
+  expect(after).toContain("✓ sent: Valkey");
+  expect(after).not.toContain("╭─");
+  const again = clickOn(r.state, "(•) Valkey").state;
+  expect(again.drafts["input:one" as never]?.editor.text).toBe("Valkey");
+});
+
+test("single Choice: arrows onto the other option and Enter start typing; the Choice's own Send sends the text", () => {
+  let s = drive(mouseDoc(OTHER_SRC), keys({ name: "tab" }, { name: "down" }, { name: "down" })).state;
+  expect(s.focus).toBe("one" as never);
+  expect(s.active).toBeNull();
+  s = drive(s, keys({ name: "enter" })).state;
+  expect(s.active).toBe("input:one" as never);
+  s = type(s, "  CockroachDB ");
+  expect(choice(clickOn(s, "[Send]").effects)).toEqual([["CockroachDB"]]);
+});
+
+test("single Choice: picking a listed option closes the other field and drops its text", () => {
+  let s = type(clickOn(mouseDoc(OTHER_SRC), "( ) something else").state, "Valkey");
+  s = clickOn(s, "( ) B").state;
+  expect(s.drafts["input:one" as never]).toBeUndefined();
+  expect(choice(clickOn(s, "[Send]").effects)).toEqual([["B"]]);
+});
+
+test("single Choice: an empty other field is not an answer, so nothing is sent", () => {
+  const s = clickOn(mouseDoc(OTHER_SRC), "( ) something else").state;
+  const r = reduce(s, { type: "key", key: { name: "enter" } });
+  expect(r.effects).toEqual([]);
+  expect(r.state.notice).toBe("nothing to send yet");
+  const button = clickOn(s, "[Send]");
+  expect(button.effects).toEqual([]);
+  expect(button.state.notice).toBe("nothing to send yet");
+  const cancelled = drive(s, keys({ name: "escape" })).state;
+  expect(screenText(cancelled).join("\n")).toContain("( ) something else");
+});
+
+test("single Choice: the open other field hides the listed pick, and cancelling it brings the pick back for Send", () => {
+  const picked = clickOn(mouseDoc(OTHER_SRC), "( ) A").state;
+  const typing = clickOn(picked, "( ) something else").state;
+  expect(screenText(typing).join("\n")).toContain("( ) A");
+  expect(clickOn(typing, "[Send]").effects).toEqual([]);
+  const cancelled = drive(typing, keys({ name: "escape" })).state;
+  expect(screenText(cancelled).join("\n")).toContain("(•) A");
+  expect(choice(clickOn(cancelled, "[Send]").effects)).toEqual([["A"]]);
+});
+
+test("typing into the other field does not render the doc again", () => {
+  const s = clickOn(mouseDoc(OTHER_SRC), "( ) something else").state;
+  const before = view(s);
+  expect(view(type(s, "Valkey"))).toBe(before);
+});
+
+test("a doc left with other text typed shows the other option picked when the user comes back, and sends the text", () => {
+  let s = type(clickOn(mouseDoc(OTHER_SRC), "( ) something else").state, "Valkey");
+  s = drive(clickOn(s, "the tail").state, keys(ch("["))).state;
+  s = drive(s, [
+    { type: "loaded", doc: doc("d0", `root = Text("old")`) },
+    { type: "key", key: ch("]") },
+    { type: "loaded", doc: doc("d1", OTHER_SRC) },
+  ]).state;
+  expect(screenText(s).join("\n")).toContain("(•) something else");
+  expect(choice(clickOn(s, "[Send]").effects)).toEqual([["Valkey"]]);
+});
+
+test("multi Choice: the typed other text joins the toggled options; an emptied field leaves it out", () => {
+  let s = clickOn(mouseDoc(OTHER_SRC), "[ ] y").state;
+  s = type(clickOn(s, "[ ] more").state, "z");
+  s = clickOn(s, "[ ] x").state;
+  expect(s.active).toBe("input:many" as never);
+  s = type(s, "q");
+  expect(s.drafts["input:many" as never]?.editor.text).toBe("zq");
+  s = drive(s, keys({ name: "backspace" })).state;
+  const sent = clickOn(s, "[Send]", 1);
+  expect(choice(sent.effects)).toEqual([["x", "y", "z"]]);
+  expect(screenText(sent.state).join("\n")).toContain("[x] z");
+  s = drive(clickOn(sent.state, "[x] z").state, keys({ name: "ctrl-u" })).state;
+  const emptied = reduce(s, { type: "key", key: { name: "enter" } });
+  expect(choice(emptied.effects)).toEqual([["x", "y"]]);
+  s = type(clickOn(emptied.state, "[ ] more").state, "y");
+  expect(choice(reduce(s, { type: "key", key: { name: "enter" } }).effects)).toEqual([["x", "y"]]);
+});
+
 test("Input: click the field, paste, Enter sends input feedback; the answer replaces the field and reopens on click", () => {
   let s = mouseDoc();
   expect(screenText(s).join("\n")).toContain("e.g. 24h");

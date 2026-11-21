@@ -17,6 +17,8 @@ export type RenderOpts = {
   images: CellPx | false;
   /** Per-statement interactive state held by the viewer (Choice cursor and picks). */
   local: (id: StatementId) => unknown;
+  /** Whether the statement's text field is open in the viewer (a Choice's other option, or an Input being typed into). */
+  typing: (id: StatementId) => boolean;
   /** Called when a pre-laid-out text line is wider than its box (tests turn this into a failure). */
   onOverflow?: (line: string, width: number) => void;
 };
@@ -24,7 +26,7 @@ export type RenderOpts = {
 /** Where layout effects report positions. Filled during one renderToString pass. */
 export type Collector = { anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
 
-const Opts = createContext<RenderOpts>({ baseDir: process.cwd(), images: false, local: () => undefined });
+const Opts = createContext<RenderOpts>({ baseDir: process.cwd(), images: false, local: () => undefined, typing: () => false });
 const Collect = createContext<Collector>({ anchors: [], images: [], regions: [] });
 const Width = createContext(80);
 
@@ -92,7 +94,7 @@ export function useImagePlacement(place: { id: number; path: string; cols: numbe
   return ref;
 }
 
-/** Children the viewer treats as one click target: a click inside calls the component's `click(props, state, action)`. */
+/** Children the viewer treats as one click target: a click inside calls the component's `click(props, state, action, typed)`. */
 export function Hit({ id, action, children }: { id: StatementId | undefined; action: string; children: ReactNode }) {
   const ref = useRef<DOMElement>(null);
   const c = useContext(Collect);

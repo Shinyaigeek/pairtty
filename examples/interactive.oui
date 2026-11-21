@@ -1,6 +1,6 @@
-// Interactive: Choice, Input, plus comments on any block (click its 💬, or Tab to focus, then c)
+// Interactive: Choice (with a typed other option), Input, plus comments on any block (click its 💬, or Tab to focus, then c)
 title = "Pick a database"
-root = Stack([context, options, pick_db, extras, ttl])
+root = Stack([context, options, pick_db, extras, cache, ttl])
 context = Text("I need a store for **session data**: ~2k writes/s, 24h TTL, losing a few seconds on crash is fine.")
 options = Compare(
   [
@@ -10,4 +10,5 @@ options = Compare(
 )
 pick_db = Choice("Which one should I wire up?", ["Redis", "Postgres", "Let me think"])
 extras = Choice("Also set up:", ["metrics", "alerts", "a runbook"], true)
+cache = Choice("Where should the cache run?", ["same host", "own host"], null, "somewhere else")
 ttl = Input("What TTL should sessions get?", "e.g. 24h")

@@ -1,5 +1,5 @@
 import type { CellPx } from "@pairtty/ui/context";
-import type { FieldState, Interactive } from "@pairtty/ui/library";
+import type { FieldState, Interactive, Step } from "@pairtty/ui/library";
 import { registry } from "@pairtty/ui/registry";
 import type { Doc, DocId, FeedbackDraft, StatementId } from "@pairtty/store/types";
 import type { SessionInfo } from "@pairtty/store/store";
@@ -174,11 +174,14 @@ const multilineOf = (s: State, t: Target): boolean => {
   return !!a && !!registry[a.kind]?.field?.(a.props).multiline;
 };
 
-/** Give a field the keyboard, creating its draft if it has none. An answered Input starts from its answer. */
-function open(s: State, target: Target): State {
+/** Give a field the keyboard, creating its draft from `text` if it has none. An answered Input starts from its answer. */
+function open(
+  s: State,
+  target: Target,
+  text = target.kind === "input" && isField(s, target.id) ? ((s.local[target.id] as FieldState | undefined)?.sent ?? "") : "",
+): State {
   const key = fieldKey(target);
-  const sent = target.kind === "input" ? ((s.local[target.id] as FieldState | undefined)?.sent ?? "") : "";
-  const drafts = s.drafts[key] ? s.drafts : { ...s.drafts, [key]: { target, editor: { text: sent, cursor: sent.length } } };
+  const drafts = s.drafts[key] ? s.drafts : { ...s.drafts, [key]: { target, editor: { text, cursor: text.length } } };
   const focus = target.kind === "ask" || target.id === "root" ? s.focus : target.id;
   return reveal(clampScroll({ ...s, drafts, active: key, focus, notice: null }));
 }
@@ -196,6 +199,8 @@ function submit(s: State, key: FieldKey): Result {
   const draft = s.drafts[key];
   const text = draft?.editor.text.trim();
   if (!s.doc) return done(s);
+  if (draft?.target.kind === "input" && ownsField(s, draft.target.id))
+    return interact(s, draft.target.id, (it, props, local, typed) => it.click(props, local, "send", typed)) ?? done({ ...s, notice: "nothing to send yet" });
   if (!draft || !text) return done({ ...s, notice: "nothing to send yet" });
   const target = draft.target;
   const docId = s.doc.id;
@@ -291,18 +296,32 @@ function paste(s: State, text: string): Result {
   return done(setEditor(t, t.active!, insert(draft.editor, text, multilineOf(t, draft.target))));
 }
 
-type Step = ReturnType<Interactive<unknown>["key"]>;
-
-/** A component's own reaction to a key or click: new local state and maybe feedback. Null when it does not handle it. */
-function interact(s: State, id: StatementId, step: (it: Interactive<unknown>, props: Record<string, unknown>, local: unknown) => Step): Result | null {
+/**
+ * A component's own reaction to a key or click: new local state, maybe feedback, and maybe its own field opened or
+ * closed. Null when it does not handle it.
+ */
+function interact(
+  s: State,
+  id: StatementId,
+  step: (it: Interactive<unknown>, props: Record<string, unknown>, local: unknown, typed: string | null) => Step<unknown>,
+): Result | null {
   const a = view(s)?.focusables.find((f) => f.id === id);
   const it = a && registry[a.kind]?.interactive;
   if (!a || !it || !s.doc) return null;
-  const r = step(it, a.props, s.local[id] ?? it.init(a.props));
+  const target: Target = { kind: "input", id };
+  const r = step(it, a.props, s.local[id] ?? it.init(a.props), s.drafts[fieldKey(target)]?.editor.text.trim() ?? null);
   if (!r) return null;
-  const next = { ...s, local: { ...s.local, [id]: r.state } };
+  let next: State = { ...s, local: { ...s.local, [id]: r.state } };
+  if (r.field === "close") next = close(next, fieldKey(target));
+  else if (r.field) next = open(next, target, r.field.open);
   if (!r.emit) return done(next);
   return done({ ...next, notice: `sent ${r.emit.value.join(", ")}` }, { type: "emit", feedback: { docId: s.doc.id, statementId: id, ...r.emit } });
+}
+
+/** Whether the statement is an interactive component whose text field it opens itself, like Choice's other option. */
+function ownsField(s: State, id: StatementId) {
+  const a = view(s)?.focusables.find((f) => f.id === id);
+  return !!a && !!registry[a.kind]?.interactive?.field;
 }
 
 function isField(s: State, id: StatementId | null) {
@@ -314,7 +333,7 @@ function browseKey(s0: State, key: Key): Result {
   const s = { ...s0, notice: null };
   const v = view(s);
   if (s.focus) {
-    const r = interact(s, s.focus, (it, props, local) => it.key(props, local, key));
+    const r = interact(s, s.focus, (it, props, local, typed) => it.key(props, local, key, typed));
     if (r) return r;
     if (key.name === "enter" && isField(s, s.focus)) return done(open(s, { kind: "input", id: s.focus }));
   }
@@ -381,9 +400,12 @@ function click(s0: State, hit: Hit, x: number): Result {
       return done(setEditor(t, hit.key, { ...editor, cursor: offsetAt(layout, hit.row, x - GUTTER - FIELD_LEFT) }));
     }
     case "component": {
-      const blurred = { ...s, active: null, focus: hit.id };
+      // A click inside the component that owns the field being typed into leaves the keyboard on that field.
+      const own = s.active === fieldKey({ kind: "input", id: hit.id });
+      const blurred = { ...s, active: own ? s.active : null, focus: hit.id };
       if (hit.action === "edit" && isField(s, hit.id)) return done(open(blurred, { kind: "input", id: hit.id }));
-      return interact(blurred, hit.id, (it, props, local) => it.click(props, local, hit.action)) ?? done(blurred);
+      const r = interact(blurred, hit.id, (it, props, local, typed) => it.click(props, local, hit.action, typed));
+      return r ?? done(hit.action === "send" ? { ...blurred, notice: "nothing to send yet" } : blurred);
     }
     case "block":
       if (hit.id && isField(s, hit.id) && (s.local[hit.id] as FieldState | undefined)?.sent == null) return done(open(s, { kind: "input", id: hit.id }));

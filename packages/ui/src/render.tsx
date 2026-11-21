@@ -13,7 +13,7 @@ export function renderDoc(source: string, width: number, opts: Partial<RenderOpt
   const w = Math.max(1, Math.floor(width));
   const collector: Collector = { anchors: [], images: [], regions: [] };
   const errors: string[] = [];
-  const full: RenderOpts = { baseDir: process.cwd(), images: false, local: () => undefined, ...opts };
+  const full: RenderOpts = { baseDir: process.cwd(), images: false, local: () => undefined, typing: () => false, ...opts };
   const out = renderToString(
     <Provide opts={full} collector={collector} width={w}>
       <Renderer response={source} library={library} onError={(es) => errors.push(...es.map((e) => e.message))} />

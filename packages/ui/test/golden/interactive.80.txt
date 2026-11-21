@@ -19,4 +19,10 @@ Redis                                    Postgres
   [ ] a runbook
 [Send]  click to toggle
 
+? Where should the cache run?
+› ( ) same host
+  ( ) own host
+  ( ) somewhere else
+[Send]  click to pick
+
 ? What TTL should sessions get?

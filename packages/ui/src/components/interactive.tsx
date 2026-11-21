@@ -3,50 +3,74 @@ import { Box } from "ink";
 import { z } from "zod";
 import { Hit, useRenderOpts, useWidth, WithWidth } from "../context.tsx";
 import { Para } from "../ink/inline.tsx";
-import { pairtty, type FieldState, type Interactive } from "../library.ts";
+import { pairtty, type FieldState, type Interactive, type Step as InteractiveStep } from "../library.ts";
 import type { StatementId } from "@pairtty/store/types";
 
-export type ChoiceState = { cursor: number; selected: number[]; sent: string[] | null };
+/** `other` is the free text sent for the other option; "" when it is not picked. */
+export type ChoiceState = { cursor: number; selected: number[]; other: string; sent: string[] | null };
 
-const options = (p: Record<string, unknown>) => p.options as string[];
+type Props = Record<string, unknown>;
+type Step = InteractiveStep<ChoiceState>;
 
-const pick = (props: Record<string, unknown>, s: ChoiceState, i: number): ChoiceState => {
+const options = (p: Props) => p.options as string[];
+const otherRow = (p: Props) => options(p).length;
+const rows = (p: Props) => otherRow(p) + (p.other ? 1 : 0);
+const closing = (typed: string | null) => (typed === null ? undefined : ("close" as const));
+
+/** In a single Choice a listed pick replaces the other answer and closes its field, text and all. */
+const pick = (props: Props, s: ChoiceState, i: number, typed: string | null): Step => {
   const on = s.selected.includes(i);
-  const selected = props.multi ? (on ? s.selected.filter((x) => x !== i) : [...s.selected, i].sort((a, b) => a - b)) : on ? [] : [i];
-  return { ...s, cursor: i, selected };
+  if (props.multi) return { state: { ...s, cursor: i, selected: on ? s.selected.filter((x) => x !== i) : [...s.selected, i].sort((a, b) => a - b) } };
+  return { state: { ...s, cursor: i, selected: on ? [] : [i], other: "" }, field: closing(typed) };
 };
 
-const send = (props: Record<string, unknown>, s: ChoiceState) => {
-  const picked = s.selected.length ? s.selected : [s.cursor];
-  const value = picked.map((i) => options(props)[i]!);
-  return { state: { ...s, selected: picked, sent: value }, emit: { kind: "choice" as const, value } };
+const typeOther = (props: Props, s: ChoiceState): Step => ({ state: { ...s, cursor: otherRow(props) }, field: { open: s.other } });
+
+/** Send the picks and the other text, or the option under the cursor when nothing is picked. An empty other is not picked. */
+const send = (props: Props, s: ChoiceState, typed: string | null): Step => {
+  const label = (i: number) => options(props)[i]!;
+  const text = typed ?? s.other;
+  // A typed copy of a picked option would reach the agent twice.
+  const other = props.multi && s.selected.some((i) => label(i) === text) ? "" : text;
+  // An open field is a single Choice's answer, so an empty one sends nothing rather than an older pick.
+  const fieldIsAnswer = !props.multi && typed !== null;
+  const listed = fieldIsAnswer ? [] : s.selected;
+  const underCursor = !listed.length && !other && !fieldIsAnswer && s.cursor !== otherRow(props);
+  const picked = underCursor ? [s.cursor] : listed;
+  const value = [...picked.map(label), ...(other ? [other] : [])];
+  if (!value.length) return null;
+  return { state: { ...s, selected: picked, other, sent: value }, emit: { kind: "choice", value }, field: closing(typed) };
 };
 
 const choiceKeys: Interactive<ChoiceState> = {
-  init: () => ({ cursor: 0, selected: [], sent: null }),
+  init: () => ({ cursor: 0, selected: [], other: "", sent: null }),
   hint: "↑↓ space Enter",
-  key(props, s, key) {
-    const n = options(props).length;
+  key(props, s, key, typed) {
+    const n = rows(props);
+    const onOther = s.cursor === otherRow(props);
     switch (key.name) {
       case "up":
         return { state: { ...s, cursor: (s.cursor - 1 + n) % n } };
       case "down":
         return { state: { ...s, cursor: (s.cursor + 1) % n } };
       case "char":
-        return key.ch === " " ? { state: pick(props, s, s.cursor) } : null;
+        if (key.ch !== " ") return null;
+        return onOther ? typeOther(props, s) : pick(props, s, s.cursor, typed);
       case "enter":
-        return send(props, s);
+        return onOther ? typeOther(props, s) : send(props, s, typed);
       default:
         return null;
     }
   },
-  click(props, s, action) {
-    if (action === "send") return send(props, s);
+  click(props, s, action, typed) {
+    if (action === "send") return send(props, s, typed);
+    if (action === "other") return typeOther(props, s);
     const i = Number(/^option:(\d+)$/.exec(action)?.[1] ?? NaN);
     if (!(i >= 0 && i < options(props).length)) return null;
     // A click on an already-picked single answer keeps it picked; only multi toggles off.
-    return { state: !props.multi && s.selected.includes(i) ? { ...s, cursor: i } : pick(props, s, i) };
+    return !props.multi && s.selected.includes(i) ? { state: { ...s, cursor: i } } : pick(props, s, i, typed);
   },
+  field: (p) => ({ placeholder: p.other as string }),
 };
 
 const BUTTON = { fg: "accent", bold: true };
@@ -56,30 +80,36 @@ export const Choice = pairtty(
   defineComponent({
     name: "Choice",
     description:
-      "Question the user answers in the viewer by clicking options and Send (or Tab, arrows, space, Enter). The answer arrives as choice feedback with this statement's name. Give it its own statement.",
+      "Question the user answers in the viewer by clicking options and Send (or Tab, arrows, space, Enter). The answer arrives as choice feedback with this statement's name; text typed into the other option arrives in `value` as typed. Give it its own statement.",
     props: z.object({
       question: z.string().describe("what you are asking the user"),
       options: z.array(z.string()).min(1).describe("answers to pick from"),
       multi: z.boolean().optional().describe("allow several answers (default false)"),
+      other: z.string().min(1).optional().describe('label of a last option the user answers by typing, e.g. "something else"'),
     }),
     component: function Choice({ props, statementId }) {
-      const { local } = useRenderOpts();
+      const { local, typing } = useRenderOpts();
       const width = useWidth();
       const id = statementId as StatementId | undefined;
       const s = (id && (local(id) as ChoiceState | undefined)) || choiceKeys.init(props);
+      const open = !!id && typing(id);
+      const otherOn = s.other !== "" || open;
+      // While a single Choice's other field is open it is the answer; a cancelled field shows the listed pick again.
+      const listedOn = (i: number) => s.selected.includes(i) && !(open && !props.multi);
+      const row = (i: number, text: string, on: boolean, action: string, style = {}) => {
+        const box = props.multi ? (on ? "[x] " : "[ ] ") : on ? "(•) " : "( ) ";
+        const cursor = { text: i === s.cursor ? "› " : "  ", fg: "accent", bold: true };
+        return (
+          <Hit key={i} id={id} action={action}>
+            <Para text={text} style={on ? { bold: true } : style} prefix={[cursor, { text: box, fg: on ? "accent" : "muted" }]} indent={[{ text: "      " }]} />
+          </Hit>
+        );
+      };
       return (
         <Box flexDirection="column">
           <Para text={props.question} style={{ bold: true }} prefix={[{ text: "? ", fg: "accent", bold: true }]} indent={[{ text: "  " }]} />
-          {props.options.map((o, i) => {
-            const on = s.selected.includes(i);
-            const box = props.multi ? (on ? "[x] " : "[ ] ") : on ? "(•) " : "( ) ";
-            const cursor = { text: i === s.cursor ? "› " : "  ", fg: "accent", bold: true };
-            return (
-              <Hit key={i} id={id} action={`option:${i}`}>
-                <Para text={o} style={on ? { bold: true } : {}} prefix={[cursor, { text: box, fg: on ? "accent" : "muted" }]} indent={[{ text: "      " }]} />
-              </Hit>
-            );
-          })}
+          {props.options.map((o, i) => row(i, o, listedOn(i), `option:${i}`))}
+          {props.other && row(props.options.length, s.other || props.other, otherOn, "other", { fg: "muted" })}
           <Box gap={2}>
             <Hit id={id} action="send">
               <WithWidth width={SEND_W}>
@@ -98,7 +128,11 @@ export const Choice = pairtty(
       );
     },
   }),
-  { group: "interactive", interactive: choiceKeys, example: `root = Choice("Which layout should I build?", ["Sidebar", "Tabs", "Single page"])` },
+  {
+    group: "interactive",
+    interactive: choiceKeys,
+    example: `root = Choice("Which layout should I build?", ["Sidebar", "Tabs", "Single page"], null, "something else")`,
+  },
 );
 
 export const Input = pairtty(
