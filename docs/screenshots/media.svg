@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="230" viewBox="0 0 872 230" role="img" aria-label="pairtty view showing media">
+<rect width="100%" height="100%" rx="8" fill="#1a1b26"/>
+<g shape-rendering="crispEdges">
+<rect x="16" y="16" width="840" height="18" fill="#24283b"/>
+<rect x="16" y="196" width="840" height="18" fill="#24283b"/>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Mono CJK JP', monospace" font-size="14" fill="#c0caf5" xml:space="preserve">
+<text x="24.4" y="29.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">pairtty</text>
+<text x="100" y="29.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">Image</text>
+<text x="637.6" y="29.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">1/1</text>
+<text x="679.6" y="29.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">[⇄</text>
+<text x="704.8" y="29.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">pairtty</text>
+<text x="772" y="29.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="788.8" y="29.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">readme]</text>
+<text x="32.8" y="47.5" textLength="50.4" lengthAdjust="spacingAndGlyphs">Inside</text>
+<text x="91.6" y="47.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">a</text>
+<text x="108.4" y="47.5" textLength="67.2" lengthAdjust="spacingAndGlyphs">terminal</text>
+<text x="184" y="47.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">with</text>
+<text x="226" y="47.5" textLength="42" lengthAdjust="spacingAndGlyphs">kitty</text>
+<text x="276.4" y="47.5" textLength="67.2" lengthAdjust="spacingAndGlyphs">graphics</text>
+<text x="352" y="47.5" textLength="50.4" lengthAdjust="spacingAndGlyphs">(herdr</text>
+<text x="410.8" y="47.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">with</text>
+<text x="452.8" y="47.5" textLength="117.6" lengthAdjust="spacingAndGlyphs" fill="#e0af68">kitty_graphics</text>
+<text x="578.8" y="47.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e0af68">=</text>
+<text x="595.6" y="47.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e0af68">true</text>
+<text x="629.2" y="47.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">,</text>
+<text x="646" y="47.5" textLength="50.4" lengthAdjust="spacingAndGlyphs">kitty,</text>
+<text x="704.8" y="47.5" textLength="67.2" lengthAdjust="spacingAndGlyphs">Ghostty)</text>
+<text x="780.4" y="47.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">this</text>
+<text x="32.8" y="65.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">is</text>
+<text x="58" y="65.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">a</text>
+<text x="74.8" y="65.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">real</text>
+<text x="116.8" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs">PNG</text>
+<text x="150.4" y="65.5" textLength="42" lengthAdjust="spacingAndGlyphs">drawn</text>
+<text x="200.8" y="65.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">with</text>
+<text x="242.8" y="65.5" textLength="58.8" lengthAdjust="spacingAndGlyphs">unicode</text>
+<text x="310" y="65.5" textLength="109.2" lengthAdjust="spacingAndGlyphs">placeholders,</text>
+<text x="427.6" y="65.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">so</text>
+<text x="452.8" y="65.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">it</text>
+<text x="478" y="65.5" textLength="58.8" lengthAdjust="spacingAndGlyphs">scrolls</text>
+<text x="545.2" y="65.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">with</text>
+<text x="587.2" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs">the</text>
+<text x="620.8" y="65.5" textLength="42" lengthAdjust="spacingAndGlyphs">text.</text>
+<text x="671.2" y="65.5" textLength="75.6" lengthAdjust="spacingAndGlyphs">Elsewhere</text>
+<text x="755.2" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs">you</text>
+<text x="788.8" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs">see</text>
+<text x="32.8" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">a</text>
+<text x="49.6" y="83.5" textLength="67.2" lengthAdjust="spacingAndGlyphs">labelled</text>
+<text x="125.2" y="83.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">box.</text>
+<path d="M37 115L41.2 115M37 115L37 124" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M45.4 115L49.6 115M45.4 115L41.2 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M95.8 115L100 115M95.8 115L91.6 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M104.2 115L108.4 115M104.2 115L100 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M112.6 115L116.8 115M112.6 115L108.4 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M121 115L125.2 115M121 115L116.8 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M129.4 115L133.6 115M129.4 115L125.2 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M137.8 115L142 115M137.8 115L133.6 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M146.2 115L150.4 115M146.2 115L142 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M154.6 115L158.8 115M154.6 115L150.4 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M163 115L167.2 115M163 115L158.8 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M171.4 115L175.6 115M171.4 115L167.2 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M179.8 115L184 115M179.8 115L175.6 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M188.2 115L192.4 115M188.2 115L184 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M196.6 115L200.8 115M196.6 115L192.4 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M205 115L209.2 115M205 115L200.8 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M213.4 115L217.6 115M213.4 115L209.2 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M221.8 115L221.8 124M221.8 115L217.6 115" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="49.6" y="119.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">image</text>
+<path d="M37 133L37 124M37 133L37 142" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M221.8 133L221.8 124M221.8 133L221.8 142" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="49.6" y="137.5" textLength="92.4" lengthAdjust="spacingAndGlyphs">pairtty.png</text>
+<text x="150.4" y="137.5" textLength="58.8" lengthAdjust="spacingAndGlyphs">320×160</text>
+<path d="M37 151L37 142M37 151L41.2 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M45.4 151L49.6 151M45.4 151L41.2 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M53.8 151L58 151M53.8 151L49.6 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M62.2 151L66.4 151M62.2 151L58 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M70.6 151L74.8 151M70.6 151L66.4 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M79 151L83.2 151M79 151L74.8 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M87.4 151L91.6 151M87.4 151L83.2 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M95.8 151L100 151M95.8 151L91.6 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M104.2 151L108.4 151M104.2 151L100 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M112.6 151L116.8 151M112.6 151L108.4 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M121 151L125.2 151M121 151L116.8 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M129.4 151L133.6 151M129.4 151L125.2 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M137.8 151L142 151M137.8 151L133.6 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M146.2 151L150.4 151M146.2 151L142 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M154.6 151L158.8 151M154.6 151L150.4 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M163 151L167.2 151M163 151L158.8 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M171.4 151L175.6 151M171.4 151L167.2 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M179.8 151L184 151M179.8 151L175.6 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M188.2 151L192.4 151M188.2 151L184 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M196.6 151L200.8 151M196.6 151L192.4 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M205 151L209.2 151M205 151L200.8 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M213.4 151L217.6 151M213.4 151L209.2 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<path d="M221.8 151L221.8 142M221.8 151L217.6 151" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="32.8" y="173.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">pairtty:</text>
+<text x="108.4" y="173.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">a</text>
+<text x="125.2" y="173.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">brush</text>
+<text x="175.6" y="173.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">stroke</text>
+<text x="24.4" y="209.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Prev]</text>
+<text x="83.2" y="209.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Next]</text>
+<text x="142" y="209.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[Ask]</text>
+<text x="192.4" y="209.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Unfocus]</text>
+<text x="284.8" y="209.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Tab</text>
+<text x="318.4" y="209.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">focus</text>
+<text x="368.8" y="209.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="385.6" y="209.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">c</text>
+<text x="402.4" y="209.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">comment</text>
+<text x="469.6" y="209.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="486.4" y="209.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">q</text>
+<text x="503.2" y="209.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">quit</text>
+</g>
+</svg>

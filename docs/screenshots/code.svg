@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="392" viewBox="0 0 872 392" role="img" aria-label="pairtty view showing code">
+<rect width="100%" height="100%" rx="8" fill="#1a1b26"/>
+<g shape-rendering="crispEdges">
+<rect x="16" y="16" width="840" height="18" fill="#24283b"/>
+<rect x="32.8" y="250" width="596.4" height="18" fill="#382028"/>
+<rect x="32.8" y="268" width="369.6" height="18" fill="#203026"/>
+<rect x="32.8" y="286" width="361.2" height="18" fill="#203026"/>
+<rect x="32.8" y="304" width="210" height="18" fill="#203026"/>
+<rect x="16" y="358" width="840" height="18" fill="#24283b"/>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Mono CJK JP', monospace" font-size="14" fill="#c0caf5" xml:space="preserve">
+<text x="24.4" y="29.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">pairtty</text>
+<text x="100" y="29.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">Code</text>
+<text x="637.6" y="29.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">1/1</text>
+<text x="679.6" y="29.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">[⇄</text>
+<text x="704.8" y="29.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">pairtty</text>
+<text x="772" y="29.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="788.8" y="29.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">readme]</text>
+<text x="32.8" y="47.5" textLength="109.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">src/render.ts</text>
+<text x="150.4" y="47.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">·</text>
+<text x="167.2" y="47.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ts</text>
+<path d="M62.2 61L62.2 52M62.2 61L62.2 70" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="41.2" y="65.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">1</text>
+<text x="74.8" y="65.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">//</text>
+<text x="100" y="65.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">Registry</text>
+<text x="175.6" y="65.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">lookup:</text>
+<text x="242.8" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">one</text>
+<text x="276.4" y="65.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">table</text>
+<text x="326.8" y="65.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">drives</text>
+<text x="385.6" y="65.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">parse,</text>
+<text x="444.4" y="65.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">render</text>
+<text x="503.2" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">and</text>
+<text x="536.8" y="65.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">the</text>
+<text x="570.4" y="65.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">guide.</text>
+<path d="M62.2 79L62.2 70M62.2 79L62.2 88" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="41.2" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">2</text>
+<text x="74.8" y="83.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">export</text>
+<text x="133.6" y="83.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">function</text>
+<text x="209.2" y="83.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7">render</text>
+<text x="259.6" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">(</text>
+<text x="268" y="83.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">node</text>
+<text x="301.6" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">:</text>
+<text x="318.4" y="83.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">Node</text>
+<text x="352" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">,</text>
+<text x="368.8" y="83.5" textLength="42" lengthAdjust="spacingAndGlyphs">width</text>
+<text x="410.8" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">:</text>
+<text x="427.6" y="83.5" textLength="50.4" lengthAdjust="spacingAndGlyphs">number</text>
+<text x="478" y="83.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">):</text>
+<text x="503.2" y="83.5" textLength="42" lengthAdjust="spacingAndGlyphs">Block</text>
+<text x="553.6" y="83.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">{</text>
+<path d="M62.2 97L62.2 88M62.2 97L62.2 106" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="41.2" y="101.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">3</text>
+<text x="91.6" y="101.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">const</text>
+<text x="142" y="101.5" textLength="75.6" lengthAdjust="spacingAndGlyphs">component</text>
+<text x="226" y="101.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">=</text>
+<text x="242.8" y="101.5" textLength="67.2" lengthAdjust="spacingAndGlyphs">registry</text>
+<text x="310" y="101.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">[</text>
+<text x="318.4" y="101.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">node</text>
+<text x="352" y="101.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">.</text>
+<text x="360.4" y="101.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">kind</text>
+<text x="394" y="101.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">];</text>
+<path d="M62.2 115L62.2 106M62.2 115L62.2 124" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="41.2" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">4</text>
+<text x="91.6" y="119.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">const</text>
+<text x="142" y="119.5" textLength="42" lengthAdjust="spacingAndGlyphs">block</text>
+<text x="192.4" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">=</text>
+<text x="209.2" y="119.5" textLength="75.6" lengthAdjust="spacingAndGlyphs">component</text>
+<text x="284.8" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">.</text>
+<text x="293.2" y="119.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7">render</text>
+<text x="343.6" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">(</text>
+<text x="352" y="119.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">node</text>
+<text x="385.6" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">,</text>
+<text x="402.4" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">{</text>
+<text x="419.2" y="119.5" textLength="42" lengthAdjust="spacingAndGlyphs">width</text>
+<text x="461.2" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">,</text>
+<text x="478" y="119.5" textLength="42" lengthAdjust="spacingAndGlyphs">child</text>
+<text x="520" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">:</text>
+<text x="536.8" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">(</text>
+<text x="545.2" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">n</text>
+<text x="553.6" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">,</text>
+<text x="570.4" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">w</text>
+<text x="578.8" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">)</text>
+<text x="595.6" y="119.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">=&gt;</text>
+<text x="620.8" y="119.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7">render</text>
+<text x="671.2" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">(</text>
+<text x="679.6" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">n</text>
+<text x="688" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">,</text>
+<text x="704.8" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">w</text>
+<text x="713.2" y="119.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">)</text>
+<text x="730" y="119.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">});</text>
+<path d="M62.2 133L62.2 124M62.2 133L62.2 142" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="41.2" y="137.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">5</text>
+<text x="91.6" y="137.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">return</text>
+<text x="150.4" y="137.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7">anchorAll</text>
+<text x="226" y="137.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">(</text>
+<text x="234.4" y="137.5" textLength="42" lengthAdjust="spacingAndGlyphs">block</text>
+<text x="276.4" y="137.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">,</text>
+<text x="293.2" y="137.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">node</text>
+<text x="326.8" y="137.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">.</text>
+<text x="335.2" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">id</text>
+<text x="352" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">);</text>
+<text x="377.2" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">//</text>
+<text x="402.4" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">各</text>
+<text x="419.2" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ブ</text>
+<text x="436" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ロ</text>
+<text x="452.8" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ッ</text>
+<text x="469.6" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ク</text>
+<text x="486.4" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">に</text>
+<text x="503.2" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ア</text>
+<text x="520" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ン</text>
+<text x="536.8" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">カ</text>
+<text x="553.6" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">ー</text>
+<text x="570.4" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">を</text>
+<text x="587.2" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">付</text>
+<text x="604" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">け</text>
+<text x="620.8" y="137.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">る</text>
+<path d="M62.2 151L62.2 142M62.2 151L62.2 160" stroke="#565f7d" stroke-width="1.2" fill="none"/>
+<text x="41.2" y="155.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">6</text>
+<text x="74.8" y="155.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">}</text>
+<text x="32.8" y="191.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">atomic</text>
+<text x="91.6" y="191.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-style="italic">writes</text>
+<text x="32.8" y="209.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">diff</text>
+<text x="74.8" y="209.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">--git</text>
+<text x="125.2" y="209.5" textLength="117.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">a/src/store.ts</text>
+<text x="251.2" y="209.5" textLength="117.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">b/src/store.ts</text>
+<text x="32.8" y="227.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">@@</text>
+<text x="58" y="227.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">-12,7</text>
+<text x="108.4" y="227.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">+12,9</text>
+<text x="158.8" y="227.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">@@</text>
+<text x="184" y="227.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">export</text>
+<text x="242.8" y="227.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">function</text>
+<text x="318.4" y="227.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">saveDoc(ch:</text>
+<text x="419.2" y="227.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">Channel,</text>
+<text x="494.8" y="227.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">doc:</text>
+<text x="536.8" y="227.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">Doc)</text>
+<text x="578.8" y="227.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#7dcfff">{</text>
+<text x="58" y="245.5" textLength="151.2" lengthAdjust="spacingAndGlyphs">mkdirSync(ch.docs,</text>
+<text x="217.6" y="245.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">{</text>
+<text x="234.4" y="245.5" textLength="84" lengthAdjust="spacingAndGlyphs">recursive:</text>
+<text x="326.8" y="245.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">true</text>
+<text x="368.8" y="245.5" textLength="25.2" lengthAdjust="spacingAndGlyphs">});</text>
+<text x="32.8" y="263.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#f7768e">-</text>
+<text x="58" y="263.5" textLength="226.8" lengthAdjust="spacingAndGlyphs" fill="#f7768e">writeFileSync(join(ch.docs,</text>
+<text x="293.2" y="263.5" textLength="151.2" lengthAdjust="spacingAndGlyphs" fill="#f7768e">`${doc.id}.json`),</text>
+<text x="452.8" y="263.5" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#f7768e">JSON.stringify(doc));</text>
+<text x="32.8" y="281.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">+</text>
+<text x="58" y="281.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">const</text>
+<text x="108.4" y="281.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">tmp</text>
+<text x="142" y="281.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">=</text>
+<text x="158.8" y="281.5" textLength="243.6" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">`${path}.${process.pid}.tmp`;</text>
+<text x="32.8" y="299.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">+</text>
+<text x="58" y="299.5" textLength="151.2" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">writeFileSync(tmp,</text>
+<text x="217.6" y="299.5" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">JSON.stringify(doc));</text>
+<text x="32.8" y="317.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">+</text>
+<text x="58" y="317.5" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">renameSync(tmp,</text>
+<text x="192.4" y="317.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#9ece6a">path);</text>
+<text x="41.2" y="335.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">}</text>
+<text x="24.4" y="371.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Prev]</text>
+<text x="83.2" y="371.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Next]</text>
+<text x="142" y="371.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[Ask]</text>
+<text x="192.4" y="371.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Unfocus]</text>
+<text x="284.8" y="371.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Tab</text>
+<text x="318.4" y="371.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">focus</text>
+<text x="368.8" y="371.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="385.6" y="371.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">c</text>
+<text x="402.4" y="371.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">comment</text>
+<text x="469.6" y="371.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="486.4" y="371.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">q</text>
+<text x="503.2" y="371.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">quit</text>
+</g>
+</svg>

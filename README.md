@@ -2,6 +2,8 @@
 
 pairtty is a screen you and your coding agent share in the terminal. The agent draws diagrams, tables, charts, diffs and questions in a pane next to it. You click an answer, comment on a block or ask something back, and the agent gets it right away.
 
+![pairtty view showing a diagram, a table and a question with the second answer picked](docs/screenshots/hero.svg)
+
 The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI defines for generative UI. pairtty validates it, and `pairtty view`, running in a pane you opened, draws it with thesys' own `@openuidev/react-lang` `Renderer`. Every component is a react-lang `defineComponent` whose renderer is an [Ink](https://github.com/vadimdemedes/ink) (React for the terminal) component, so a new component is one React component. There is no pairtty DSL.
 
 The price of React and Yoga is startup and memory: the compiled viewer paints its first frame about 81 ms after it starts and holds about 121 MB. See [Numbers](#numbers).
@@ -119,6 +121,39 @@ Components, grouped as in `examples/`:
 - Code: `Code` with light highlighting, `Diff` for unified diffs.
 - Media: `Image` for PNG files.
 - Interactive: `Choice`, single or multi, and `Input`, a free-text answer. Any statement can take a comment.
+
+<details>
+<summary>Each group as the viewer draws it, 100 columns wide</summary>
+
+Layout, `examples/layout.oui`:
+
+![Layout components in pairtty view](docs/screenshots/layout.svg)
+
+Structured, `examples/structured.oui`:
+
+![Structured components in pairtty view](docs/screenshots/structured.svg)
+
+Diagram, `examples/diagram.oui`. At 100 columns the left-to-right pipeline does not fit, so it is drawn top-down:
+
+![Two Flow diagrams in pairtty view](docs/screenshots/diagram.svg)
+
+Charts, `examples/charts.oui`:
+
+![Charts in pairtty view](docs/screenshots/charts.svg)
+
+Code, `examples/code.oui`:
+
+![Code and Diff in pairtty view](docs/screenshots/code.svg)
+
+Media, `examples/media.oui`, in a terminal without kitty graphics:
+
+![The Image placeholder box in pairtty view](docs/screenshots/media.svg)
+
+Interactive, `examples/interactive.oui`:
+
+![Choice and Input in pairtty view](docs/screenshots/interactive.svg)
+
+</details>
 
 `pairtty guide` lists every argument with its type, description and an example, generated from the zod schemas. react-lang's own `library.prompt()` was not used: it drops the per-argument descriptions, prints tuples as `any[]`, and spends most of its length on streaming, forms and tool calls, which a terminal viewer does not have.
 
@@ -294,6 +329,7 @@ Two fixes are already in these numbers. Ink measures every cell through the `str
 ```sh
 bun run test                         # everything except e2e: lang errors, guide, seams, reducer, input parsing, text field, golden renders, package boundaries
 bun run golden                       # rewrite the golden renders after an intended rendering change
+bun run screenshots                  # redraw the README images in docs/screenshots (needs tmux and dist/pairtty)
 bun run e2e                          # the real CLI, MCP server and viewer, driven in private tmux servers (needs tmux)
 PAIRTTY_BIN=$PWD/dist/pairtty bun run e2e   # the same suite against the compiled binary
 bun run herdr-kitty                  # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
