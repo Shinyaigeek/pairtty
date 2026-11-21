@@ -1,0 +1,15 @@
+import { expect, test } from "bun:test";
+import { inline } from "../src/text/inline.ts";
+
+test("a backslash before *, _ or ` writes the character as plain text", () => {
+  expect(inline("\\*\\*x\\*\\*")).toEqual([{ text: "**x**" }]);
+  expect(inline("a \\_b\\_ c")).toEqual([{ text: "a _b_ c" }]);
+  expect(inline("\\`x\\`")).toEqual([{ text: "`x`" }]);
+  expect(inline("\\\\_x_")).toEqual([{ text: "\\" }, { text: "x", italic: true }]);
+});
+
+test("an escape sits beside markup without merging into it", () => {
+  expect(inline("\\* **b** \\_")).toEqual([{ text: "* " }, { text: "b", bold: true }, { text: " _" }]);
+  expect(inline("**5 \\* 3** _a\\_b_")).toEqual([{ text: "5 * 3", bold: true }, { text: " " }, { text: "a_b", italic: true }]);
+  expect(inline("**a \\** b** and _c\\_ d_")).toEqual([{ text: "a ** b", bold: true }, { text: " and " }, { text: "c_ d", italic: true }]);
+});

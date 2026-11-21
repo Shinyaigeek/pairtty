@@ -94,7 +94,7 @@ Syntax:
   \`Callout("Deploy done", "success")\`, not \`Callout("Deploy done", kind: "success")\`. Use null to skip an
   optional argument, and leave trailing optional arguments out.
 - There are no """triple-quoted""" strings. \`//\` starts a comment.
-- Inline markup in text: **bold**, \`code\`, _em_. Japanese and other wide text is measured as 2 cells.
+- Inline markup in text: **bold**, \`code\`, _em_. A backslash before \`*\`, \`_\` or \`\` \` \`\` writes the character itself. Japanese and other wide text is measured as 2 cells.
 ${example}
 Errors come back as \`line: message\`, with the line of the statement at fault. Fix those statements and render again.
 
