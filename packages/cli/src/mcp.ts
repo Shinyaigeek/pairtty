@@ -3,6 +3,8 @@ import { showSource, whereText } from "./show.ts";
 import { guide } from "@pairtty/ui/guide";
 import { formatErrors } from "@pairtty/ui/lang";
 import { clearSession, waitFeedback, type Session } from "@pairtty/store/store";
+import { version } from "../package.json" with { type: "json" };
+import { pluginRootVersion, staleNotice } from "./version.ts";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Request = { jsonrpc: "2.0"; id?: number | string | null; method: string; params?: Record<string, unknown> };
@@ -31,10 +33,16 @@ function withConfig(fn: (c: Config) => ToolResult): ToolResult {
   return r.ok ? fn(r.config) : text(`pairtty's config file has errors, which the user needs to fix:\n${formatConfigErrors(r)}`, true);
 }
 
-type Tool = { description: string; inputSchema: Json; call(args: Record<string, unknown>, ch: Session, stop: AbortSignal): Promise<ToolResult> | ToolResult };
+type Tool = {
+  description: string;
+  inputSchema: Json;
+  withStaleNotice?: true;
+  call(args: Record<string, unknown>, ch: Session, stop: AbortSignal): Promise<ToolResult> | ToolResult;
+};
 
 const tools: Record<string, Tool> = {
   render_ui: {
+    withStaleNotice: true,
     description:
       "Render an OpenUI Lang program in the user's pairtty viewer. Call get_ui_guide first for the components. " +
       "Errors come back as `line N: message`: fix those statements and call again. Statement names are the statementId in feedback.",
@@ -64,6 +72,7 @@ const tools: Record<string, Tool> = {
     },
   },
   get_ui_guide: {
+    withStaleNotice: true,
     description: "Return the pairtty guide: OpenUI Lang syntax, every component with its arguments, and examples.",
     inputSchema: { type: "object", properties: {} },
     call: () => withConfig((c) => text(guide(c.components))),
@@ -95,13 +104,13 @@ const tools: Record<string, Tool> = {
 
 const PROTOCOL = "2025-06-18";
 
-async function handle(req: Request, ch: Session, stop: AbortSignal): Promise<Json | undefined> {
+async function handle(req: Request, ch: Session, stop: AbortSignal, notice: string | undefined): Promise<Json | undefined> {
   switch (req.method) {
     case "initialize":
       return {
         protocolVersion: typeof req.params?.protocolVersion === "string" ? req.params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
-        serverInfo: { name: "pairtty", version: "0.1.0" },
+        serverInfo: { name: "pairtty", version },
         instructions: instructions(),
       };
     case "ping":
@@ -112,7 +121,9 @@ async function handle(req: Request, ch: Session, stop: AbortSignal): Promise<Jso
       const name = String(req.params?.name ?? "");
       const tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
       if (!tool) throw Object.assign(new Error(`unknown tool ${name}`), { code: -32602 });
-      return (await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, stop)) as unknown as Json;
+      const result = await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, stop);
+      if (notice && tool.withStaleNotice) result.content[0]!.text = `${notice}\n${result.content[0]!.text}`;
+      return result as unknown as Json;
     }
     default:
       if (req.method.startsWith("notifications/")) return undefined;
@@ -121,6 +132,7 @@ async function handle(req: Request, ch: Session, stop: AbortSignal): Promise<Jso
 }
 
 export async function runMcp(ch: Session) {
+  const notice = staleNotice(version, pluginRootVersion());
   const send = (msg: Json) => process.stdout.write(JSON.stringify(msg) + "\n");
   const clientGone = new AbortController();
   const inFlight = new Map<Request["id"], AbortController>();
@@ -137,7 +149,7 @@ export async function runMcp(ch: Session) {
     const cancelled = new AbortController();
     if (isRequest) inFlight.set(req.id, cancelled);
     try {
-      const result = await handle(req, ch, AbortSignal.any([clientGone.signal, cancelled.signal]));
+      const result = await handle(req, ch, AbortSignal.any([clientGone.signal, cancelled.signal]), notice);
       if (isRequest && !cancelled.signal.aborted) send({ jsonrpc: "2.0", id: req.id!, result: result ?? {} });
     } catch (e) {
       if (isRequest && !cancelled.signal.aborted)
