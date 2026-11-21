@@ -268,6 +268,61 @@ test("a session another viewer shows does not badge, and s goes to a fresh sessi
   expect(reduce(s, { type: "key", key: ch("s") }).effects).toEqual([{ type: "switch", session: "p3" }]);
 });
 
+const TEXTS = `root = Stack([above, target, below, wide])
+above = Text("Above words")
+target = Text("Target words")
+below = Text("Below words")
+wide = Text("日本語 text")`;
+const drag = (p: { x: number; y: number }): Event => ({ type: "mouse", mouse: { kind: "drag", button: "left", ...p } });
+const release = (p: { x: number; y: number }): Event => ({ type: "mouse", mouse: { kind: "release", ...p } });
+const reversedRows = (s: State) => frame(s).lines.flatMap((l, y) => (l.includes("\x1b[7m") ? [y] : []));
+const copies = (effects: Effect[]) => effects.filter((e) => e.type === "copy");
+
+test("dragging across rows copies from the press cell through the release cell, and the selection stays painted", () => {
+  const s = mouseDoc(TEXTS, 60, 20);
+  const from = where(s, "rget words");
+  const to = { ...where(s, "Below words"), x: where(s, "Below words").x + 2 };
+  const r = drive(s, [press(from), drag({ x: 30, y: from.y }), drag(to), release(to)]);
+  expect(copies(r.effects)).toEqual([{ type: "copy", text: "rget words\n\nBel" }]);
+  expect(stripAnsi(frame(r.state).lines.at(-1)!)).toContain("copied 3 lines");
+  expect(reversedRows(r.state)).toEqual([from.y, from.y + 1, to.y]);
+});
+
+test("a key clears the selection", () => {
+  const s = mouseDoc(TEXTS, 60, 20);
+  const from = where(s, "Above");
+  const to = where(s, "Target");
+  const r = drive(s, [press(from), drag(to), release(to)]);
+  expect(reversedRows(r.state)).not.toEqual([]);
+  expect(reversedRows(drive(r.state, keys(ch("j"))).state)).toEqual([]);
+});
+
+test("a click without motion copies nothing and paints no selection", () => {
+  const s = mouseDoc(TEXTS, 60, 20);
+  const p = where(s, "Target");
+  const r = drive(s, [press(p), release(p)]);
+  expect(copies(r.effects)).toEqual([]);
+  expect(r.state.focus).toBe("target" as never);
+  expect(reversedRows(r.state)).toEqual([]);
+});
+
+test("a selection that starts on the second cell of a wide character copies from the next character", () => {
+  const s = mouseDoc(TEXTS, 60, 20);
+  const at = where(s, "日本語");
+  const end = { x: at.x + 4, y: at.y };
+  const r = drive(s, [press({ x: at.x + 1, y: at.y }), drag(end), release(end)]);
+  expect(copies(r.effects)).toEqual([{ type: "copy", text: "本語" }]);
+});
+
+test("y copies the focused statement, or the whole doc with nothing focused; in a comment box it types", () => {
+  const s = mouseDoc(TEXTS, 60, 20);
+  expect(copies(drive(s, keys({ name: "tab" }, { name: "tab" }, ch("y"))).effects)).toEqual([{ type: "copy", text: "Target words" }]);
+  expect(copies(drive(s, keys(ch("y"))).effects)).toEqual([{ type: "copy", text: "Above words\n\nTarget words\n\nBelow words\n\n日本語 text" }]);
+  const typed = drive(s, keys({ name: "tab" }, ch("c"), ch("y")));
+  expect(copies(typed.effects)).toEqual([]);
+  expect(typed.state.drafts["comment:above" as never]?.editor.text).toBe("y");
+});
+
 test("clicking the session button in the header switches session", () => {
   let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
   s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2")] }).state;

@@ -3,7 +3,8 @@ import { registry } from "@pairtty/ui/registry";
 import { clipLine, padLine, span, type Line } from "@pairtty/ui/text/span";
 import { strWidth, truncate } from "@pairtty/ui/text/width";
 import type { StatementId } from "@pairtty/store/types";
-import { lineToAnsi, sgr } from "./ansi.ts";
+import { invert, lineToAnsi, sgr } from "./ansi.ts";
+import { cellsOf } from "./select.ts";
 import type { State } from "./state.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight, type FieldKey } from "./view.ts";
 
@@ -68,7 +69,7 @@ function hint(s: State): string {
   if (!focused) return `${lead}Tab focus · c comment${s.sessions.length > 1 ? " · s session" : ""} · q quit`;
   const meta = registry[focused.kind];
   const own = meta?.interactive?.hint ?? (meta?.field ? "Enter type" : "");
-  return `${lead}${focused.id}  ${own ? own + " · " : ""}c comment`;
+  return `${lead}${focused.id}  ${own ? own + " · " : ""}c comment · y copy`;
 }
 
 /** Compose the whole screen for a state: header, scrolled content with gutter and fields, footer, and where clicks land. */
@@ -159,9 +160,11 @@ export function frame(s: State): Frame {
         continue;
       }
       const marker = markerAt.has(i) ? " " + sgr("accent") + "💬" : "";
+      const cells = s.selection && cellsOf(s.selection, i, cw);
+      const selected = (line: string) => (cells ? invert(line, cells[0], cells[1], cw) : line);
       if (row.kind === "field") {
         const { box } = row;
-        const line = lineToAnsi(box.lines[row.row]!);
+        const line = selected(lineToAnsi(box.lines[row.row]!));
         const gutter = box.active ? sgr("accent") + "▌ " : "  ";
         body.push(gutter + "\x1b[0m" + line + "\x1b[0m" + marker + "\x1b[0m\x1b[K");
         for (const hit of box.hits.filter((x) => x.row === row.row))
@@ -175,7 +178,7 @@ export function frame(s: State): Frame {
         if (box.active && row.row === FIELD_TOP + box.layout.cursor.row) cursor = { row: 1 + r, col: GUTTER + FIELD_LEFT + box.layout.cursor.col };
         continue;
       }
-      const line = v.layout.lines[row.line]!;
+      const line = selected(v.layout.lines[row.line]!);
       const inFocus = !!focusRows && i >= focusRows.top && i < focusRows.bottom;
       const gutter = inFocus ? sgr("accent") + "▌ " : commentedStarts.has(i) ? sgr("label") + "✎ " : "  ";
       const pad = Math.max(0, cw - strWidth(line.replace(/\x1b\[[0-9;]*m/g, "")));

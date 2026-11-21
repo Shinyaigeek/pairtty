@@ -7,6 +7,7 @@ import { editKey, insert, layoutEditor, offsetAt, type Editor } from "./editor.t
 import { blockOf, frame, hitAt, type Hit } from "./frame.ts";
 import type { Key } from "@pairtty/ui/library";
 import type { Input, Mouse } from "./keys.ts";
+import { empty, focusedText, pointAt, selectedText, type Selection } from "./select.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, fieldKey, fields, GUTTER, view, viewHeight, type Draft, type FieldKey, type Target } from "./view.ts";
 
 export { contentWidth, view, viewHeight } from "./view.ts";
@@ -41,6 +42,7 @@ export type State = {
   sessions: SessionInfo[];
   /** Latest doc of each session when the viewer last looked; null until the first session list arrives. */
   seen: Record<string, DocId | null> | null;
+  selection: Selection | null;
 };
 
 export type Event =
@@ -50,7 +52,12 @@ export type Event =
   | { type: "resize"; cols: number; rows: number }
   | Input;
 
-export type Effect = { type: "load"; id: DocId } | { type: "switch"; session: string } | { type: "emit"; feedback: FeedbackDraft } | { type: "quit" };
+export type Effect =
+  | { type: "load"; id: DocId }
+  | { type: "switch"; session: string }
+  | { type: "emit"; feedback: FeedbackDraft }
+  | { type: "copy"; text: string }
+  | { type: "quit" };
 
 export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
   return {
@@ -70,11 +77,12 @@ export function initial(opts: { cols: number; rows: number; images: CellPx | fal
     notice: null,
     sessions: [],
     seen: null,
+    selection: null,
     ...opts,
   };
 }
 
-const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [] } satisfies Partial<State>;
+const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], selection: null } satisfies Partial<State>;
 
 type Result = { state: State; effects: Effect[] };
 const done = (state: State, ...effects: Effect[]): Result => ({ state, effects });
@@ -244,11 +252,13 @@ export function reduce(s: State, ev: Event): Result {
       return done(clampScroll(s.doc?.id === ev.doc.id ? { ...s, doc: ev.doc } : enterDoc(keepDrafts(s), ev.doc)));
     }
     case "resize":
-      return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows })));
-    case "key":
-      return s.active && s.drafts[s.active] ? fieldKeyPress(s, s.active, ev.key) : browseKey(s, ev.key);
+      return done(reveal(clampScroll({ ...s, cols: ev.cols, rows: ev.rows, selection: null })));
+    case "key": {
+      const t = s.selection ? { ...s, selection: null } : s;
+      return t.active && t.drafts[t.active] ? fieldKeyPress(t, t.active, ev.key) : browseKey(t, ev.key);
+    }
     case "paste":
-      return paste(s, ev.text);
+      return paste(s.selection ? { ...s, selection: null } : s, ev.text);
     case "mouse":
       return mouse(s, ev.mouse);
   }
@@ -332,7 +342,14 @@ function browseKey(s0: State, key: Key): Result {
   if (ch === "s") return nextSession(s);
   if (ch === "c" && s.doc) return done(open(s, { kind: "comment", id: s.focus ?? ("root" as StatementId) }));
   if (ch === "a" && s.doc) return done(open(s, { kind: "ask" }));
+  if (ch === "y") return copy(s, focusedText(s));
   return done(s);
+}
+
+function copy(s: State, text: string): Result {
+  if (!text.trim()) return done({ ...s, notice: "nothing to copy" });
+  const n = text.split("\n").length;
+  return done({ ...s, notice: `copied ${n} line${n > 1 ? "s" : ""}` }, { type: "copy", text });
 }
 
 function click(s0: State, hit: Hit, x: number): Result {
@@ -376,12 +393,24 @@ function click(s0: State, hit: Hit, x: number): Result {
 
 function mouse(s: State, m: Mouse): Result {
   if (m.kind === "wheel") return done(clampScroll({ ...s, scroll: s.scroll + m.dy * WHEEL_LINES }));
-  if (m.kind === "release") return done(s);
+  if (m.kind === "drag") {
+    const head = m.button === "left" && s.selection?.live ? pointAt(s, m.x, m.y) : null;
+    return done(head ? { ...s, selection: { ...s.selection!, head } } : s);
+  }
+  if (m.kind === "release") {
+    const sel = s.selection;
+    if (!sel?.live) return done(s);
+    if (empty(sel)) return done({ ...s, selection: null });
+    const kept = { ...s, selection: { ...sel, live: false } };
+    return copy(kept, selectedText(kept));
+  }
   const hit = hitAt(frame(s), m.x, m.y);
   if (m.kind === "move") {
     const hover = blockOf(hit);
     return done(hover === s.hover ? s : { ...s, hover });
   }
-  if (m.button !== "left" || !hit) return done(s);
-  return click(s, hit, m.x);
+  const p = m.button === "left" ? pointAt(s, m.x, m.y) : null;
+  const t = { ...s, selection: p && { anchor: p, head: p, live: true } };
+  if (m.button !== "left" || !hit) return done(t);
+  return click(t, hit, m.x);
 }
