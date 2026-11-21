@@ -222,11 +222,13 @@ Every statement is wrapped in an anchor (`packages/ui/src/registry.tsx`) that re
 The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty feedback` and the MCP `await_feedback` tool read from a cursor, so each item is delivered once.
 
 ```json
-{"docId":"0mw21ani8-0hxa7","statementId":"pick_db","kind":"choice","value":["Postgres"],"at":"2026-11-04T11:29:16.216Z"}
-{"docId":"0mw21ani8-0hxa7","statementId":"ttl","kind":"input","text":"48h","at":"..."}
-{"docId":"0mw21ani8-0hxa7","statementId":"context","kind":"comment","text":"5k writes/s, not 2k","at":"..."}
-{"docId":"0mw21ani8-0hxa7","kind":"ask","text":"why not both?","at":"..."}
+{"docId":"0mw21ani8-0hxa7","statementId":"pick_db","kind":"choice","value":["Postgres"],"statement":"pick_db = Choice(\"Which one should I wire up?\", [\"Redis\", \"Postgres\"])","title":"Pick a database","at":"2026-11-04T11:29:16.216Z"}
+{"docId":"0mw21ani8-0hxa7","statementId":"ttl","kind":"input","text":"48h","statement":"ttl = Input(\"What TTL?\", \"e.g. 24h\")","title":"Pick a database","at":"..."}
+{"docId":"0mw21ani8-0hxa7","statementId":"context","kind":"comment","text":"5k writes/s, not 2k","statement":"context = Text(\"Session store: ~2k writes/s, 24h TTL.\")","title":"Pick a database","at":"..."}
+{"docId":"0mw21ani8-0hxa7","kind":"ask","text":"why not both?","title":"Pick a database","at":"..."}
 ```
+
+`statement` is the statement's OpenUI Lang source as the doc holds it, every line of it. `title` is the doc's title, on every kind, when the doc has one. An agent whose context no longer holds the doc can still tell what "5k, not 2k" corrects. The viewer adds both when it writes the item, so `pairtty feedback` reads nothing else. Items written before these fields existed lack them.
 
 ## Config
 
