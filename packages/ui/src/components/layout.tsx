@@ -1,5 +1,6 @@
 import { defineComponent } from "@openuidev/react-lang";
 import { Box, Text as InkText } from "ink";
+import type { ReactNode } from "react";
 import { z } from "zod";
 import { useWidth, WithWidth } from "../context.tsx";
 import { Para } from "../ink/inline.tsx";
@@ -96,6 +97,22 @@ export const Card = pairtty(
   { group: "layout", example: `root = Card([Text("Build is **green** on main.")], "Status")` },
 );
 
+export function HeadingView({ text, level = 1 }: { text: string; level?: number }) {
+  const width = useWidth();
+  const style = level <= 2 ? { bold: true, fg: "accent" } : { bold: true };
+  const prefix = level <= 1 ? "" : level === 2 ? "▍ " : "· ";
+  return (
+    <Box flexDirection="column">
+      <Para text={text} style={style} prefix={prefix ? [{ text: prefix, fg: "accent" }] : []} />
+      {level <= 1 ? (
+        <InkText color={color("accent")} dimColor>
+          {"━".repeat(width)}
+        </InkText>
+      ) : null}
+    </Box>
+  );
+}
+
 export const Heading = pairtty(
   defineComponent({
     name: "Heading",
@@ -104,22 +121,7 @@ export const Heading = pairtty(
       text: z.string().describe("heading text (inline markup allowed)"),
       level: z.number().optional().describe("1 (largest) to 3 (default 1)"),
     }),
-    component: function Heading({ props }) {
-      const width = useWidth();
-      const level = props.level ?? 1;
-      const style = level <= 2 ? { bold: true, fg: "accent" } : { bold: true };
-      const prefix = level <= 1 ? "" : level === 2 ? "▍ " : "· ";
-      return (
-        <Box flexDirection="column">
-          <Para text={props.text} style={style} prefix={prefix ? [{ text: prefix, fg: "accent" }] : []} />
-          {level <= 1 ? (
-            <InkText color={color("accent")} dimColor>
-              {"━".repeat(width)}
-            </InkText>
-          ) : null}
-        </Box>
-      );
-    },
+    component: ({ props }) => <HeadingView text={props.text} level={props.level} />,
   }),
   { group: "layout", example: `root = Heading("Release plan", 1)` },
 );
@@ -137,24 +139,26 @@ export const Text = pairtty(
   { group: "layout", example: `root = Text("pairtty draws **text cells**, not pixels. 日本語も折り返します。")` },
 );
 
+export function Rule({ label }: { label?: string }) {
+  const width = useWidth();
+  const text = label ? truncate(` ${label} `, Math.max(0, width - 4)) : "";
+  const left = Math.floor((width - strWidth(text)) / 2);
+  if (!text) return <InkText color={color("border")}>{"─".repeat(width)}</InkText>;
+  return (
+    <InkText>
+      <InkText color={color("border")}>{"─".repeat(left)}</InkText>
+      <InkText color={color("muted")}>{text}</InkText>
+      <InkText color={color("border")}>{"─".repeat(width - left - strWidth(text))}</InkText>
+    </InkText>
+  );
+}
+
 export const Separator = pairtty(
   defineComponent({
     name: "Separator",
     description: "Horizontal rule, optionally labelled.",
     props: z.object({ label: z.string().optional().describe("text centered in the rule") }),
-    component: function Separator({ props }) {
-      const width = useWidth();
-      const label = props.label ? truncate(` ${props.label} `, Math.max(0, width - 4)) : "";
-      const left = Math.floor((width - strWidth(label)) / 2);
-      if (!label) return <InkText color={color("border")}>{"─".repeat(width)}</InkText>;
-      return (
-        <InkText>
-          <InkText color={color("border")}>{"─".repeat(left)}</InkText>
-          <InkText color={color("muted")}>{label}</InkText>
-          <InkText color={color("border")}>{"─".repeat(width - left - strWidth(label))}</InkText>
-        </InkText>
-      );
-    },
+    component: ({ props }) => <Rule label={props.label} />,
   }),
   { group: "layout", example: `root = Separator("details")` },
 );
@@ -168,6 +172,15 @@ const CALLOUT = {
 
 const BAR = { topLeft: "", top: "", topRight: "", right: "", bottomRight: "", bottom: "", bottomLeft: "", left: "▌" };
 
+export function Bar({ fg, children }: { fg: string; children: ReactNode }) {
+  const width = useWidth();
+  return (
+    <Box borderStyle={BAR} borderTop={false} borderBottom={false} borderRight={false} borderLeftColor={color(fg)} paddingLeft={1}>
+      <WithWidth width={Math.max(1, width - 2)}>{children}</WithWidth>
+    </Box>
+  );
+}
+
 export const Callout = pairtty(
   defineComponent({
     name: "Callout",
@@ -178,16 +191,13 @@ export const Callout = pairtty(
       title: z.string().optional().describe("bold first line"),
     }),
     component: function Callout({ props }) {
-      const width = useWidth();
       const k = CALLOUT[props.kind ?? "info"];
       const icon = { text: `${k.icon} `, fg: k.fg, bold: true };
       return (
-        <Box borderStyle={BAR} borderTop={false} borderBottom={false} borderRight={false} borderLeftColor={color(k.fg)} paddingLeft={1}>
-          <WithWidth width={Math.max(1, width - 2)}>
-            {props.title ? <Para text={props.title} style={{ bold: true, fg: k.fg }} prefix={[icon]} /> : null}
-            <Para text={props.text} prefix={props.title ? [] : [icon]} indent={props.title ? [] : [{ text: "  " }]} />
-          </WithWidth>
-        </Box>
+        <Bar fg={k.fg}>
+          {props.title ? <Para text={props.title} style={{ bold: true, fg: k.fg }} prefix={[icon]} /> : null}
+          <Para text={props.text} prefix={props.title ? [] : [icon]} indent={props.title ? [] : [{ text: "  " }]} />
+        </Bar>
       );
     },
   }),
