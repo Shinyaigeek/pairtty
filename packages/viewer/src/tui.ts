@@ -43,7 +43,7 @@ function copyToClipboard(text: string) {
 /** What an item is about, from the doc it was sent on, so the agent can still tell after its context is gone. */
 function about(doc: Doc | null, fb: FeedbackDraft): { statement?: string; title?: string } {
   if (doc?.id !== fb.docId) return {};
-  return { statement: "statementId" in fb ? statementSource(doc.source, fb.statementId) : undefined, title: doc.title };
+  return "statementId" in fb ? { statement: statementSource(doc.source, fb.statementId), title: doc.title } : { title: doc.title };
 }
 
 /** Ask the terminal whether it speaks kitty graphics and how big a cell is. PAIRTTY_IMAGES=1/0 overrides. */

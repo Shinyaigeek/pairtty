@@ -66,6 +66,12 @@ test("statementSource returns a statement as written, continuation lines include
   expect(statementSource(src, "missing")).toBeUndefined();
 });
 
+test("statementSource gives a repeated name's last definition, and ends the statement before it at it", () => {
+  const src = `root = Stack([a, b])\na = Text("1")\nb = Text("2")\na = Text("3")`;
+  expect(statementSource(src, "a")).toBe(`a = Text("3")`);
+  expect(statementSource(src, "b")).toBe(`b = Text("2")`);
+});
+
 test("every component's own example validates", () => {
   for (const c of COMPONENTS) {
     const r = check(c.example, { baseDir: ROOT });

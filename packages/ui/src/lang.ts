@@ -16,6 +16,8 @@ const parse = (src: string): ParseResult => (parser ??= createParser(library.toJ
 type Scan = {
   /** Statement name -> line it starts on. */
   statements: Map<string, number>;
+  /** Every `name =` in order, a repeated name included. */
+  defs: { name: string; line: number }[];
   /** Identifier -> first line it is used on outside its own `name =`. */
   uses: Map<string, number>;
   /** Called name -> first line it is called on. */
@@ -30,7 +32,7 @@ type Scan = {
 
 /** lang-core's tokens carry no offsets, so locate statements, references and common mistakes by rescanning. */
 export function scan(src: string): Scan {
-  const out: Scan = { statements: new Map(), uses: new Map(), calls: new Map() };
+  const out: Scan = { statements: new Map(), defs: [], uses: new Map(), calls: new Map() };
   const opens: number[] = [];
   let line = 1;
   let quote = "";
@@ -54,6 +56,7 @@ export function scan(src: string): Scan {
       const m = /^[ \t]*([A-Za-z_$][\w$]*)[ \t]*=(?!=)/.exec(src.slice(i, end < 0 ? undefined : end));
       if (m) {
         if (!out.statements.has(m[1]!)) out.statements.set(m[1]!, line);
+        out.defs.push({ name: m[1]!, line });
         i += m[0].length - 1;
         lineStart = false;
         continue;
@@ -82,15 +85,17 @@ export function scan(src: string): Scan {
   return out;
 }
 
-/** A statement's source as written, from its `name =` line up to the next statement, including the continuation lines of a multi-line string. */
+/**
+ * A statement's source as written, from its `name =` line up to the next statement, including the
+ * continuation lines of a multi-line string. A repeated name gives its last definition, the one lang-core draws.
+ */
 export function statementSource(src: string, id: string): string | undefined {
-  const starts = scan(src).statements;
-  const start = starts.get(id);
-  if (start === undefined) return undefined;
-  const next = Math.min(Infinity, ...[...starts.values()].filter((l) => l > start));
+  const defs = scan(src).defs;
+  const i = defs.findLastIndex((d) => d.name === id);
+  if (i < 0) return undefined;
   return src
     .split("\n")
-    .slice(start - 1, next === Infinity ? undefined : next - 1)
+    .slice(defs[i]!.line - 1, defs[i + 1] && defs[i + 1]!.line - 1)
     .join("\n")
     .trimEnd();
 }
