@@ -68,6 +68,8 @@ A session's last activity is the newest mtime of its docs, `feedback.jsonl` and 
 
 The viewer works with the mouse alone, and every action also has a key. It turns on SGR mouse reporting (any-motion, for hover) and bracketed paste, and turns both off on `q`, on a signal and after a crash. herdr and tmux forward the reports to the pane. While mouse reporting is on, the terminal's own text selection usually needs Shift (or Option in some Mac terminals) held, so the viewer selects text itself: drag over it and the release copies it. A copy goes to the terminal as OSC 52 and also to a local clipboard tool when one is installed (`wl-copy` under Wayland, `xclip`, `xsel` or `pbcopy`). tmux passes OSC 52 on only with `set -g set-clipboard on`; without it the local tool does the job. `PAIRTTY_CLIPBOARD` names another clipboard command, and `PAIRTTY_CLIPBOARD=0` turns the local tool off. `PAIRTTY_MOUSE=0` leaves the mouse to the terminal.
 
+The viewer has a dark and a light palette. It asks the terminal for its background colour at startup (OSC 11) and picks the palette that reads on it, dark when the terminal does not answer. `PAIRTTY_THEME=dark` or `light` picks one, and so does `theme` in the [config file](#config); the variable wins.
+
 | Mouse                                                           | Action                                                     |
 | --------------------------------------------------------------- | ---------------------------------------------------------- |
 | Wheel                                                           | Scroll three lines                                         |
@@ -240,7 +242,7 @@ The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty f
 
 ## Config
 
-pairtty reads `$PAIRTTY_CONFIG`, else `${XDG_CONFIG_HOME:-~/.config}/pairtty/config.toml`. Without the file, every built-in component is on and pairtty never opens a viewer. `show`, `guide` and every MCP tool call read the file again, so an edit applies without restarting the MCP server. `pairtty config` checks it. Each error names the file and the key, for example `config.toml: components.define[0].name: must be PascalCase, like Risk`, and unknown keys are errors.
+pairtty reads `$PAIRTTY_CONFIG`, else `${XDG_CONFIG_HOME:-~/.config}/pairtty/config.toml`. Without the file, every built-in component is on and pairtty never opens a viewer. `show`, `guide` and every MCP tool call read the file again, so an edit applies without restarting the MCP server. `pairtty view` reads it once at startup, for `theme`. `pairtty config` checks it. Each error names the file and the key, for example `config.toml: components.define[0].name: must be PascalCase, like Risk`, and unknown keys are errors.
 
 ```toml
 [components]
@@ -259,6 +261,7 @@ open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zelli
 direction = "right" # where the new pane goes: right or down
 ratio = 0.4 # optional: the new pane's share of the split
 focus = false # whether the new pane takes focus
+theme = "auto" # "auto" (the default), "dark" or "light": the viewer's colours
 
 [store]
 prune = "7d" # how long a session or doc stays idle before the daily prune removes it; false turns the daily prune off
@@ -387,6 +390,7 @@ A package's `exports` in its `package.json` is its public surface. There are no 
 - The aliases in `tsconfig.json` depend on react-lang shipping a React Native build with that small set of host elements. `packages/ui/test/seams.test.tsx` is the tripwire.
 - `Flow` uses a simple layered layout. Up to about 8 nodes it reads well.
 - Only PNG is supported.
+- The light palette needs a terminal that answers OSC 11, or `theme` set. tmux 3.0a and herdr do not answer, so there the viewer falls back to dark. tmux's changelog says tmux answers from 3.2 when it has a colour for the pane, and from 3.4 asks the outer terminal for one; those versions were not tried.
 
 ## Contributing
 
