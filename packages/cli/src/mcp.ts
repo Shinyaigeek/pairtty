@@ -122,7 +122,10 @@ async function handle(req: Request, ch: Session, stop: AbortSignal, notice: stri
       const tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
       if (!tool) throw Object.assign(new Error(`unknown tool ${name}`), { code: -32602 });
       const result = await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, stop);
-      if (notice && tool.withStaleNotice) result.content[0]!.text = `${notice}\n${result.content[0]!.text}`;
+      if (notice && tool.withStaleNotice) {
+        const t = result.content[0]!.text;
+        result.content[0]!.text = result.isError ? `${t}\n${notice}` : `${notice}\n${t}`;
+      }
       return result as unknown as Json;
     }
     default:

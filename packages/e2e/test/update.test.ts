@@ -138,6 +138,13 @@ test.skipIf(!compiled)("update --version installs the named release, and names o
   expect(Bun.spawnSync([at.bin]).stdout.toString()).toBe("fake pairtty 9.9.8\n");
 });
 
+test.skipIf(!compiled)("update --version on an older release installs it and says it is a downgrade", async () => {
+  const at = installed();
+  const r = await run([at.bin], ["update", "--version", "v0.0.1"], fakeReleaseApi(["v9.9.9", "v0.0.1"]).url);
+  expect(r).toMatchObject({ code: 0, out: `${current()} -> 0.0.1 (downgrade)\n` });
+  expect(Bun.spawnSync([at.bin]).stdout.toString()).toBe("fake pairtty 0.0.1\n");
+});
+
 test.skipIf(!compiled)("update before any release is published says so", async () => {
   const at = installed();
   const r = await run([at.bin], ["update"], fakeReleaseApi([]).url);

@@ -24,7 +24,7 @@ pairtty is a separate binary. If `command -v pairtty` finds nothing, or the MCP 
 curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh
 ```
 
-It puts the binary for their OS and CPU in `~/.local/bin`. Run it only if the user says to. In Claude Code, the MCP tools start working after `/mcp` reconnects them or a new session starts. Until then, use the CLI below.
+It puts the binary for their OS and CPU in `~/.local/bin`. Run it only if the user says to. The same goes for `pairtty update`, which a tool result asks about when the binary is older than the plugin. In Claude Code, the MCP tools start working after `/mcp` reconnects them or a new session starts. Until then, use the CLI below.
 
 ## How
 

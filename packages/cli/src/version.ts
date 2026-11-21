@@ -5,7 +5,7 @@ import { join } from "node:path";
 type Semver = { core: [number, number, number]; pre: string[] };
 
 function parse(v: string): Semver | undefined {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(v.trim());
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(v.trim());
   return m ? { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4]?.split(".") ?? [] } : undefined;
 }
 
@@ -63,5 +63,5 @@ export function pluginVersion(env: NodeJS.ProcessEnv = process.env): string | un
 
 export function staleNotice(binary: string, plugin: string | undefined): string | undefined {
   if (plugin === undefined || (compareVersions(binary, plugin) ?? 0) >= 0) return undefined;
-  return `The pairtty binary (${binary}) is older than the pairtty plugin (${plugin}). Run \`pairtty update\` in a shell and tell the user what it printed; this MCP server uses the new binary after \`/mcp\` reconnects it or a new session starts.`;
+  return `The pairtty binary (${binary}) is older than the pairtty plugin (${plugin}). Ask the user whether to run \`pairtty update\`; run it only when they say yes, and tell them what it printed. This MCP server uses the new binary after \`/mcp\` reconnects it or a new session starts.`;
 }
