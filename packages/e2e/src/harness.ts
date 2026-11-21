@@ -28,6 +28,8 @@ function cleanEnv(home: string): Env {
     PAIRTTY_HOME: home,
     PAIRTTY_IMAGES: "0",
     PAIRTTY_CLIPBOARD: "0",
+    // Otherwise each test's first show starts a prune in the background; test/prune.test.ts turns it back on.
+    PAIRTTY_PRUNE: "0",
     PAIRTTY_SESSION: "agent-a",
     PAIRTTY_CONFIG: join(home, "config.toml"),
     CLAUDE_CODE_PLUGIN_CACHE_DIR: join(home, "claude-plugins"),

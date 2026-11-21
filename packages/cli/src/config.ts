@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
+import { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration } from "@pairtty/store/prune";
 import { configErrors, DEFAULTS, parseComponents, type Components, type ConfigError } from "@pairtty/ui/config";
 
 /** The multiplexers pairtty can split a pane in, innermost first, in the order of PANE_VARS. */
@@ -13,7 +14,10 @@ export type Placement = { direction: "right" | "down"; ratio?: number; focus: bo
 /** Whether pairtty opens a viewer itself when it renders and none is running: `pane` in whichever multiplexer the agent runs in. */
 export type ViewerOpen = { open: "never" } | ({ open: "pane" | Multiplexer } & Placement);
 
-export type Config = { path: string; components: Components; viewer: ViewerOpen };
+/** `prune`: how long a session or doc stays idle before prune removes it, in ms, or false to turn the daily automatic prune off. */
+export type Store = { prune: number | false };
+
+export type Config = { path: string; components: Components; viewer: ViewerOpen; store: Store };
 
 export type Loaded = { ok: true; config: Config } | { ok: false; path: string; errors: ConfigError[] };
 
@@ -28,7 +32,23 @@ const viewer = z
   })
   .transform(({ open, ...rest }): ViewerOpen => (open === "never" ? { open } : { open, ...rest }));
 
-const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.default({ open: "never" }) });
+const DEFAULT_STORE: Store = { prune: DEFAULT_OLDER_THAN_MS };
+
+const store = z.strictObject({
+  prune: z
+    .unknown()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return DEFAULT_STORE.prune;
+      if (v === false) return false;
+      const ms = typeof v === "string" ? parseDuration(v) : null;
+      if (ms !== null) return ms;
+      ctx.addIssue({ code: "custom", message: 'must be false or a duration like "30m", "12h" or "7d"' });
+      return z.NEVER;
+    }),
+});
+
+const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.default({ open: "never" }), store: store.default(DEFAULT_STORE) });
 
 /** Read the config file. A missing file is the defaults. Read on every call, so edits apply without a restart. */
 export function loadConfig(): Loaded {
@@ -37,7 +57,8 @@ export function loadConfig(): Loaded {
   try {
     text = readFileSync(path, "utf8");
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { ok: true, config: { path, components: DEFAULTS, viewer: { open: "never" } } };
+    if ((e as NodeJS.ErrnoException).code === "ENOENT")
+      return { ok: true, config: { path, components: DEFAULTS, viewer: { open: "never" }, store: DEFAULT_STORE } };
     return { ok: false, path, errors: [{ path: "", message: `cannot read: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}` }] };
   }
   let raw: unknown;
@@ -48,7 +69,8 @@ export function loadConfig(): Loaded {
   }
   const parsed = file.safeParse(raw);
   const components = parseComponents((raw as { components?: unknown }).components, { from: path, baseDir: dirname(path) });
-  if (parsed.success && components.ok) return { ok: true, config: { path, components: components.components, viewer: parsed.data.viewer } };
+  if (parsed.success && components.ok)
+    return { ok: true, config: { path, components: components.components, viewer: parsed.data.viewer, store: parsed.data.store } };
   return { ok: false, path, errors: [...(parsed.success ? [] : configErrors(parsed.error.issues)), ...(components.ok ? [] : components.errors)] };
 }
 
@@ -62,6 +84,11 @@ export function configSummary(c: Config): string {
     c.viewer.open === "never"
       ? "never opens a viewer"
       : `opens a viewer in a new ${c.viewer.open === "pane" ? "pane of the agent's multiplexer" : `${c.viewer.open} pane`} (${c.viewer.direction}) when none shows its session`,
+    c.store.prune === DEFAULT_STORE.prune
+      ? undefined
+      : c.store.prune === false
+        ? "never prunes on its own"
+        : `prunes what is idle for ${formatDuration(c.store.prune)}`,
   ];
   return parts.filter(Boolean).join("; ");
 }

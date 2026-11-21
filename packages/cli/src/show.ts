@@ -1,4 +1,5 @@
 import { check, type LangError } from "@pairtty/ui/lang";
+import { claimDailyPrune, formatDuration } from "@pairtty/store/prune";
 import { liveViewers, newDocId, saveDoc, type Session } from "@pairtty/store/store";
 import type { Doc } from "@pairtty/store/types";
 import type { Config } from "./config.ts";
@@ -27,7 +28,17 @@ export function showSource(ch: Session, source: string, opts: { baseDir: string;
   saveDoc(ch, doc);
   let viewer = where(ch);
   if (viewer !== "here" && config.viewer.open !== "never") viewer = openViewer(ch, config.viewer) ?? viewer;
+  pruneDaily(ch, config);
   return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer };
+}
+
+/** Run `pairtty prune` once a day in a detached process, so neither this command nor the agent waits for it. */
+function pruneDaily(ch: Session, config: Config) {
+  const age = config.store.prune;
+  if (age === false || process.env.PAIRTTY_PRUNE === "0" || !claimDailyPrune()) return;
+  // Compiled, execPath is pairtty itself and Bun.main is a path inside the binary; from source, execPath is bun.
+  const self = Bun.main.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, Bun.main];
+  Bun.spawn([...self, "prune", "--older-than", formatDuration(age), "--session", ch.name], { detached: true, stdio: ["ignore", "ignore", "ignore"] }).unref();
 }
 
 function where(ch: Session): Viewer {

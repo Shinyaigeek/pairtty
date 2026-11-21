@@ -29,3 +29,20 @@ test("an unknown open value is an error naming viewer.open", () => {
   expect(r.ok).toBe(false);
   expect(!r.ok && r.errors.map((e) => e.path)).toEqual(["viewer.open"]);
 });
+
+test("[store] prune takes a duration or false, and defaults to 7 days", () => {
+  const day = 86_400_000;
+  const none = load("");
+  expect(none.ok && none.config.store).toEqual({ prune: 7 * day });
+  const r = load(`[store]\nprune = "12h"\n`);
+  expect(r.ok && r.config.store).toEqual({ prune: day / 2 });
+  const off = load(`[store]\nprune = false\n`);
+  expect(off.ok && off.config.store).toEqual({ prune: false });
+});
+
+test.each([`prune = "1w"`, `prune = true`, `prune = 7`, `keep = "7d"`])("[store] %s is an error naming its key", (line) => {
+  const r = load(`[store]\n${line}\n`);
+  expect(!r.ok && r.errors.map((e) => `${e.path}: ${e.message}`)).toEqual([
+    line.startsWith("keep") ? "store.keep: unknown key" : 'store.prune: must be false or a duration like "30m", "12h" or "7d"',
+  ]);
+});

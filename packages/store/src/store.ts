@@ -24,7 +24,7 @@ export type Session = { name: string; dir: string; docs: string; feedback: strin
 /** `viewer`: another running viewer shows this session, so its new docs are already in front of the user. */
 export type SessionInfo = { name: string; label: string; latest: DocId | null; viewer: boolean };
 
-const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
+export const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
 const viewersDir = () => join(root(), "viewers");
 const ownViewerFile = () => join(viewersDir(), `${process.pid}.json`);
 

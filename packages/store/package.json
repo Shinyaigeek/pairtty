@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./prune": "./src/prune.ts",
     "./store": "./src/store.ts",
     "./types": "./src/types.ts"
   }
