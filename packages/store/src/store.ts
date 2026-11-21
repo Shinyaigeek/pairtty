@@ -30,11 +30,48 @@ const ownViewerFile = () => join(viewersDir(), `${process.pid}.json`);
 
 /**
  * The session an agent writes to. The terminal pane identifies the agent: the CLI and the MCP server
- * both see HERDR_PANE_ID (or TMUX_PANE), while Claude Code's own session id differs between them.
+ * both see HERDR_PANE_ID (or TMUX_PANE). Outside a pane, both descend from the Claude Code process;
+ * Claude Code's session id would not do, since /clear changes it for the CLI but not the MCP server.
  */
 export function agentSessionName(explicit?: string): string {
-  const raw = explicit || process.env.PAIRTTY_SESSION || process.env.HERDR_PANE_ID || process.env.TMUX_PANE || "default";
+  const raw = explicit || process.env.PAIRTTY_SESSION || process.env.HERDR_PANE_ID || process.env.TMUX_PANE || claudeSession() || "default";
   return raw.replace(/[^\w.-]/g, "_");
+}
+
+function claudeSession(): string | null {
+  const pid = agentProcess();
+  return pid === null ? null : `claude-${pid}`;
+}
+
+/** The pid of the nearest ancestor process named `claude`. The MCP server does not see CLAUDE_PID, so walk up instead. */
+export function agentProcess(): number | null {
+  let pid = process.ppid;
+  for (let hop = 0; hop < 32 && pid > 1; hop++) {
+    const p = parentAndName(pid);
+    if (!p) return null;
+    if (p.name === "claude") return pid;
+    pid = p.ppid;
+  }
+  return null;
+}
+
+function parentAndName(pid: number): { ppid: number; name: string } | null {
+  try {
+    if (process.platform === "linux") {
+      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+      // The comm before the last ")" may itself hold spaces and parentheses; state and ppid follow it.
+      const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
+      return { ppid, name: readFileSync(`/proc/${pid}/comm`, "utf8").trim() };
+    }
+    const m = /^\s*(\d+)\s+(.+)$/.exec(
+      Bun.spawnSync(["ps", "-o", "ppid=,comm=", "-p", String(pid)])
+        .stdout.toString()
+        .trim(),
+    );
+    return m ? { ppid: Number(m[1]), name: basename(m[2]!) } : null;
+  } catch {
+    return null;
+  }
 }
 
 const validName = (name: string) => /^[\w.-]+$/.test(name) && !/^\.+$/.test(name);

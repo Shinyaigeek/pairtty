@@ -16,7 +16,8 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   pairtty config                      check the config file and print what it turns on and off
 
   Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID or
-  TMUX_PANE). --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
+  TMUX_PANE), else after the Claude Code process it runs under (claude-<pid>), else default.
+  --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
   session drawn most recently unless --session pins one.
 
   The config file ($PAIRTTY_CONFIG, else $XDG_CONFIG_HOME/pairtty/config.toml) can turn

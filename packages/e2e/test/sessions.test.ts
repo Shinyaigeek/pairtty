@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { example, ROOT, useSandbox, type Env, type Pane, type Sandbox, type Viewer } from "../src/harness.ts";
+import { example, PAIRTTY, ROOT, useSandbox, type Env, type Pane, type Sandbox, type Viewer } from "../src/harness.ts";
 
 const box = useSandbox();
 
@@ -24,6 +24,31 @@ const agent = (vars: { PAIRTTY_SESSION?: string; HERDR_PANE_ID?: string; TMUX_PA
 const showAs = (t: Sandbox, vars: Parameters<typeof agent>[0], extra: string[] = []) => t.cli(["show", ...extra, "-"], { stdin: SRC, env: agent(vars) });
 const unpinned = (t: Sandbox, opts: { cols?: number; rows?: number } = {}) => t.viewer({ ...opts, env: { PAIRTTY_SESSION: undefined } });
 const viewerSessions = (t: Sandbox) => t.viewers().map((v) => v.session);
+
+async function until(what: string, check: () => boolean) {
+  const end = Date.now() + 5000;
+  while (!check()) {
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await Bun.sleep(25);
+  }
+}
+
+/**
+ * Stands in for Claude Code, whose comm is `claude`. It forwards TERM so the sandbox's kill reaches the
+ * command, and hands its stdin over through fd 3 because sh gives a background command /dev/null.
+ */
+function fakeClaude(t: Sandbox): string {
+  const bin = t.file("bin/claude", `#!/bin/sh\nexec 3<&0\n"$@" <&3 3<&- &\ntrap 'kill $!' TERM\nwait $!\n`);
+  chmodSync(bin, 0o755);
+  return bin;
+}
+
+/** The runner may itself run under Claude Code; an orphaned show has no ancestor but init. */
+async function showOrphaned(t: Sandbox) {
+  const before = t.sessions().length;
+  Bun.spawnSync(["sh", "-c", '("$@" show "$0" >/dev/null 2>&1 &)', t.file("doc.oui", SRC), ...PAIRTTY], { env: { ...t.env, ...agent({}) }, cwd: ROOT });
+  await until("the orphaned show", () => t.sessions().length > before);
+}
 
 async function untilFeedback(t: Sandbox, session: string): Promise<any[]> {
   const end = Date.now() + 5000;
@@ -213,14 +238,32 @@ test("the header labels the session with the agent's directory and pane, for the
   expect(await v.until("Drawn over MCP")).toContain(`[⇄ ${basename(ROOT)} · w5_p9]`);
 });
 
-test("an agent's session is named after its herdr pane, then its tmux pane, then default", () => {
+test("an agent's session is named after its herdr pane, then its tmux pane, then default", async () => {
   const t = box.current;
   showAs(t, { HERDR_PANE_ID: "w2:p1C", TMUX_PANE: "%3" });
   expect(t.sessions()).toEqual(["w2_p1C"]);
   showAs(t, { TMUX_PANE: "%3" });
   expect(t.sessions()).toEqual(["_3", "w2_p1C"]);
-  showAs(t, {});
+  await showOrphaned(t);
   expect(t.sessions()).toEqual(["_3", "default", "w2_p1C"]);
+});
+
+test("outside a pane, the CLI and the MCP server under one Claude Code share its session, and another Claude Code gets its own", async () => {
+  const t = box.current;
+  const claude = fakeClaude(t);
+  const out = join(t.home, "cli.out");
+  const script = 'out=$1; shift; "$@" show "$0" >"$out" && "$@" feedback --wait --timeout 10 >>"$out" && exec "$@" mcp';
+  const mcp = t.mcp({ env: agent({}), cmd: [claude, "sh", "-c", script, t.file("doc.oui", SRC), out, ...PAIRTTY] });
+  const name = `claude-${mcp.pid}`;
+  await until(name, () => t.sessions().includes(name));
+  t.appendFeedback(name, { docId: "d", statementId: "pick", kind: "choice", value: ["y"], at: "t" });
+  expect((await mcp.tool("render_ui", { source: `root = Text("Drawn over MCP")` })).isError).toBe(false);
+  expect(t.docIds(name)).toHaveLength(2);
+  expect(readFileSync(out, "utf8")).toContain(`"value":["y"]`);
+
+  const other = t.mcp({ env: agent({}), cmd: [claude, ...PAIRTTY, "mcp"] });
+  expect((await other.tool("render_ui", { source: `root = Text("Another agent")` })).isError).toBe(false);
+  expect(t.sessions()).toEqual([name, `claude-${other.pid}`].sort());
 });
 
 test("PAIRTTY_SESSION beats the pane, and --session beats both", () => {
