@@ -56,7 +56,7 @@ State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.
 
 ### Viewer: mouse and keys
 
-The viewer works with the mouse alone, and every action also has a key. It turns on SGR mouse reporting (any-motion, for hover) and bracketed paste, and turns both off on `q`, on a signal and after a crash. herdr and tmux forward the reports to the pane. While mouse reporting is on, the terminal's own text selection usually needs Shift (or Option in some Mac terminals) held; `PAIRTTY_MOUSE=0` leaves the mouse to the terminal.
+The viewer works with the mouse alone, and every action also has a key. It turns on SGR mouse reporting (any-motion, for hover) and bracketed paste, and turns both off on `q`, on a signal and after a crash. herdr and tmux forward the reports to the pane. While mouse reporting is on, the terminal's own text selection usually needs Shift (or Option in some Mac terminals) held, so the viewer selects text itself: drag over it and the release copies it. A copy goes to the terminal as OSC 52 and also to a local clipboard tool when one is installed (`wl-copy` under Wayland, `xclip`, `xsel` or `pbcopy`). tmux passes OSC 52 on only with `set -g set-clipboard on`; without it the local tool does the job. `PAIRTTY_CLIPBOARD` names another clipboard command, and `PAIRTTY_CLIPBOARD=0` turns the local tool off. `PAIRTTY_MOUSE=0` leaves the mouse to the terminal.
 
 | Mouse                                                           | Action                                                     |
 | --------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -67,6 +67,7 @@ The viewer works with the mouse alone, and every action also has a key. It turns
 | Click an Input field, or its `✓ sent` line to change the answer | Type into it                                               |
 | `[Send]` / `[Cancel]` under a box                               | Send / discard it                                          |
 | Footer `[Prev]` `[Next]` `[Ask]` `[Unfocus]`                    | Previous / next doc, ask the agent a question, clear focus |
+| Drag over text                                                  | Select it; the release copies it to the clipboard          |
 
 | Key                        | Action                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------ |
@@ -77,6 +78,7 @@ The viewer works with the mouse alone, and every action also has a key. It turns
 | Tab / Shift-Tab            | Focus the next / previous statement                                                  |
 | `c`                        | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
 | `a`                        | Ask the agent a free-form question                                                   |
+| `y`                        | Copy the focused statement's text (the whole doc when nothing is focused)            |
 | arrows, `space`, Enter     | On a focused Choice: move, select, send                                              |
 | Enter                      | On a focused Input: start typing                                                     |
 | Esc                        | Unfocus                                                                              |
