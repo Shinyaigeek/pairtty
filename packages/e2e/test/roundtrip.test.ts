@@ -47,7 +47,17 @@ test("MCP: an agent renders, the user answers a Choice with the mouse, await_fee
   await v.until("Which store?");
   const reply = m.tool("await_feedback", { timeout_s: 15 });
   await answerWithMouse(v, "Postgres");
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "pick", kind: "choice", value: ["Postgres"], at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([
+    {
+      docId: doc,
+      statementId: "pick",
+      statement: 'pick = Choice("Which store?", ["Redis", "Postgres"])',
+      kind: "choice",
+      value: ["Postgres"],
+      title: "Pick a store",
+      at: expect.any(String),
+    },
+  ]);
 });
 
 test("MCP: a multi Choice sends every toggled option, clicked on and off", async () => {
@@ -67,7 +77,16 @@ test("MCP: a multi Choice sends every toggled option, clicked on and off", async
   v.click("[x] alerts");
   await v.until("[ ] alerts");
   v.click("[Send]", { below: "Also set up:" });
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "extras", kind: "choice", value: ["metrics", "runbook"], at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([
+    {
+      docId: doc,
+      statementId: "extras",
+      statement: 'extras = Choice("Also set up:", ["metrics", "alerts", "runbook"], true)',
+      kind: "choice",
+      value: ["metrics", "runbook"],
+      at: expect.any(String),
+    },
+  ]);
 });
 
 test("MCP: an Input answered with keys comes back as input feedback", async () => {
@@ -82,7 +101,9 @@ test("MCP: an Input answered with keys comes back as input feedback", async () =
   await v.until("Enter send");
   v.type("48h");
   v.keys("Enter");
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "ttl", kind: "input", text: "48h", at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([
+    { docId: doc, statementId: "ttl", statement: 'ttl = Input("What TTL?", "e.g. 24h")', kind: "input", text: "48h", at: expect.any(String) },
+  ]);
   await v.until("sent: 48h");
 });
 
@@ -99,7 +120,9 @@ test("MCP: an Input answered with the mouse comes back as input feedback", async
   v.type("二日");
   await v.until("二日");
   v.click("[Send]", { below: "What TTL?" });
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "ttl", kind: "input", text: "二日", at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([
+    { docId: doc, statementId: "ttl", statement: 'ttl = Input("What TTL?", "e.g. 24h")', kind: "input", text: "二日", at: expect.any(String) },
+  ]);
 });
 
 test("MCP: a comment on a statement, typed with keys, carries that statement's id", async () => {
@@ -114,7 +137,27 @@ test("MCP: a comment on a statement, typed with keys, carries that statement's i
   await v.until("Enter send");
   v.type("ここは 5k です");
   v.keys("Enter");
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "context", kind: "comment", text: "ここは 5k です", at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([
+    { docId: doc, statementId: "context", statement: 'context = Text("~2k writes/s")', kind: "comment", text: "ここは 5k です", at: expect.any(String) },
+  ]);
+});
+
+test("CLI: feedback carries the commented statement's source and the doc's title", async () => {
+  const t = box.current;
+  const context = `context = Text("Session store:\n~2k writes/s, 24h TTL.")`;
+  t.show({ source: `title = "Pick a database"\nroot = Stack([context, pick_db])\n${context}\npick_db = Choice("Which one?", ["Redis", "Postgres"])` });
+  const [doc] = t.docIds();
+  const v = t.viewer();
+  await v.until("~2k writes/s");
+  v.keys("Tab", "c");
+  await v.until("Enter send");
+  v.type("5k writes/s, not 2k");
+  v.keys("Enter");
+  await v.until("comment sent");
+  const r = t.cli(["feedback"]);
+  expect(jsonLines(r.out)).toEqual([
+    { docId: doc, statementId: "context", kind: "comment", text: "5k writes/s, not 2k", statement: context, title: "Pick a database", at: expect.any(String) },
+  ]);
 });
 
 test("MCP: a comment through the hover 💬 and Send carries that statement's id", async () => {
@@ -132,7 +175,9 @@ test("MCP: a comment through the hover 💬 and Send carries that statement's id
   v.type("5k, not 2k");
   await v.until("5k, not 2k");
   v.click("[Send]", { below: "~2k writes/s" });
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, statementId: "context", kind: "comment", text: "5k, not 2k", at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([
+    { docId: doc, statementId: "context", statement: 'context = Text("~2k writes/s")', kind: "comment", text: "5k, not 2k", at: expect.any(String) },
+  ]);
 });
 
 test("MCP: a comment with nothing focused lands on root", async () => {
@@ -162,7 +207,7 @@ test("MCP: a question through the footer Ask has no statementId", async () => {
   v.type("why not both?");
   await v.until("why not both?");
   v.click("[Send]", { below: "why not both?" });
-  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, kind: "ask", text: "why not both?", at: expect.any(String) }]);
+  expect(jsonLines((await reply).text)).toEqual([{ docId: doc, kind: "ask", text: "why not both?", title: "Pick a store", at: expect.any(String) }]);
 });
 
 test("a cancelled comment sends nothing", async () => {
@@ -194,7 +239,17 @@ test("CLI: show, a keyboard answer, and feedback --wait", async () => {
   await answerSecondOptionWithKeys(v);
   const r = await waiter;
   expect(r.code).toBe(0);
-  expect(jsonLines(r.out)).toEqual([{ docId: doc, statementId: "pick", kind: "choice", value: ["Postgres"], at: expect.any(String) }]);
+  expect(jsonLines(r.out)).toEqual([
+    {
+      docId: doc,
+      statementId: "pick",
+      statement: 'pick = Choice("Which store?", ["Redis", "Postgres"])',
+      kind: "choice",
+      value: ["Postgres"],
+      title: "Pick a store",
+      at: expect.any(String),
+    },
+  ]);
 });
 
 test("CLI: show, a mouse answer, and feedback --wait", async () => {
@@ -207,7 +262,17 @@ test("CLI: show, a mouse answer, and feedback --wait", async () => {
   await answerWithMouse(v, "Redis");
   const r = await waiter;
   expect(r.code).toBe(0);
-  expect(jsonLines(r.out)).toEqual([{ docId: doc, statementId: "pick", kind: "choice", value: ["Redis"], at: expect.any(String) }]);
+  expect(jsonLines(r.out)).toEqual([
+    {
+      docId: doc,
+      statementId: "pick",
+      statement: 'pick = Choice("Which store?", ["Redis", "Postgres"])',
+      kind: "choice",
+      value: ["Redis"],
+      title: "Pick a store",
+      at: expect.any(String),
+    },
+  ]);
 });
 
 test("the agent renders a new doc in response, the viewer follows, and the next answer names the new doc", async () => {
@@ -229,7 +294,17 @@ test("the agent renders a new doc in response, the viewer follows, and the next 
 
   const followUp = m.tool("await_feedback", { timeout_s: 15 });
   await answerWithMouse(v, "24h", "Which TTL?");
-  expect(jsonLines((await followUp).text)).toEqual([{ docId: second, statementId: "next_q", kind: "choice", value: ["24h"], at: expect.any(String) }]);
+  expect(jsonLines((await followUp).text)).toEqual([
+    {
+      docId: second,
+      statementId: "next_q",
+      statement: 'next_q = Choice("Using Postgres. Which TTL?", ["1h", "24h"])',
+      kind: "choice",
+      value: ["24h"],
+      title: "TTL",
+      at: expect.any(String),
+    },
+  ]);
 });
 
 test("an answer given to an older doc in history names that older doc", async () => {
