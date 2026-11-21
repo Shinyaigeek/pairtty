@@ -1,5 +1,6 @@
-import { charWidth, strWidth } from "@pairtty/ui/text/width";
+import { charWidth, sliceCells, strWidth } from "@pairtty/ui/text/width";
 import { invert } from "./ansi.ts";
+import type { Editor } from "./editor.ts";
 import type { State } from "./state.ts";
 import { view, type View } from "./view.ts";
 
@@ -31,8 +32,14 @@ export function findMatches(lines: string[], query: string): Match[] {
 }
 
 export const PROMPT = " /";
-const COUNTER_ROOM = 1 + "match 999/999".length;
-export const queryWidth = (s: State) => s.cols - strWidth(PROMPT) - COUNTER_ROOM;
+
+/** The query as the one-line footer field shows it: the cells that fit between the prompt and the counter, slid so the caret stays in view. */
+export function queryField(s: State, editor: Editor): { text: string; caret: number; start: number } {
+  const room = Math.max(1, s.cols - strWidth(PROMPT) - 2 - strWidth(counter(s)));
+  const col = strWidth(editor.text.slice(0, editor.cursor));
+  const start = Math.max(0, col - room + 1);
+  return { text: sliceCells(editor.text, start, start + room), caret: col - start, start };
+}
 
 let memo: { view: View; query: string; matches: Match[] } | null = null;
 

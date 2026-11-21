@@ -629,8 +629,8 @@ const footerText = (s: State) => screenText(s).at(-1)!;
 
 test("h lists the docs newest first with ● on the one on screen, and fills time and title once summarized", () => {
   const r = reduce(threeDocs(), { type: "key", key: ch("h") });
-  expect(r.effects).toEqual([{ type: "summarize", ids: ["d1", "d2", "d3"] as DocId[] }]);
-  expect(listRows(r.state)).toEqual(["▌ ● --:--  …", "    --:--  …", "    --:--  …"]);
+  expect(r.effects).toEqual([{ type: "summarize", ids: ["d1", "d2"] as DocId[] }]);
+  expect(listRows(r.state)).toEqual(["▌ ● 23:59  hello", "    --:--  …", "    --:--  …"]);
   expect(footerText(r.state)).toContain("Enter open · j/k move · Esc close");
   const filled = reduce(r.state, { type: "summaries", docs: HISTORY }).state;
   expect(listRows(filled)).toEqual(["▌ ● 23:59  hello", "    10:30  Second one", "    09:05  untitled"]);
@@ -655,7 +655,7 @@ test("Esc and h close the history list and leave the doc's scroll where it was",
   expect(s.scroll).toBe(2);
   for (const close of [{ name: "escape" } as Key, ch("h")]) {
     const r = drive(s, keys(ch("h"), ch("j"), close));
-    expect(r.effects).toEqual([{ type: "summarize", ids: ["d1", "d2", "d3"] as DocId[] }]);
+    expect(r.effects).toEqual([{ type: "summarize", ids: ["d1", "d2"] as DocId[] }]);
     expect(r.state.scroll).toBe(2);
     expect(screenText(r.state)).toEqual(screenText(s));
   }
@@ -727,13 +727,61 @@ test("search without a match keeps the view and says so; n before any search say
   expect(styled(drive(s, keys(ch("/"), { name: "enter" })).state)).toBe(styled(s));
 });
 
-test("a paste goes into the search field, and a click ends typing", () => {
+test("a paste goes into the search field, a click on the field moves the caret, and a click in the doc ends typing", () => {
   const s = drive(mouseDoc(LONG, 80, 12), keys(ch("/"))).state;
   const pasted = reduce(s, { type: "paste", text: "NEEDLE" }).state;
   expect(footerText(pasted)).toMatch(/^ \/NEEDLE +match 1\/2 $/);
+  const caret = reduce(pasted, press({ x: 2 + 3, y: 11 }));
+  expect(caret.effects).toEqual([]);
+  expect(frame(caret.state).cursor).toEqual({ row: 11, col: 2 + 3 });
+  expect(footerText(caret.state)).toMatch(/^ \/NEEDLE +match 1\/2 $/);
   const clicked = reduce(pasted, press({ x: 10, y: 3 })).state;
   expect(footerText(clicked)).toContain("/NEEDLE · match 1/2");
   expect(styled(clicked)).toContain("\x1b[7mNeedle\x1b[27m");
+});
+
+test("a new doc while a query is being typed does not pull the user away", () => {
+  const s = drive(mouseDoc(LONG, 80, 12), typeText("/nee")).state;
+  const r = reduce(s, { type: "docs", ids: ["d0", "d1", "d2"] as DocId[] });
+  expect(r.effects).toEqual([]);
+  expect(footerText(r.state)).toMatch(/^ \/nee +match 1\/2 $/);
+  const more = drive(r.state, typeText("dle")).state;
+  expect(footerText(more)).toMatch(/^ \/needle +match 1\/2 $/);
+  expect(footerText(drive(more, keys({ name: "enter" })).state)).toContain("1 newer doc");
+});
+
+test("a query longer than the footer slides so the caret stays in view", () => {
+  const s = drive(mouseDoc(LONG, 20, 12), typeText("/needlexyzxyz")).state;
+  expect(footerText(s)).toMatch(/^ \/exyzxyz +no match $/);
+  expect(frame(s).cursor).toEqual({ row: 11, col: 2 + 7 });
+  const home = drive(s, keys({ name: "home" })).state;
+  expect(footerText(home)).toMatch(/^ \/needlexy +no match $/);
+  expect(frame(home).cursor).toEqual({ row: 11, col: 2 });
+});
+
+const manyDocs = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    ...doc(`d${String(i + 1).padStart(2, "0")}`, `root = Text("doc-${String(i + 1).padStart(2, "0")}")`),
+    createdAt: clockAt(1, i),
+  }));
+const cursorRow = (s: State) => screenText(s).find((l) => l.startsWith("▌"));
+
+test("a long history list keeps the cursor on screen through page keys, g/G, and a resize", () => {
+  const docs = manyDocs(30);
+  let s = initial({ cols: 60, rows: 10, images: false, session: "t", pinned: true });
+  s = reduce(s, { type: "docs", ids: docs.map((d) => d.id) }).state;
+  s = drive(s, [{ type: "loaded", doc: docs[29]! }, ...keys(ch("h")), { type: "summaries", docs }]).state;
+  const seen = (keys_: Key[]) => {
+    s = drive(s, keys(...keys_)).state;
+    return [cursorRow(s)?.replace(/.*doc-/, "doc-"), screenText(s)[1]!.replace(/.*doc-/, "doc-")];
+  };
+  expect(seen([ch("G")])).toEqual(["doc-01", "doc-08"]);
+  expect(seen([{ name: "pageup" }])).toEqual(["doc-08", "doc-08"]);
+  expect(seen([ch("g")])).toEqual(["doc-30", "doc-30"]);
+  expect(seen([ch("j"), ch("j"), ch("j"), ch("j"), ch("j"), ch("j"), ch("j"), ch("j")])).toEqual(["doc-22", "doc-29"]);
+  s = reduce(s, { type: "resize", cols: 60, rows: 6 }).state;
+  expect(cursorRow(s)).toContain("doc-22");
+  expect(screenText(s)).toHaveLength(6);
 });
 
 test("h, /, n and N typed into an open comment box go into its text and open nothing", () => {

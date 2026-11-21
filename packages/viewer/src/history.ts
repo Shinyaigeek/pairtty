@@ -6,9 +6,16 @@ import type { Region } from "./frame.ts";
 import type { DocSummary, Mode, State } from "./state.ts";
 import { contentWidth, viewHeight } from "./view.ts";
 
+// A title is agent text headed for one terminal row, so control bytes and line breaks become spaces.
+const oneLine = (t: string) =>
+  t
+    .replace(/[\x00-\x1f\x7f-\x9f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export function summarize(doc: Doc): DocSummary {
   const literal = /"((?:[^"\\]|\\.)*)"/.exec(doc.source)?.[1];
-  return { title: doc.title || literal || "untitled", createdAt: doc.createdAt };
+  return { title: oneLine(doc.title ?? "") || oneLine(literal ?? "") || "untitled", createdAt: doc.createdAt };
 }
 
 /** The list runs newest first, so this maps a doc index to its list row and a list row back to its doc index. */

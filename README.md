@@ -93,7 +93,7 @@ The viewer has a dark and a light palette. With `auto`, the default, it asks the
 | `g` / `G`, Home / End      | Top / bottom                                                                         |
 | `[` / `]`                  | Previous / next doc in history                                                       |
 | `h`                        | Open the history list (`j` / `k` move, Enter opens, Esc or `h` closes)               |
-| `/`                        | Search the text on screen (Enter keeps the matches, Esc clears them)                 |
+| `/`                        | Search the drawn text of the doc (Enter keeps the matches, Esc clears them)          |
 | `n` / `N`                  | Next / previous match                                                                |
 | Tab / Shift-Tab            | Focus the next / previous statement                                                  |
 | `c`                        | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
@@ -108,7 +108,7 @@ Comment, ask and Input boxes are one text field. It wraps at the pane width, cou
 
 `h` lists this session's docs, newest first, with each doc's title or first text, its time, and a mark on the one on screen. `/` searches the text as it is drawn, not the source, so what you see is what matches. The search ignores case. The viewer paints every match in reverse video, scrolls to the first one, and counts them in the footer.
 
-While you look at an older doc, new docs do not pull you away. The footer says how many are newer and `]` gets there. The same holds while a box has text in it, so a new doc never throws away what you were typing. Text you leave in a box stays with its doc: go to another doc or session and back, and it is there. It lives in the viewer's memory, so quitting drops it.
+While you look at an older doc, new docs do not pull you away. The footer says how many are newer and `]` gets there. The same holds while a box has text in it, while you type a search, and while the history list is open, so a new doc never throws away what you were typing or picking. Text you leave in a box stays with its doc: go to another doc or session and back, and it is there. It lives in the viewer's memory, so quitting drops it.
 
 ## OpenUI Lang
 

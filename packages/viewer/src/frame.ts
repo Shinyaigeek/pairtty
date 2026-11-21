@@ -4,9 +4,8 @@ import { clipLine, padLine, span, type Line } from "@pairtty/ui/text/span";
 import { strWidth, truncate } from "@pairtty/ui/text/width";
 import type { StatementId } from "@pairtty/store/types";
 import { invert, lineToAnsi, sgr } from "./ansi.ts";
-import { fieldWidth, layoutEditor } from "./editor.ts";
 import { historyRows } from "./history.ts";
-import { counter, highlightLine, matches, PROMPT, queryWidth } from "./search.ts";
+import { counter, highlightLine, matches, PROMPT, queryField } from "./search.ts";
 import { cellsOf } from "./select.ts";
 import type { State } from "./state.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight, type FieldKey } from "./view.ts";
@@ -70,8 +69,8 @@ function hint(s: State): string {
   const box = s.active && display(s).rows.find((r) => r.kind === "field" && r.box.key === s.active);
   if (box && box.kind === "field") return `${newer && `${newer} · `}Enter send · ${box.box.multiline ? "^J newline · " : ""}Esc cancel`;
   if (s.notice) return s.notice;
-  if (s.mode.kind === "search") return `/${s.mode.editor.text} · ${counter(s)} · n next · N prev · Esc clear`;
   const lead = newer && `${newer}: press ] to view · `;
+  if (s.mode.kind === "search") return `${lead}/${s.mode.editor.text} · ${counter(s)} · n next · N prev · Esc clear`;
   const focused = v?.focusables.find((f) => f.id === s.focus);
   if (!focused) return `${lead}Tab focus · c comment${s.sessions.length > 1 ? " · s session" : ""} · q quit`;
   const meta = registry[focused.kind];
@@ -201,12 +200,11 @@ export function frame(s: State): Frame {
   }
 
   if (s.mode.kind === "search" && s.mode.typing) {
-    const field = layoutEditor(s.mode.editor, queryWidth(s));
-    const text = field.rows[field.cursor.row]!.text;
+    const { text, caret } = queryField(s, s.mode.editor);
     const count = counter(s);
-    const pad = " ".repeat(Math.max(0, s.cols - strWidth(PROMPT) - 1 - fieldWidth(text) - strWidth(count)));
+    const pad = " ".repeat(Math.max(0, s.cols - strWidth(PROMPT) - 1 - strWidth(text) - strWidth(count)));
     const footer = bar([span(PROMPT, { fg: "accent", bold: true }), span(text + pad, { fg: "fg" }), span(count, { fg: "muted" })], s.cols);
-    return { lines: [header, ...body, footer], images, cursor: { row: 1 + h, col: strWidth(PROMPT) + field.cursor.col }, regions };
+    return { lines: [header, ...body, footer], images, cursor: { row: 1 + h, col: strWidth(PROMPT) + caret }, regions };
   }
 
   const buttons: Line = [span(" ")];
