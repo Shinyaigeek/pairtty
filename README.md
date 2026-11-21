@@ -50,6 +50,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout). |
 | `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                    |
 | `pairtty clear`                                    | Delete this session's docs and feedback.                                                        |
+| `pairtty prune [--older-than 7d] [--dry-run]`      | Remove sessions and docs idle for longer than that (`30m`, `12h`, `7d`). See below.             |
 | `pairtty mcp`                                      | Stdio MCP server for agents.                                                                    |
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
 | `pairtty update [--version vX.Y.Z]`                | Replace this binary with the latest release, or the one named. See [Install](#install).         |
@@ -60,6 +61,8 @@ Each agent draws in its own session, so two agents never overwrite each other's 
 A viewer shows one session at a time, and several viewers can run, for example one per agent. `pairtty view` opens on the session that drew most recently, or on `--session NAME`, and stays there. When another session draws, the header's `[⇄ …]` button shows `● N`, unless another viewer already shows that session; press `s` or click it to switch. Answers and comments go back to the session on screen.
 
 State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.json`, `feedback.jsonl`, the consumed-feedback `cursor`, and `meta.json` (the agent's directory, for the label). `~/.pairtty/viewers/<pid>.json` records which session each running viewer shows. There is no daemon; the filesystem is the bus.
+
+A session's last activity is the newest mtime of its docs, `feedback.jsonl` and `meta.json`. `pairtty prune` removes each session idle for longer than `--older-than` (the config's `[store] prune`, else 7 days), and in the sessions it keeps, removes the docs older than that which no unconsumed feedback refers to. It never touches a session a running viewer shows, and it keeps a `claude-<pid>` session whose process still runs and the current session while it has unconsumed feedback. It removes only the files pairtty writes. `--dry-run` prints what it would remove. Once a day, `pairtty show` and `render_ui` run the same prune in a detached process after they store the doc, so the agent never waits for it; `~/.pairtty/last-prune` records when, and on other days the check is one `stat`. `PAIRTTY_PRUNE=0` or `prune = false` turns the daily prune off.
 
 ### Viewer: mouse and keys
 
@@ -256,6 +259,9 @@ open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zelli
 direction = "right" # where the new pane goes: right or down
 ratio = 0.4 # optional: the new pane's share of the split
 focus = false # whether the new pane takes focus
+
+[store]
+prune = "7d" # how long a session or doc stays idle before the daily prune removes it; false turns the daily prune off
 ```
 
 A turned-off built-in is gone from `pairtty guide` and `get_ui_guide`, and a program that calls it is rejected with ``<stdin>:3: `Image` is turned off in ~/.config/pairtty/config.toml``.
@@ -362,7 +368,7 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 @pairtty/store  <-  @pairtty/ui  <-  @pairtty/viewer  <-  pairtty (packages/cli)
 ```
 
-- `packages/store` is the filesystem bus and the `Doc` and `Feedback` types.
+- `packages/store` is the filesystem bus and the `Doc` and `Feedback` types. `prune.ts` decides what `pairtty prune` removes, as a pure function over a listing of the sessions.
 - `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers and the width table. `kitty.ts` is the kitty placeholder encoding.
 - `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
 - `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `panes.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update.ts` is `pairtty update`, and `version.ts` compares versions and finds the plugin's.
