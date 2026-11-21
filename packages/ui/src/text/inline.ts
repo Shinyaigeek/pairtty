@@ -3,19 +3,32 @@ import { charWidth, strWidth } from "./width.ts";
 
 type Style = Omit<Span, "text">;
 
-/** Parse inline markup: **bold**, `code`, _em_. Unclosed markers stay literal. */
+const unescape = (text: string) => text.replace(/\\([*_`\\])/g, "$1");
+
+/** Parse inline markup: **bold**, `code`, _em_. A backslash before `*`, `_`, a backtick or a backslash is that character. Unclosed markers stay literal. */
 export function inline(text: string, base: Style = {}): Span[] {
   const out: Span[] = [];
-  const re = /\*\*(.+?)\*\*|`([^`]+)`|(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu;
+  const re = /\\([*_`\\])|\*\*((?:\\.|[^\\])+?)\*\*|`([^`]+)`|(?<![\p{L}\p{N}])_((?:\\.|[^\\])+?)_(?![\p{L}\p{N}])/gu;
+  let plain = "";
+  const flush = () => {
+    if (plain) out.push(span(plain, base));
+    plain = "";
+  };
   let last = 0;
   for (const m of text.matchAll(re)) {
-    if (m.index! > last) out.push(span(text.slice(last, m.index), base));
-    if (m[1] !== undefined) out.push(span(m[1], { ...base, bold: true }));
-    else if (m[2] !== undefined) out.push(span(m[2], { ...base, fg: "code" }));
-    else out.push(span(m[3]!, { ...base, italic: true }));
+    plain += text.slice(last, m.index);
     last = m.index! + m[0].length;
+    if (m[1] !== undefined) {
+      plain += m[1];
+      continue;
+    }
+    flush();
+    if (m[2] !== undefined) out.push(span(unescape(m[2]), { ...base, bold: true }));
+    else if (m[3] !== undefined) out.push(span(m[3], { ...base, fg: "code" }));
+    else out.push(span(unescape(m[4]!), { ...base, italic: true }));
   }
-  if (last < text.length) out.push(span(text.slice(last), base));
+  plain += text.slice(last);
+  flush();
   return out;
 }
 
