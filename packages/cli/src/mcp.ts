@@ -71,7 +71,7 @@ const tools: Record<string, Tool> = {
   await_feedback: {
     description:
       "Wait for the user's response in the viewer: Choice answers, Input answers, comments on blocks, or free-form questions. " +
-      "Returns JSON lines with docId, statementId (the statement name), kind (choice, input, comment, ask) and the text or chosen values.",
+      "Returns JSON lines with docId, statementId (the statement name), kind (choice, input, comment, ask), the text or chosen values, statement (that statement's source) and the doc's title.",
     inputSchema: {
       type: "object",
       properties: { timeout_s: { type: "number", description: "seconds to wait (default 300)" } },

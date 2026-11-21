@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { check, formatErrors } from "../src/lang.ts";
+import { check, formatErrors, statementSource } from "../src/lang.ts";
 import { guide } from "../src/guide.ts";
 import { COMPONENTS } from "../src/registry.tsx";
 import { ROOT } from "./helpers.ts";
@@ -56,6 +56,14 @@ test("a valid program yields its title, statement ids and unreachable-statement 
 test("null skips an optional positional argument; strings may span lines", () => {
   expect(check(`root = LineChart([["p95", [1, 2]]], "t", null, ["a", "b"])`, { baseDir: ROOT }).ok).toBe(true);
   expect(check(`root = Tree("src/\n  a.ts\ntest/")`, { baseDir: ROOT }).ok).toBe(true);
+});
+
+test("statementSource returns a statement as written, continuation lines included", () => {
+  const src = `title = "Pick"\nroot = Stack([context, tree, pick])\ncontext = Text("~2k writes/s")\ntree = Tree("src/\n  x = 1\ntest/")\n\npick = Choice("Which?", [\n  "Redis",\n  "Postgres"\n])\n`;
+  expect(statementSource(src, "context")).toBe(`context = Text("~2k writes/s")`);
+  expect(statementSource(src, "tree")).toBe(`tree = Tree("src/\n  x = 1\ntest/")`);
+  expect(statementSource(src, "pick")).toBe(`pick = Choice("Which?", [\n  "Redis",\n  "Postgres"\n])`);
+  expect(statementSource(src, "missing")).toBeUndefined();
 });
 
 test("every component's own example validates", () => {

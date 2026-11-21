@@ -5,6 +5,8 @@ import { frame } from "./frame.ts";
 import { answersQuery, deleteImage, QUERY, transmit } from "@pairtty/ui/kitty";
 import { inputReader } from "./keys.ts";
 import type { CellPx } from "@pairtty/ui/context";
+import { statementSource } from "@pairtty/ui/lang";
+import type { Doc, FeedbackDraft } from "@pairtty/store/types";
 import { initial, reduce, type Effect, type Event, type State } from "./state.ts";
 
 const out = (s: string) => process.stdout.write(s);
@@ -36,6 +38,12 @@ function copyToClipboard(text: string) {
   try {
     Bun.spawn(tool, { stdin: new TextEncoder().encode(text), stdout: "ignore", stderr: "ignore" });
   } catch {}
+}
+
+/** What an item is about, from the doc it was sent on, so the agent can still tell after its context is gone. */
+function about(doc: Doc | null, fb: FeedbackDraft): { statement?: string; title?: string } {
+  if (doc?.id !== fb.docId) return {};
+  return { statement: "statementId" in fb ? statementSource(doc.source, fb.statementId) : undefined, title: doc.title };
 }
 
 /** Ask the terminal whether it speaks kitty graphics and how big a cell is. PAIRTTY_IMAGES=1/0 overrides. */
@@ -104,7 +112,7 @@ export async function runViewer(pin: string | null) {
     for (const e of effects) {
       if (e.type === "quit") return quit(0);
       if (e.type === "copy") copyToClipboard(e.text);
-      if (e.type === "emit") appendFeedback(ch, { ...e.feedback, at: new Date().toISOString() });
+      if (e.type === "emit") appendFeedback(ch, { ...e.feedback, ...about(state.doc, e.feedback), at: new Date().toISOString() });
       if (e.type === "switch") {
         ch = session(e.session);
         claimViewer(ch);

@@ -91,7 +91,14 @@ test("Esc removes the focus and the next c comments on root, not on the old focu
   await caretShown(v);
   v.type("whole doc");
   v.keys("Enter");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "root", kind: "comment", text: "whole doc", at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "root",
+    statement: "root = Stack([alpha, bravo, charlie])",
+    kind: "comment",
+    text: "whole doc",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("Tab stops at the statements inside Stack and Row, never at the containers themselves", async () => {
@@ -140,8 +147,10 @@ test("c comments on the focused statement, Japanese text intact", async () => {
   expect(await t.onlyFeedback()).toEqual({
     docId: id,
     statementId: "context",
+    statement: 'context = Text("I need a store for **session data**: ~2k writes/s, 24h TTL, losing a few seconds on crash is fine.")',
     kind: "comment",
     text: "ここは 2k writes/s じゃなくて 5k です",
+    title: "Pick a database",
     at: FEEDBACK_AT,
   });
 });
@@ -155,7 +164,14 @@ test("c with nothing focused comments on root", async () => {
   await caretShown(v);
   v.type("the whole thing");
   v.keys("Enter");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "root", kind: "comment", text: "the whole thing", at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "root",
+    statement: "root = Stack([alpha, bravo, charlie])",
+    kind: "comment",
+    text: "the whole thing",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("c on a focused Choice comments on it instead of answering it", async () => {
@@ -168,7 +184,14 @@ test("c on a focused Choice comments on it instead of answering it", async () =>
   await caretShown(v);
   v.type("neither");
   v.keys("Enter");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "pick", kind: "comment", text: "neither", at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "pick",
+    statement: 'pick = Choice("Which?", ["Red", "Blue"])',
+    kind: "comment",
+    text: "neither",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("a comment made on an older doc comes back with that doc's id", async () => {
@@ -201,7 +224,7 @@ test("a asks a free-form question: no statementId, and a blocked feedback --wait
   v.keys("Enter");
   const r = await waiter;
   expect(r.code).toBe(0);
-  expect(JSON.parse(r.out.trim())).toEqual({ docId: id, kind: "ask", text: "why not both?", at: FEEDBACK_AT });
+  expect(JSON.parse(r.out.trim())).toEqual({ docId: id, kind: "ask", text: "why not both?", title: "Pick a database", at: FEEDBACK_AT });
 });
 
 test("Choice: arrows move and Enter sends the option under the cursor", async () => {
@@ -213,7 +236,15 @@ test("Choice: arrows move and Enter sends the option under the cursor", async ()
   v.keys("Down", "Down", "Enter");
   const s = await v.until("✓ sent: Let me think");
   expect(s).toContain("✓ sent: Let me think");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "pick_db", kind: "choice", value: ["Let me think"], at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "pick_db",
+    statement: 'pick_db = Choice("Which one should I wire up?", ["Redis", "Postgres", "Let me think"])',
+    kind: "choice",
+    value: ["Let me think"],
+    title: "Pick a database",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("Choice: Up moves back up", async () => {
@@ -258,7 +289,15 @@ test("multi Choice: space toggles each option and Enter sends all the picks", as
   v.keys("Space", "Down", "Down", "Space", "Enter");
   const s = await v.until("sent: metrics, a runbook");
   expect(s).toContain("✓ sent: metrics, a runbook");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "extras", kind: "choice", value: ["metrics", "a runbook"], at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "extras",
+    statement: 'extras = Choice("Also set up:", ["metrics", "alerts", "a runbook"], true)',
+    kind: "choice",
+    value: ["metrics", "a runbook"],
+    title: "Pick a database",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("multi Choice: a second space on an option takes it back out", async () => {
@@ -310,7 +349,14 @@ test("Input: Enter on the focused field starts typing and Enter sends the answer
   v.keys("Enter");
   const s = await v.until("✓ sent: 48h");
   expect(s).not.toContain("e.g. 24h");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "ttl", kind: "input", text: "48h", at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "ttl",
+    statement: 'ttl = Input("What TTL?", "e.g. 24h")',
+    kind: "input",
+    text: "48h",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("Input: until Enter starts typing, keys on the focused field are not text", async () => {

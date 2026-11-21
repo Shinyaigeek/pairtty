@@ -82,6 +82,19 @@ export function scan(src: string): Scan {
   return out;
 }
 
+/** A statement's source as written, from its `name =` line up to the next statement, including the continuation lines of a multi-line string. */
+export function statementSource(src: string, id: string): string | undefined {
+  const starts = scan(src).statements;
+  const start = starts.get(id);
+  if (start === undefined) return undefined;
+  const next = Math.min(Infinity, ...[...starts.values()].filter((l) => l > start));
+  return src
+    .split("\n")
+    .slice(start - 1, next === Infinity ? undefined : next - 1)
+    .join("\n")
+    .trimEnd();
+}
+
 function distance(a: string, b: string): number {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j++) d[0]![j] = j;
