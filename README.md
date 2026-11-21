@@ -76,6 +76,7 @@ The viewer has a dark and a light palette. With `auto`, the default, it asks the
 | Click a block                                                   | Focus it (the innermost block under the pointer)           |
 | `💬` at the right edge of the hovered or focused block          | Open a comment box under the block                         |
 | Click a Choice option, then `[Send]`                            | Pick it (toggle it in a multi Choice), then send           |
+| Click a Choice's other option                                   | Type the answer into the field it opens                    |
 | Click an Input field, or its `✓ sent` line to change the answer | Type into it                                               |
 | `[Send]` / `[Cancel]` under a box                               | Send / discard it                                          |
 | Footer `[Prev]` `[Next]` `[Ask]` `[Unfocus]`                    | Previous / next doc, ask the agent a question, clear focus |
@@ -91,7 +92,7 @@ The viewer has a dark and a light palette. With `auto`, the default, it asks the
 | `c`                        | Comment on the focused statement (the whole doc, as `root`, when nothing is focused) |
 | `a`                        | Ask the agent a free-form question                                                   |
 | `y`                        | Copy the focused statement's text (the whole doc when nothing is focused)            |
-| arrows, `space`, Enter     | On a focused Choice: move, select, send                                              |
+| arrows, `space`, Enter     | On a focused Choice: move, select, send; on its other option, start typing           |
 | Enter                      | On a focused Input: start typing                                                     |
 | Esc                        | Unfocus                                                                              |
 | `q`                        | Quit and restore the terminal                                                        |
@@ -130,7 +131,7 @@ Components, grouped as in `examples/`:
 - Charts: `BarChart`, `Sparkline`, `LineChart` (braille), `Progress`.
 - Code: `Code` with light highlighting, `Diff` for unified diffs.
 - Media: `Image` for PNG files.
-- Interactive: `Choice`, single or multi, and `Input`, a free-text answer. Any statement can take a comment.
+- Interactive: `Choice`, single or multi, with an optional free-text other, and `Input`, a free-text answer. Any statement can take a comment.
 
 <details>
 <summary>Each group as the viewer draws it, 100 columns wide</summary>
@@ -221,8 +222,9 @@ What a component can use, all in `packages/ui/src/context.tsx` and `packages/ui/
 - `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup, breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
 - `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`packages/ui/src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
 - `useRenderOpts()` gives the doc's `baseDir`, whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
-- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
+- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action, typed)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
 - A component that asks for free text passes `field: (props) => ({ placeholder, multiline })` instead. The viewer draws its text field under the statement and sends the answer as `input` feedback. The component reads `{ sent }` from `local` to show the answer. `Input` is the one example.
+- An interactive component can also open a one-line field of its own. Its `interactive.field(props)` gives the placeholder, a step returns `field: { open: text }` or `field: "close"`, and `key` and `click` get the field's text while it is open. The field's Send and Enter arrive as the click `send`. `Choice`'s other option works this way.
 - A `check(props, { baseDir })` in the metadata rejects what a schema cannot, at `show` time.
 
 Every statement is wrapped in an anchor (`packages/ui/src/registry.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
@@ -239,6 +241,8 @@ The viewer appends feedback to `~/.pairtty/<session>/feedback.jsonl`. `pairtty f
 ```
 
 `statement` is the statement's OpenUI Lang source as the doc holds it, every line of it. `title` is the doc's title, on every kind, when the doc has one. An agent whose context no longer holds the doc can still tell what "5k, not 2k" corrects. The viewer adds both when it writes the item, so `pairtty feedback` reads nothing else. Items written before these fields existed lack them.
+
+The text typed into a Choice's other option arrives in `value` as one more string, after the listed options picked with it.
 
 ## Config
 
