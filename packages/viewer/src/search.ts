@@ -51,12 +51,19 @@ export function matches(s: State): Match[] {
   return memo.matches;
 }
 
-export function highlightLine(line: string, ranges: [number, number][], width: number): string {
-  return [...ranges].sort((a, b) => a[0] - b[0]).reduce((l, [from, to]) => invert(l, from, to, width), line);
+export function currentMatch(s: State): number | null {
+  const n = matches(s).length;
+  return s.mode.kind === "search" && n ? Math.min(s.mode.at, n - 1) : null;
+}
+
+export type Range = { from: number; to: number; current: boolean };
+
+export function highlightLine(line: string, ranges: Range[], width: number): string {
+  return [...ranges].sort((a, b) => a.from - b.from).reduce((l, r) => invert(l, r.from, r.to, width, r.current), line);
 }
 
 export function counter(s: State): string {
   if (s.mode.kind !== "search" || !s.mode.editor.text) return "";
-  const n = matches(s).length;
-  return n ? `match ${Math.min(s.mode.at, n - 1) + 1}/${n}` : "no match";
+  const at = currentMatch(s);
+  return at === null ? "no match" : `match ${at + 1}/${matches(s).length}`;
 }

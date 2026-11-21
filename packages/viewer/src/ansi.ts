@@ -25,11 +25,32 @@ export function sgr(fg?: string, bg?: string, flags: { bold?: boolean; dim?: boo
 
 const SGR = /\x1b\[[0-9;]*m/y;
 
+type Intensity = { bold: boolean; dim: boolean };
+
+// 38, 48 and 58 take sub-parameters, so a 2 or 5 after them is a colour form, not an intensity code.
+function intensity(seq: string, prev: Intensity): Intensity {
+  const codes = seq.slice(2, -1).split(";").map(Number);
+  let { bold, dim } = prev;
+  for (let i = 0; i < codes.length; i++) {
+    const c = codes[i];
+    if (c === 0 || c === 22) bold = dim = false;
+    else if (c === 1) bold = true;
+    else if (c === 2) dim = true;
+    else if (c === 38 || c === 48 || c === 58) i += codes[i + 1] === 2 ? 4 : codes[i + 1] === 5 ? 2 : 0;
+  }
+  return { bold, dim };
+}
+
 /**
- * Reverse video over content cells [from, to) of an ANSI line. Reverse is set again after each SGR inside the
- * range, since a reset there would cancel it. A line shorter than `to` is padded so the selection reads as a block.
+ * Reverse video, and bold as well when `bold` is set, over content cells [from, to) of an ANSI line. The attribute is set
+ * again after each SGR inside the range, since a reset there would cancel it. A line shorter than `to` is padded so the
+ * selection reads as a block.
  */
-export function invert(line: string, from: number, to: number, width: number): string {
+export function invert(line: string, from: number, to: number, width: number, bold = false): string {
+  const set = bold ? "\x1b[1;7m" : "\x1b[7m";
+  let under: Intensity = { bold: false, dim: false };
+  // 22 clears dim along with bold, so a dim line gets its dim back; a bold line keeps bold on.
+  const unset = () => (!bold || under.bold ? "\x1b[27m" : under.dim ? "\x1b[27;22;2m" : "\x1b[27;22m");
   let out = "";
   let col = 0;
   let on = false;
@@ -37,14 +58,15 @@ export function invert(line: string, from: number, to: number, width: number): s
     SGR.lastIndex = i;
     const m = SGR.exec(line);
     if (m) {
-      out += m[0] + (on ? "\x1b[7m" : "");
+      out += m[0] + (on ? set : "");
+      under = intensity(m[0], under);
       i += m[0].length;
       continue;
     }
     const ch = String.fromCodePoint(line.codePointAt(i)!);
     const w = charWidth(ch);
     const want: boolean = w > 0 ? col >= from && col < to : on;
-    if (want !== on) out += want ? "\x1b[7m" : "\x1b[27m";
+    if (want !== on) out += want ? set : unset();
     on = want;
     out += ch;
     col += w;
@@ -52,10 +74,10 @@ export function invert(line: string, from: number, to: number, width: number): s
   }
   const end = Math.min(to, width);
   if (col < end) {
-    out += " ".repeat(Math.max(0, from - col)) + (on ? "" : "\x1b[7m") + " ".repeat(end - Math.max(col, from));
+    out += " ".repeat(Math.max(0, from - col)) + (on ? "" : set) + " ".repeat(end - Math.max(col, from));
     on = true;
   }
-  return on ? out + "\x1b[27m" : out;
+  return on ? out + unset() : out;
 }
 
 export function lineToAnsi(line: Line, bg?: string): string {

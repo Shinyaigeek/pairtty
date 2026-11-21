@@ -22,15 +22,10 @@ test("a word split by an SGR sequence still matches, at the cells it is drawn on
   expect(findMatches(["\x1b[1m日\x1b[31mne\x1b[0medle"], "NEEDLE")).toEqual([{ line: 0, from: 2, to: 8 }]);
 });
 
-test("adjacent matches are both drawn in reverse video", () => {
-  expect(
-    highlightLine(
-      "aaaa",
-      [
-        [0, 2],
-        [2, 4],
-      ],
-      4,
-    ),
-  ).toBe("\x1b[7maa\x1b[27m\x1b[7maa\x1b[27m");
+test("adjacent matches are both drawn in reverse video, and the current one in bold as well", () => {
+  const ranges = [
+    { from: 0, to: 2, current: false },
+    { from: 2, to: 4, current: true },
+  ];
+  expect(highlightLine("aaaa", ranges, 4)).toBe("\x1b[7maa\x1b[27m\x1b[1;7maa\x1b[27;22m");
 });

@@ -257,6 +257,7 @@ function historyKey(s: State, mode: HistoryMode, key: Key): Result {
   if (key.name === "end" || ch === "G") return move(-Infinity);
   if (key.name === "enter") return goto({ ...s, mode: IDLE }, mode.cursor);
   if (key.name === "escape" || ch === "h") return done({ ...s, mode: IDLE });
+  if (ch === "[" || ch === "]" || ch === "s") return browseKey({ ...s, mode: IDLE }, key);
   return done(s);
 }
 
