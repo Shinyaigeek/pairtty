@@ -30,9 +30,18 @@ fi
 
 mkdir -p "$dir"
 tmp="$dir/.pairtty.$$"
-trap 'rm -f "$tmp"' EXIT
+trap 'rm -f "$tmp" "$tmp.sha256"' EXIT
 echo "downloading $url"
 curl -fL --progress-bar -o "$tmp" "$url"
+curl -fsSL -o "$tmp.sha256" "$url.sha256" || { echo "pairtty: no $asset.sha256 next to $url; nothing was installed" >&2; exit 1; }
+if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$tmp")
+elif command -v shasum >/dev/null 2>&1; then got=$(shasum -a 256 "$tmp")
+else echo "pairtty: install.sh needs sha256sum or shasum to check the download" >&2; exit 1
+fi
+if [ "${got%% *}" != "$(cut -d ' ' -f 1 "$tmp.sha256")" ]; then
+  echo "pairtty: $asset does not match $asset.sha256; nothing was installed" >&2
+  exit 1
+fi
 chmod +x "$tmp"
 mv -f "$tmp" "$dir/pairtty"
 echo "installed $dir/pairtty"
