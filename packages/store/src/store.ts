@@ -81,8 +81,14 @@ function parentAndName(pid: number): { ppid: number; name: string } | null {
 
 const validName = (name: string) => /^[\w.-]+$/.test(name) && !/^\.+$/.test(name);
 
-/** A doc id from outside (a flag or a tool argument), or null when it is not the shape of a file name in `docs/`. */
-export const parseDocId = (raw: string): DocId | null => (validName(raw) ? (raw as DocId) : null);
+const MAX_DOC_ID = 64;
+
+/** A doc id from outside (a flag or a tool argument), or why it cannot name a file in `docs/`. */
+export function parseDocId(raw: string): { id: DocId } | { error: string } {
+  if (!raw) return { error: "the doc id is empty" };
+  if (raw.length > MAX_DOC_ID) return { error: `the doc id is ${raw.length} characters long; doc ids are at most ${MAX_DOC_ID}` };
+  return validName(raw) ? { id: raw as DocId } : { error: `${raw} is not a doc id (letters, digits, . _ - only)` };
+}
 
 export function session(name: string): Session {
   if (!validName(name)) throw new Error(`invalid session name "${name}" (letters, digits, . _ - only, not just dots)`);

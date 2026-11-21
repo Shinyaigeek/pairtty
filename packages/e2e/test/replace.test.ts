@@ -65,7 +65,11 @@ test("in history, a replaced newer doc is not a new doc, and the doc on screen r
   const t = box.current;
   const v = await onFirstOfThree(t);
   const [aaa, , ccc] = t.docIds();
-  t.show({ source: `root = Text("doc CCC again")` }, { replace: ccc });
+  const r = t.show({ source: `root = Text("doc CCC again")` }, { replace: ccc });
+  expect(r.out.trim()).toBe(`replaced ${ccc} in the open viewer (redrawn now if the user is on it, or when they go back to it)`);
+  const m = await t.mcp().tool("render_ui", { source: `root = Text("doc CCC again")`, replace: ccc });
+  expect(m.text).toContain("now if the user is on it, or when they go back to it");
+  expect(m.text).not.toContain("It is showing");
   t.show({ source: `root = Text("doc AAA again")` }, { replace: aaa });
   const s = await v.until("doc AAA again");
   expect(position(s)).toBe("1/3");
@@ -86,7 +90,7 @@ test("the second word of show's output is the id, with and without a viewer, and
   const shown = t.show({ source: `root = Text("v3")` });
   const id2 = shown.out.split(" ")[1]!;
   expect(shown.out.trim()).toBe(`shown ${id2} in the open viewer`);
-  t.show({ source: `root = Text("v4")` }, { replace: id2 });
+  expect(t.show({ source: `root = Text("v4")` }, { replace: id2 }).out).toStartWith(`replaced ${id2} in the open viewer`);
   await v.until("v4");
   expect(t.docIds()).toEqual([id, id2]);
 });
@@ -160,6 +164,20 @@ test("--replace with an unknown id or no id fails and stores nothing", () => {
   expect(t.docIds()).toEqual([]);
 });
 
+test("--replace and render_ui reject an empty id and an id longer than any doc id, and store nothing", async () => {
+  const t = box.current;
+  const empty = t.cli(["show", "--replace", "", "-"], { stdin: `root = Text("x")` });
+  expect([empty.code, empty.err.trim()]).toEqual([1, "pairtty: the doc id is empty"]);
+  const long = t.cli(["show", "--replace", "x".repeat(300), "-"], { stdin: `root = Text("x")` });
+  expect([long.code, long.err.trim()]).toEqual([1, "pairtty: the doc id is 300 characters long; doc ids are at most 64"]);
+  const m = t.mcp();
+  const blank = await m.tool("render_ui", { source: `root = Text("x")`, replace: "" });
+  expect([blank.isError, blank.text]).toEqual([true, expect.stringContaining("the doc id is empty")]);
+  const nul = await m.tool("render_ui", { source: `root = Text("x")`, replace: null });
+  expect([nul.isError, nul.text]).toEqual([true, expect.stringContaining("must be a doc id string")]);
+  expect(t.docIds()).toEqual([]);
+});
+
 test("--replace with a path instead of an id stays inside the session, from the CLI and from render_ui", async () => {
   const t = box.current;
   t.show({ source: `root = Text("theirs")` }, { session: "agent-b" });
@@ -205,6 +223,6 @@ test("MCP: render_ui offers replace, and a replace redraws the doc under its id"
   expect(unknown.isError).toBe(true);
   expect(unknown.text).toContain("nope-123");
   expect(t.docIds()).toEqual([id]);
-  for (const absent of [null, ""]) expect((await m.tool("render_ui", { source: `root = Text("fresh")`, replace: absent })).text).toStartWith("Rendered doc");
-  expect(t.docIds()).toHaveLength(3);
+  expect((await m.tool("render_ui", { source: `root = Text("fresh")` })).text).toStartWith("Rendered doc");
+  expect(t.docIds()).toHaveLength(2);
 });
