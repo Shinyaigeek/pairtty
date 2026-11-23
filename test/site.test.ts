@@ -11,7 +11,6 @@ describe("the built site", () => {
   let out = "";
   const read = (path: string) => readFileSync(join(out, path), "utf8");
   const htmlFiles = () => [...new Bun.Glob("**/*.html").scanSync({ cwd: out, dot: true })].sort();
-  /** The output file a link from `from` lands on, relative to the site root, and its fragment. */
   const land = (from: string, url: string) => {
     const [path, fragment] = url.split("#") as [string, string | undefined];
     if (!path) return { file: from, fragment };
