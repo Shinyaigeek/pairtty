@@ -131,6 +131,7 @@ export type LinkContext = { prefix: string; ownIds: ReadonlySet<string>; anchors
 const LINK_RULES: { match: RegExp; to: (m: RegExpExecArray, prefix: string) => string }[] = [
   { match: /^(?:https?:\/\/|mailto:)/, to: (m) => m.input },
   { match: /^docs\/screenshots\/([^/]+\.svg)$/, to: (m, prefix) => `${prefix}screenshots/${m[1]}` },
+  { match: /^site\/src\/([^/]+)$/, to: (m, prefix) => `${prefix}${m[1]}` },
   { match: /^docs\/adr\/README\.md$/, to: (_, prefix) => pageHref("adr", prefix) },
   { match: /^docs\/adr\/([^/]+)\.md$/, to: (m, prefix) => pageHref(`adr/${m[1]}`, prefix) },
   { match: /^CHANGELOG\.md$/, to: (_, prefix) => pageHref("changelog", prefix) },
@@ -280,7 +281,7 @@ export function build(root: string, out: string): number {
     const ctx = { prefix, ownIds: new Set(page.ids), anchors };
     let content: string;
     try {
-      content = page.html.replace(/\b(href|src)="([^"]*)"/g, (_, attr: string, url: string) => `${attr}="${rewriteLink(url, ctx)}"`);
+      content = page.html.replace(/\b(href|src|srcset)="([^"]*)"/g, (_, attr: string, url: string) => `${attr}="${rewriteLink(url, ctx)}"`);
     } catch (e) {
       throw new Error(`${page.source.file}: ${(e as Error).message}`);
     }

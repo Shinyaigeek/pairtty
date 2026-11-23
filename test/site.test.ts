@@ -19,7 +19,7 @@ describe("the built site", () => {
     if (path.endsWith("/") || (existsSync(target) && statSync(target).isDirectory())) target = join(target, "index.html");
     return { file: relative(out, target), fragment };
   };
-  const links = (html: string) => [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map((m) => m[1]!);
+  const links = (html: string) => [...html.matchAll(/\b(?:href|src|srcset)="([^"]*)"/g)].map((m) => m[1]!);
   const navLinks = (html: string) =>
     [...html.matchAll(/<ul data-group="[^"]*"[^>]*>(.*?)<\/ul>/gs)].flatMap((m) => [...m[1]!.matchAll(/<a [^>]*>/g)].map((a) => a[0]));
 
@@ -100,7 +100,8 @@ describe("README to pages", () => {
 
   test("the intro is everything before the first section", () => {
     const { intro } = splitReadme(README);
-    expect(intro.startsWith("# pairtty\n")).toBe(true);
+    expect(intro.startsWith("<picture>")).toBe(true);
+    expect(intro).toContain("site/src/logo-light.svg");
     expect(intro).toContain("docs/screenshots/hero.svg");
     expect(intro).not.toContain("## Install");
   });
