@@ -1,2 +1,346 @@
-<!doctype html><title>pairtty</title><link rel="icon" href="favicon.svg" />
-<p><a href="docs/">pairtty documentation</a></p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pairtty</title>
+    <meta name="description" content="pairtty is a screen you and your coding agent share in the terminal." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;display=swap" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header frame">
+      <a class="brand" href="./"><img src="logo.svg" alt="pairtty" width="134" height="26" /></a>
+      <nav aria-label="Site">
+        <ul>
+          <li><a href="#install">Install</a></li>
+          <li><a href="docs/">Docs</a></li>
+          <li><a href="https://github.com/Shinyaigeek/pairtty">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="frame" aria-labelledby="what">
+        <div class="hero-text">
+          <h1 id="what">A screen you and your coding agent share in the terminal.</h1>
+          <p class="lede">
+            The agent draws diagrams, tables, charts, diffs and questions in a pane next to it. You click an answer, comment on a block or ask something back,
+            and the agent gets it right away.
+          </p>
+          <div class="install-row">
+            <div class="cmd gutter">
+              <span class="ps" aria-hidden="true">$</span
+              ><code id="curl">curl -fsSL https://<wbr />raw.githubusercontent.com/<wbr />Shinyaigeek/<wbr />pairtty/<wbr />main/<wbr />install.sh | sh</code>
+            </div>
+            <p class="also">
+              Linux or macOS, x64 or arm64. Then <code>pairtty view</code> in a pane you open, and in Claude Code
+              <code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="split">
+          <pre
+            class="pane-agent"
+            aria-label="The agent's terminal: it sends an OpenUI Lang program with pairtty show, then reads the answer with pairtty feedback"
+          ><span class="bar"><span><b>agent</b> your coding agent</span><span>hero.oui</span></span><span class="l"><span class="t-ps">$</span> pairtty show &lt;&lt;'EOF'</span><span class="l"><span class="t-id">title</span> = <span class="t-str">"Session store"</span></span><span class="l"><span class="t-id">root</span> = <span class="t-fn">Stack</span>([context, path, costs, pick_db])</span><span class="l"><span class="t-id">context</span> = <span class="t-fn">Text</span>(<span class="t-str">"Sessions need a store: **~2k writes/s**, 24h TTL, and losing a few seconds on a crash is fine."</span>)</span><span class="l"><span class="t-id">path</span> = <span class="t-fn">Flow</span>(</span><span class="l">  [[<span class="t-str">"web"</span>, <span class="t-str">"api"</span>, <span class="t-str">"cookie"</span>], [<span class="t-str">"api"</span>, <span class="t-str">"store"</span>, <span class="t-str">"get/set"</span>], [<span class="t-str">"api"</span>, <span class="t-str">"db"</span>, <span class="t-str">"SQL"</span>]],</span><span class="l">  [[<span class="t-str">"web"</span>, <span class="t-str">"Browser"</span>], [<span class="t-str">"api"</span>, <span class="t-str">"API server"</span>], [<span class="t-str">"store"</span>, <span class="t-str">"session store?"</span>], [<span class="t-str">"db"</span>, <span class="t-str">"Postgres"</span>]],</span><span class="l">  <span class="t-str">"LR"</span></span><span class="l">)</span><span class="l"><span class="t-id">costs</span> = <span class="t-fn">Table</span>(</span><span class="l">  [<span class="t-str">"Option"</span>, <span class="t-str">"TTL"</span>, <span class="t-str">"Writes/s"</span>, <span class="t-str">"Ops cost"</span>],</span><span class="l">  [</span><span class="l">    [<span class="t-str">"Redis"</span>, <span class="t-str">"built in"</span>, <span class="t-str">"100k+"</span>, <span class="t-str">"one more service"</span>],</span><span class="l">    [<span class="t-str">"Postgres"</span>, <span class="t-str">"cron job"</span>, <span class="t-str">"~5k"</span>, <span class="t-str">"**already running**"</span>],</span><span class="l">    [<span class="t-str">"DynamoDB"</span>, <span class="t-str">"built in"</span>, <span class="t-str">"on demand"</span>, <span class="t-str">"new vendor"</span>]</span><span class="l">  ]</span><span class="l">)</span><span class="l mark"><span class="t-hot">pick_db</span> = <span class="t-fn">Choice</span>(<span class="t-str">"Which one should I wire up?"</span>, [<span class="t-str">"Redis"</span>, <span class="t-str">"Postgres"</span>, <span class="t-str">"DynamoDB"</span>, <span class="t-str">"Let me think"</span>])</span><span class="l">EOF</span><span class="l t-out">shown 0mw21ani8-0hxa7 in the open viewer</span><span class="gap"></span><span class="l"><span class="t-ps">$</span> pairtty feedback --wait</span><span class="l mark">{<span class="t-key">"docId"</span>:<span class="t-str">"0mw21ani8-0hxa7"</span>,<span class="t-key">"statementId"</span>:<span class="t-hot">"pick_db"</span>,<span class="t-key">"kind"</span>:<span class="t-str">"choice"</span>,<span class="t-key">"value"</span>:[<span class="t-hot">"Postgres"</span>],…}</span></pre>
+          <div class="pane-view scroll" tabindex="0" role="region" aria-label="pairtty view, in a pane you opened, scrollable">
+            <img
+              src="screenshots/hero.svg"
+              width="872"
+              height="518"
+              alt="pairtty view drawing the program: a sentence about the session store, a Flow diagram from Browser through API server to a session store and Postgres, a table comparing Redis, Postgres and DynamoDB, and the question Which one should I wire up? with Postgres picked."
+            />
+          </div>
+        </div>
+        <p class="split-note">
+          The viewer pane is <code>pairtty view</code>, as it draws <code>docs/screenshots/hero.oui</code> in a pane you opened. The agent pane is put together
+          from the commands in the README.
+        </p>
+      </section>
+
+      <section class="section frame" id="loop" aria-labelledby="loop-h">
+        <header>
+          <h2 id="loop-h">The loop</h2>
+          <p>There is no pairtty DSL. The agent writes OpenUI Lang, and every component is a React component drawn with Ink.</p>
+        </header>
+        <div class="body">
+          <ol class="steps">
+            <li>
+              <span class="n" aria-hidden="true">1</span>
+              <div>
+                <p class="say">The agent writes OpenUI Lang.</p>
+                <p>A program is one statement per line. Statement names are what you focus, comment on and answer.</p>
+                <p class="line">pick_db = Choice("Which one should I wire up?", ["Redis", "Postgres", "DynamoDB", "Let me think"])</p>
+              </div>
+            </li>
+            <li>
+              <span class="n" aria-hidden="true">2</span>
+              <div>
+                <p class="say">pairtty validates it, and the viewer draws it in your pane.</p>
+                <p>Errors go back to the agent as <code>file:line: message</code>, with a did-you-mean for unknown components and undefined names.</p>
+                <p class="line">&lt;stdin&gt;:2: unknown component `Txet` (did you mean Text?); run `pairtty guide` for the list</p>
+              </div>
+            </li>
+            <li>
+              <span class="n" aria-hidden="true">3</span>
+              <div>
+                <p class="say">You click or comment, and the agent gets a JSON line.</p>
+                <p><code>pairtty feedback</code> and the MCP <code>await_feedback</code> tool read from a cursor, so each item is delivered once.</p>
+                <p class="line gutter">{"docId":"0mw21ani8-0hxa7","statementId":"pick_db","kind":"choice","value":["Postgres"],…}</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section frame" id="components" aria-labelledby="components-h">
+        <header>
+          <h2 id="components-h">Components</h2>
+          <p>Each group as the viewer draws it, 100 columns wide. <code>pairtty guide</code> lists every argument with its type, description and an example.</p>
+          <p class="more"><a href="docs/openui-lang/">OpenUI Lang in the docs</a></p>
+        </header>
+        <ul class="gallery body">
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Layout</span> <span class="names">Stack Row Card Heading Text Separator Callout Markdown</span>
+                <p>Columns that stack when narrow, callouts for info, warn, error and success, and Markdown from one string.</p>
+              </figcaption>
+              <div class="crop scroll" tabindex="0" role="region" aria-label="Layout render, scrollable">
+                <img
+                  src="screenshots/layout.svg"
+                  width="872"
+                  height="428"
+                  alt="Layout components in pairtty view: a heading, inline bold, code and emphasis, two cards side by side, a separator labelled notes, and four callouts."
+                />
+              </div>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Structured</span> <span class="names">Table List KV Steps Tree Compare</span>
+                <p>Steps take done, doing, todo and failed.</p>
+              </figcaption>
+              <div class="crop rows-22 scroll" tabindex="0" role="region" aria-label="Structured render, scrollable">
+                <img
+                  src="screenshots/structured.svg"
+                  width="872"
+                  height="932"
+                  alt="Structured components in pairtty view: a latency table, a numbered list, key-value rows, steps, a file tree and a three-way comparison."
+                />
+              </div>
+              <p class="cropnote">22 of 50 rows shown. <a href="screenshots/structured.svg">Full render</a></p>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Diagram</span> <span class="names">Flow</span>
+                <p>
+                  A layered box-and-arrow diagram, top-down or left-to-right, with edge labels. At 100 columns the left-to-right pipeline does not fit, so it is
+                  drawn top-down.
+                </p>
+              </figcaption>
+              <div class="crop rows-22 scroll" tabindex="0" role="region" aria-label="Diagram render, scrollable">
+                <img
+                  src="screenshots/diagram.svg"
+                  width="872"
+                  height="1400"
+                  alt="Two Flow diagrams in pairtty view: a request path from Browser through CDN and API server to Auth, Queue, Redis, Worker and Postgres, and a pipeline drawn top-down."
+                />
+              </div>
+              <p class="cropnote">22 of 76 rows shown. <a href="screenshots/diagram.svg">Full render</a></p>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Charts</span> <span class="names">BarChart Sparkline LineChart Progress</span>
+                <p>LineChart is drawn in braille.</p>
+              </figcaption>
+              <div class="crop rows-22 scroll" tabindex="0" role="region" aria-label="Charts render, scrollable">
+                <img
+                  src="screenshots/charts.svg"
+                  width="872"
+                  height="572"
+                  alt="Charts in pairtty view: a bar chart of sessions per day, two sparklines, a braille line chart of latency, and progress bars."
+                />
+              </div>
+              <p class="cropnote">22 of 30 rows shown. <a href="screenshots/charts.svg">Full render</a></p>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Code</span> <span class="names">Code Diff</span>
+                <p>Code with light highlighting, Diff for unified diffs.</p>
+              </figcaption>
+              <div class="crop scroll" tabindex="0" role="region" aria-label="Code render, scrollable">
+                <img
+                  src="screenshots/code.svg"
+                  width="872"
+                  height="392"
+                  alt="Code and Diff in pairtty view: a highlighted TypeScript function and a unified diff with removed and added lines."
+                />
+              </div>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Media</span> <span class="names">Image</span>
+                <p>Image for PNG files. Here in a terminal without kitty graphics, which sees a labelled box.</p>
+              </figcaption>
+              <div class="crop scroll" tabindex="0" role="region" aria-label="Media render, scrollable">
+                <img
+                  src="screenshots/media.svg"
+                  width="872"
+                  height="230"
+                  alt="The Image placeholder box in pairtty view, labelled with the file name pairtty.png and its size."
+                />
+              </div>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <figcaption>
+                <span class="group">Interactive</span> <span class="names">Choice Input</span>
+                <p>Choice, single or multi, with an optional free-text other, and Input, a free-text answer. Any statement can take a comment.</p>
+              </figcaption>
+              <div class="crop rows-22 scroll" tabindex="0" role="region" aria-label="Interactive render, scrollable">
+                <img
+                  src="screenshots/interactive.svg"
+                  width="872"
+                  height="518"
+                  alt="Choice and Input in pairtty view: a comparison of Redis and Postgres, a single choice, a multi choice and a text field asking what TTL sessions should get."
+                />
+              </div>
+              <p class="cropnote">22 of 27 rows shown. <a href="screenshots/interactive.svg">Full render</a></p>
+            </figure>
+          </li>
+        </ul>
+      </section>
+
+      <section class="section frame" id="install" aria-labelledby="install-h">
+        <header>
+          <h2 id="install-h">Install</h2>
+          <p>The binary is about 112 MB because the Bun runtime is inside it.</p>
+          <p class="more"><a href="docs/install/">Install in the docs</a></p>
+        </header>
+        <div class="body">
+          <h3>The binary</h3>
+          <pre><code>curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh</code></pre>
+          <p>
+            <code>install.sh</code> downloads the binary for your OS and CPU (Linux or macOS, x64 or arm64) from the latest GitHub Release into
+            <code>~/.local/bin</code>, and checks it against the <code>.sha256</code> file the release publishes next to it.
+            <code>pairtty update</code> replaces it with the latest release.
+          </p>
+          <h3>Claude Code</h3>
+          <pre><code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code></pre>
+          <p>The plugin brings the skill and the MCP server. It runs <code>pairtty mcp</code> from your <code>PATH</code>, so install the binary first.</p>
+          <h3>From source</h3>
+          <p>Requires Bun 1.3.13 or newer.</p>
+          <pre><code>bun install
+bun run build                  # writes dist/pairtty
+ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty</code></pre>
+        </div>
+      </section>
+
+      <section class="section frame" id="never" aria-labelledby="never-h">
+        <header>
+          <h2 id="never-h">By default, it never opens a pane on its own</h2>
+        </header>
+        <div class="body">
+          <p>
+            By default pairtty never opens a pane, window or browser on its own. If no viewer is running, <code>pairtty show</code> stores the doc and says so.
+            The viewer shows it when you start one.
+          </p>
+          <pre><code>pairtty view                     # in the pane where you want to see things</code></pre>
+          <p>Inside herdr, tmux, zellij, WezTerm or kitty, the config file can have pairtty open the viewer in a new pane instead.</p>
+          <pre><code>[viewer]
+open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zellij", "wezterm", "kitty"</code></pre>
+          <p class="more"><a href="docs/config/">Config in the docs</a></p>
+        </div>
+      </section>
+
+      <section class="section frame" id="numbers" aria-labelledby="numbers-h">
+        <header>
+          <h2 id="numbers-h">What it costs</h2>
+          <p>The price of React and Yoga is startup and memory.</p>
+        </header>
+        <div class="body">
+          <dl class="numbers">
+            <div>
+              <dt>81<small> ms</small></dt>
+              <dd>from process start to the viewer's first frame, median (88.2 ms p90)</dd>
+            </div>
+            <div>
+              <dt>121<small> MB</small></dt>
+              <dd>viewer RSS after first paint</dd>
+            </div>
+            <div>
+              <dt>112<small> MB</small></dt>
+              <dd>binary size, because the Bun runtime is inside it</dd>
+            </div>
+          </dl>
+          <p class="fine">
+            Measured on a 16-core Linux box with <code>bun scripts/bench.ts</code>: 10 viewer starts in a 120x40 tmux pane rendering
+            <code>examples/structured.oui</code>, images off. For scale, <code>bun -e 1</code> takes about 10 ms and an idle Bun process holds 31 MB.
+          </p>
+        </div>
+      </section>
+
+      <section class="section frame" id="agents" aria-labelledby="agents-h">
+        <header>
+          <h2 id="agents-h">Other agents</h2>
+        </header>
+        <div class="body">
+          <p>
+            Codex, Gemini CLI, opencode and pi read Agent Skills, and use the same skill through the CLI. Copy or link <code>skills/pairtty</code> into the
+            agent's skills directory, for example <code>~/.agents/skills/pairtty</code>.
+          </p>
+          <p class="more"><a href="docs/agents/">Agents in the docs</a></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer frame">
+      <img src="logo.svg" alt="pairtty" width="103" height="20" />
+      <ul>
+        <li><a href="docs/">Docs</a></li>
+        <li><a href="https://github.com/Shinyaigeek/pairtty">GitHub</a></li>
+        <li><a href="https://github.com/Shinyaigeek/pairtty/releases">Releases</a></li>
+        <li><a href="https://github.com/Shinyaigeek/pairtty/blob/main/LICENSE">MIT license</a></li>
+      </ul>
+    </footer>
+
+    <script>
+      (() => {
+        const code = document.getElementById("curl");
+        if (!code || !navigator.clipboard) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "copy";
+        button.textContent = "[Copy]";
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = "✓ copied";
+            button.dataset.done = "";
+          } catch {
+            button.textContent = "[Copy failed]";
+          }
+        });
+        code.after(button);
+      })();
+    </script>
+  </body>
+</html>

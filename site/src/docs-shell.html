@@ -3,16 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{title}} · pairtty</title>
+    <title>{{title}} · pairtty docs</title>
     <link rel="icon" href="{{prefix}}favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;display=swap" />
     <link rel="stylesheet" href="{{prefix}}site.css" />
   </head>
   <body>
-    <header>
-      <a href="{{prefix}}"><img src="{{prefix}}logo.svg" alt="" width="24" height="24" /> pairtty</a>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header frame">
+      <a class="brand" href="{{prefix}}"><img src="{{prefix}}logo.svg" alt="pairtty home" width="134" height="26" /></a>
+      <nav aria-label="Site">
+        <ul>
+          <li><a href="{{prefix}}docs/install/">Install</a></li>
+          <li><a href="{{prefix}}docs/">Docs</a></li>
+          <li><a href="https://github.com/Shinyaigeek/pairtty">GitHub</a></li>
+        </ul>
+      </nav>
     </header>
-    <nav aria-label="Documentation">{{nav}}</nav>
-    <main>{{content}}</main>
-    <footer>{{source}}</footer>
+
+    <div class="docs frame">
+      <nav class="docs-nav" aria-label="Documentation">{{nav}}</nav>
+
+      <main class="docs-main" id="main">
+        {{content}}
+        <p class="source">{{source}}</p>
+      </main>
+    </div>
+
+    <footer class="site-footer frame">
+      <img src="{{prefix}}logo.svg" alt="pairtty" width="103" height="20" />
+      <ul>
+        <li><a href="{{prefix}}docs/">Docs</a></li>
+        <li><a href="https://github.com/Shinyaigeek/pairtty">GitHub</a></li>
+        <li><a href="https://github.com/Shinyaigeek/pairtty/releases">Releases</a></li>
+        <li><a href="https://github.com/Shinyaigeek/pairtty/blob/main/LICENSE">MIT license</a></li>
+      </ul>
+    </footer>
   </body>
 </html>
