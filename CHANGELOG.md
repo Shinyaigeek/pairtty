@@ -20,6 +20,6 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - `pairtty --version`. It also prints the installed plugin's version when it can find it.
 - `pairtty update` replaces the binary with the latest release, or the one `--version` names, after the same checksum check.
 - When the plugin is newer than the binary, `get_ui_guide` and `render_ui` carry a line that tells the agent to ask the user whether to run `pairtty update`.
-- The documentation site at `https://shinyaigeek.github.io/pairtty/`, generated from the README, the CHANGELOG and the ADRs.
+- A logo, at the top of the README, and the site at `https://shinyaigeek.github.io/pairtty/`: a landing page, and documentation generated from the README, the CHANGELOG and the ADRs.
 
 [Unreleased]: https://github.com/Shinyaigeek/pairtty/commits/main
