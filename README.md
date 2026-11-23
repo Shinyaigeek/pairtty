@@ -1,8 +1,10 @@
-# pairtty
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/src/logo-dark.svg"><img src="site/src/logo-light.svg" alt="pairtty" width="216" height="42"></picture>
 
 pairtty is a screen you and your coding agent share in the terminal. The agent draws diagrams, tables, charts, diffs and questions in a pane next to it. You click an answer, comment on a block or ask something back, and the agent gets it right away.
 
 ![pairtty view showing a diagram, a table and a question with the second answer picked](docs/screenshots/hero.svg)
+
+The same content, one page per section, is at [shinyaigeek.github.io/pairtty](https://shinyaigeek.github.io/pairtty/).
 
 The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI defines for generative UI. pairtty validates it, and `pairtty view`, running in a pane you opened, draws it with thesys' own `@openuidev/react-lang` `Renderer`. Every component is a react-lang `defineComponent` whose renderer is an [Ink](https://github.com/vadimdemedes/ink) (React for the terminal) component, so a new component is one React component. There is no pairtty DSL.
 
