@@ -1,5 +1,8 @@
 // The documentation site: README.md split into pages by REGISTRY, plus the CHANGELOG and the ADRs, written into site/dist.
 // Usage: bun run site [--out <dir>]
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { Marked } from "marked";
 
 export type NavGroup = "Start" | "Use" | "Language" | "Extend" | "Internals" | "Project";
 export type Source = { file: "README.md" | "CHANGELOG.md" | `docs/adr/${string}` };
@@ -149,4 +152,158 @@ export function rewriteLink(url: string, { prefix, ownIds, anchors }: LinkContex
     if (m) return rule.to(m, prefix) + fragment;
   }
   throw new Error(`link ${url} matches no rule in LINK_RULES in scripts/site.ts`);
+}
+
+const ROOT = join(import.meta.dir, "..");
+const EDIT = "https://github.com/Shinyaigeek/pairtty/edit/main/";
+const GROUPS: readonly NavGroup[] = ["Start", "Use", "Language", "Extend", "Internals", "Project"];
+const SHELL = "docs-shell.html";
+
+type Rendered = Page & { ids: string[] };
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const unescapeHtml = (s: string) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+
+/** HTML with an id on every heading, GitHub style, and headings raised `raise` levels so a README section opens with an h1. */
+function render(markdown: string, raise = 0): { html: string; ids: string[] } {
+  const ids: string[] = [];
+  const seen = new Map<string, number>();
+  const marked = new Marked({
+    gfm: true,
+    renderer: {
+      heading({ tokens, depth }) {
+        const inner = this.parser.parseInline(tokens);
+        const base = headingId(unescapeHtml(inner.replace(/<[^>]*>/g, "")));
+        const n = seen.get(base) ?? 0;
+        seen.set(base, n + 1);
+        const id = n ? `${base}-${n}` : base;
+        ids.push(id);
+        const level = Math.max(1, depth - raise);
+        return `<h${level} id="${id}">${inner}</h${level}>\n`;
+      },
+    },
+  });
+  return { html: marked.parse(markdown, { async: false }), ids };
+}
+
+const outPath = (slug: string) => (slug ? `docs/${slug}/index.html` : "docs/index.html");
+const prefixOf = (slug: string) => "../".repeat(outPath(slug).split("/").length - 1);
+
+function adrPages(root: string): { index: Rendered; pages: Rendered[] } {
+  const files = readdirSync(join(root, "docs/adr"))
+    .filter((f) => /^\d{4}-.+\.md$/.test(f))
+    .sort();
+  const pages = files.map((file): Rendered => {
+    const text = readFileSync(join(root, "docs/adr", file), "utf8");
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    const body = front ? text.slice(front[0].length) : text;
+    const title = /^# (.+)$/m.exec(body)?.[1];
+    if (!title) throw new Error(`docs/adr/${file} has no "# " title`);
+    const status = front ? `\n> ${front[1]!.trim()}\n` : "";
+    const markdown = body.replace(/^# .+\n/m, (h) => h + status);
+    return {
+      slug: `adr/${basename(file, ".md")}`,
+      title: `${file.slice(0, 4)} ${title}`,
+      group: "Project",
+      source: { file: `docs/adr/${file}` },
+      ...render(markdown),
+    };
+  });
+  const list = files.map((file, i) => `- [${pages[i]!.title}](docs/adr/${file})`).join("\n");
+  const readme = readFileSync(join(root, "docs/adr/README.md"), "utf8");
+  const index = render(`${readme}\n## All decisions\n\n${list}\n`);
+  return { index: { slug: "adr", title: "Decisions", group: "Project", source: { file: "docs/adr/README.md" }, ...index }, pages };
+}
+
+type Anchors = Map<string, Target>;
+
+/** Every page of the site, the nav pages first, in nav order, and where each README anchor now lives. */
+function sitePages(root: string): { nav: Rendered[]; all: Rendered[]; anchors: Anchors } {
+  const { intro, pages } = splitReadme(readFileSync(join(root, "README.md"), "utf8"));
+  const overview: Rendered = { slug: "", title: "Overview", group: "Start", source: { file: "README.md" }, ...render(intro) };
+  const fromReadme = pages.map(({ entry, section }): Rendered => ({
+    slug: entry.slug,
+    title: section.title,
+    group: entry.group,
+    source: { file: "README.md" },
+    ...render(section.markdown, 1),
+  }));
+  const anchors: Anchors = new Map(pages.map(({ entry, section }) => [section.slug, { slug: entry.slug, fragment: null }]));
+  // GitHub dedupes repeated headings across the whole README, so an unsuffixed anchor means the first one.
+  for (const page of [overview, ...fromReadme]) for (const id of page.ids) if (!anchors.has(id)) anchors.set(id, { slug: page.slug, fragment: id });
+  const changelog: Rendered = {
+    slug: "changelog",
+    title: "Changelog",
+    group: "Project",
+    source: { file: "CHANGELOG.md" },
+    ...render(readFileSync(join(root, "CHANGELOG.md"), "utf8")),
+  };
+  const adr = adrPages(root);
+  const nav = [overview, ...fromReadme, changelog, adr.index].sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
+  return { nav, all: [...nav, ...adr.pages], anchors };
+}
+
+function navHtml(nav: Page[], current: string, prefix: string): string {
+  return GROUPS.map((group) => {
+    const items = nav
+      .filter((p) => p.group === group)
+      .map((p) => `<li><a href="${pageHref(p.slug, prefix)}"${p.slug === current ? ' aria-current="page"' : ""}>${escapeHtml(p.title)}</a></li>`);
+    return `<ul data-group="${group}" aria-label="${group}">${items.join("")}</ul>`;
+  }).join("\n");
+}
+
+const SLOTS = ["title", "content", "nav", "prefix", "source"] as const;
+type Slot = (typeof SLOTS)[number];
+const isSlot = (s: string): s is Slot => (SLOTS as readonly string[]).includes(s);
+
+/** One pass, so a `{{...}}` inside the README's own text is never taken for a slot. */
+function fill(shell: string, values: Record<Slot, string>): string {
+  return shell.replace(/\{\{(\w+)\}\}/g, (_, slot: string) => {
+    if (!isSlot(slot)) throw new Error(`site/src/${SHELL} has {{${slot}}}; the slots are ${SLOTS.join(", ")}`);
+    return values[slot];
+  });
+}
+
+/** Builds the whole site into `out`, replacing whatever was there. Returns the number of docs pages. */
+export function build(root: string, out: string): number {
+  const src = join(root, "site/src");
+  const shell = readFileSync(join(src, SHELL), "utf8");
+  const { nav, all, anchors } = sitePages(root);
+  const files = all.map((page) => {
+    const prefix = prefixOf(page.slug);
+    const ctx = { prefix, ownIds: new Set(page.ids), anchors };
+    let content: string;
+    try {
+      content = page.html.replace(/\b(href|src)="([^"]*)"/g, (_, attr: string, url: string) => `${attr}="${rewriteLink(url, ctx)}"`);
+    } catch (e) {
+      throw new Error(`${page.source.file}: ${(e as Error).message}`);
+    }
+    const source = `<a href="${EDIT}${page.source.file}">Edit on GitHub</a>`;
+    return { path: outPath(page.slug), html: fill(shell, { title: escapeHtml(page.title), content, nav: navHtml(nav, page.slug, prefix), prefix, source }) };
+  });
+
+  rmSync(out, { recursive: true, force: true });
+  cpSync(src, out, { recursive: true, filter: (from) => relative(src, from) !== SHELL });
+  mkdirSync(join(out, "screenshots"));
+  for (const svg of readdirSync(join(root, "docs/screenshots")).filter((f) => f.endsWith(".svg")))
+    cpSync(join(root, "docs/screenshots", svg), join(out, "screenshots", svg));
+  for (const file of files) {
+    mkdirSync(dirname(join(out, file.path)), { recursive: true });
+    writeFileSync(join(out, file.path), file.html);
+  }
+  writeFileSync(join(out, ".nojekyll"), "");
+  return files.length;
+}
+
+if (import.meta.main) {
+  const at = process.argv.indexOf("--out");
+  if (at >= 0 && !process.argv[at + 1]) throw new Error("--out needs a directory");
+  const out = at >= 0 ? resolve(process.argv[at + 1]!) : join(ROOT, "site/dist");
+  console.log(`wrote ${build(ROOT, out)} docs pages to ${out}`);
 }
