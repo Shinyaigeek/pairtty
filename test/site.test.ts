@@ -1,10 +1,91 @@
-import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { REGISTRY, headingId, rewriteLink, splitReadme } from "../scripts/site.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const README = readFileSync(join(ROOT, "README.md"), "utf8");
+
+describe("the built site", () => {
+  let out = "";
+  const read = (path: string) => readFileSync(join(out, path), "utf8");
+  const htmlFiles = () => [...new Bun.Glob("**/*.html").scanSync({ cwd: out, dot: true })].sort();
+  /** The output file a link from `from` lands on, relative to the site root, and its fragment. */
+  const land = (from: string, url: string) => {
+    const [path, fragment] = url.split("#") as [string, string | undefined];
+    if (!path) return { file: from, fragment };
+    let target = resolve(dirname(join(out, from)), path);
+    if (path.endsWith("/") || (existsSync(target) && statSync(target).isDirectory())) target = join(target, "index.html");
+    return { file: relative(out, target), fragment };
+  };
+  const links = (html: string) => [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map((m) => m[1]!);
+  const navLinks = (html: string) =>
+    [...html.matchAll(/<ul data-group="[^"]*"[^>]*>(.*?)<\/ul>/gs)].flatMap((m) => [...m[1]!.matchAll(/<a [^>]*>/g)].map((a) => a[0]));
+
+  beforeAll(() => {
+    out = mkdtempSync(join(tmpdir(), "pairtty-site-"));
+    const run = Bun.spawnSync(["bun", "scripts/site.ts", "--out", out], { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+    if (run.exitCode !== 0) throw new Error(`bun scripts/site.ts failed: ${run.stderr}`);
+  });
+  afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+  test("every registry page exists and its title holds the README heading", () => {
+    for (const { slug, heading } of REGISTRY) {
+      const title = /<title>(.*?)<\/title>/.exec(read(`docs/${slug}/index.html`))?.[1];
+      expect(title).toContain(heading);
+    }
+  });
+
+  test("every relative href and src lands on a file in the site, and every fragment on an id there", () => {
+    const broken: string[] = [];
+    for (const file of htmlFiles()) {
+      for (const url of links(read(file))) {
+        if (/^(?:https?:|mailto:)/.test(url)) continue;
+        const { file: target, fragment } = land(file, url);
+        if (target.startsWith("..") || !existsSync(join(out, target))) broken.push(`${file}: ${url} -> ${target} is missing`);
+        else if (fragment && !read(target).includes(`id="${fragment}"`)) broken.push(`${file}: ${url} -> ${target} has no id ${fragment}`);
+      }
+    }
+    expect(broken).toEqual([]);
+    expect(htmlFiles().length).toBeGreaterThan(REGISTRY.length);
+  });
+
+  test("every SVG the README shows is in screenshots/", () => {
+    const svgs = [...README.matchAll(/docs\/screenshots\/([\w.-]+\.svg)/g)].map((m) => m[1]!);
+    expect(svgs).toContain("hero.svg");
+    for (const svg of svgs) expect(existsSync(join(out, "screenshots", svg))).toBe(true);
+  });
+
+  test("the nav on every docs page lists every registry page and marks only the page itself", () => {
+    const docs = htmlFiles().filter((f) => f.startsWith("docs/"));
+    for (const file of docs) {
+      const anchors = navLinks(read(file));
+      const targets = anchors.map((a) => land(file, /href="([^"]*)"/.exec(a)![1]!).file);
+      for (const { slug } of REGISTRY) expect(targets).toContain(`docs/${slug}/index.html`);
+      const current = anchors.filter((a) => a.includes('aria-current="page"')).map((a) => land(file, /href="([^"]*)"/.exec(a)![1]!).file);
+      expect(current.every((f) => f === file)).toBe(true);
+    }
+    for (const { slug } of REGISTRY) expect(read(`docs/${slug}/index.html`)).toContain('aria-current="page"');
+  });
+
+  test("a lifted ### becomes its own page and leaves its parent", () => {
+    const viewer = read("docs/viewer/index.html");
+    expect(/<(h[12])[^>]*>([^<]*)<\/\1>/.exec(viewer)?.[2]).toBe("Viewer: mouse and keys");
+    expect(viewer).toContain("Top / bottom");
+    expect(read("docs/use/index.html")).not.toContain("Top / bottom");
+    expect(/<(h[12])[^>]*>([^<]*)<\/\1>/.exec(read("docs/packages/index.html"))?.[2]).toBe("Packages");
+  });
+
+  test("a build replaces what was in the output directory", () => {
+    writeFileSync(join(out, "stale.html"), "");
+    const again = Bun.spawnSync(["bun", "scripts/site.ts", "--out", out], { cwd: ROOT, stderr: "pipe" });
+    expect(again.exitCode).toBe(0);
+    expect(existsSync(join(out, "stale.html"))).toBe(false);
+    expect(existsSync(join(out, ".nojekyll"))).toBe(true);
+    expect(existsSync(join(out, "docs-shell.html"))).toBe(false);
+  });
+});
 
 describe("README to pages", () => {
   test("every registry entry comes from the README, lifts included", () => {
