@@ -103,8 +103,6 @@ img {
   z-index: 1;
 }
 
-/* Page frame. The left column is as wide as the agent pane in the hero, so every section keeps the split. */
-
 .frame {
   max-width: calc(var(--wide) + 2 * var(--edge));
   margin-inline: auto;
@@ -143,8 +141,6 @@ img {
   color: var(--fg);
 }
 
-/* Hero */
-
 .hero-text {
   display: grid;
   gap: var(--row);
@@ -166,7 +162,6 @@ img {
   margin: 0 0 1.25rem;
 }
 
-/* A line the user acts on, or that the agent receives, carries the viewer's focus gutter: half a cell of accent. */
 .gutter {
   border-left: 0.5ch solid var(--accent);
 }
@@ -212,13 +207,11 @@ img {
   font-weight: 400;
 }
 
-.also {
+.install-note {
   color: var(--muted);
   font-size: 0.875rem;
   margin: 0.6rem 0 0;
 }
-
-/* The split: the agent's pane and the viewer's pane, side by side like a terminal split. */
 
 .split {
   display: grid;
@@ -228,7 +221,6 @@ img {
   overflow: hidden;
 }
 
-/* The agent pane gets a header bar like the one the viewer draws at the top of hero.svg, so the two panes read as one split. */
 .pane-agent .bar {
   display: flex;
   justify-content: space-between;
@@ -315,8 +307,6 @@ img {
   margin: 0.6rem 0 0;
 }
 
-/* Sections follow the same two columns: what is said on the left, what is drawn on the right. */
-
 .section {
   display: grid;
   grid-template-columns: minmax(0, var(--split)) minmax(0, 1fr);
@@ -371,8 +361,6 @@ img {
   border-radius: 3px;
 }
 
-/* The loop */
-
 .steps {
   list-style: none;
   margin: 0;
@@ -413,8 +401,6 @@ img {
   overflow-wrap: anywhere;
   margin: 0;
 }
-
-/* Gallery */
 
 .gallery {
   display: grid;
@@ -467,8 +453,6 @@ img {
   margin: 0.4rem 0 0;
 }
 
-/* The rule, numbers, agents */
-
 .numbers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -512,8 +496,6 @@ img {
   font-size: 0.875rem;
 }
 
-/* Footer */
-
 .site-footer {
   margin-top: 6rem;
   border-top: 1px solid var(--rule);
@@ -544,8 +526,6 @@ img {
 .site-footer a {
   color: var(--muted);
 }
-
-/* Narrow: one column. Screenshots keep a legible cell size and scroll inside their own frame. */
 
 @media (min-width: 720px) {
   :root {
@@ -617,8 +597,7 @@ img {
     margin: 0;
   }
 
-  /* #install repeats the plugin line; here it would push the pane below the first screen. */
-  .also {
+  .install-note {
     display: none;
   }
 
@@ -651,8 +630,6 @@ img {
   }
 }
 
-/* Docs shell */
-
 .docs {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
@@ -669,7 +646,6 @@ img {
   line-height: 1.75;
 }
 
-/* The generator writes one list per nav group, named by its aria-label. */
 .docs-nav ul {
   list-style: none;
   margin: 0 0 1rem;
@@ -758,7 +734,6 @@ img {
   border-radius: 3px;
 }
 
-/* marked writes a bare table, so the table scrolls on its own. */
 .docs-main table {
   display: block;
   overflow-x: auto;

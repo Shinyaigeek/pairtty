@@ -6,11 +6,9 @@ import { Marked } from "marked";
 
 export type NavGroup = "Start" | "Use" | "Language" | "Extend" | "Internals" | "Project";
 export type Source = { file: "README.md" | "CHANGELOG.md" | `docs/adr/${string}` };
-/** One `## ` section of the README with its `### ` children, or a `### ` lifted out of one. `slug` is its GitHub anchor. */
 export type Section = { title: string; slug: string; markdown: string };
 export type Page = { slug: string; title: string; group: NavGroup; html: string; source: Source };
 
-/** `liftedFrom` names the slug of the page a `### ` heading is taken out of to become a page of its own. */
 type Entry = { heading: string; slug: string; group: NavGroup; liftedFrom?: string };
 
 export const REGISTRY: readonly Entry[] = [
@@ -39,8 +37,7 @@ export const headingId = (text: string) =>
     .replace(/[^\p{L}\p{M}\p{N} _-]/gu, "")
     .replace(/ /g, "-");
 
-/** For each line, whether it is Markdown outside a fenced code block, where a `#` starts a heading. */
-function proseLines(lines: string[]): boolean[] {
+function outsideFences(lines: string[]): boolean[] {
   let fence = "";
   return lines.map((line) => {
     const run = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
@@ -56,11 +53,11 @@ function proseLines(lines: string[]): boolean[] {
 export function splitSections(markdown: string, depth: number): { head: string; sections: Section[] } {
   const marker = `${"#".repeat(depth)} `;
   const lines = markdown.split("\n");
-  const prose = proseLines(lines);
+  const outside = outsideFences(lines);
   const head: string[] = [];
   const parts: { title: string; lines: string[] }[] = [];
   lines.forEach((line, i) => {
-    if (prose[i] && line.startsWith(marker))
+    if (outside[i] && line.startsWith(marker))
       parts.push({
         title: line
           .slice(marker.length)
@@ -75,11 +72,10 @@ export function splitSections(markdown: string, depth: number): { head: string; 
 
 function promote(markdown: string): string {
   const lines = markdown.split("\n");
-  const prose = proseLines(lines);
-  return lines.map((line, i) => (prose[i] && /^#{2,6} /.test(line) ? line.slice(1) : line)).join("\n");
+  const outside = outsideFences(lines);
+  return lines.map((line, i) => (outside[i] && /^#{2,6} /.test(line) ? line.slice(1) : line)).join("\n");
 }
 
-/** The parent keeps everything before the `### heading`; the lifted section is the rest, promoted one level. */
 function lift(parent: Section, heading: string): [Section, Section] | undefined {
   const { head, sections } = splitSections(parent.markdown, 3);
   const at = sections.findIndex((s) => s.title === heading);
@@ -92,7 +88,6 @@ function lift(parent: Section, heading: string): [Section, Section] | undefined 
   ];
 }
 
-/** The README's intro and one section per REGISTRY entry, in REGISTRY order. Throws on any heading the two disagree on. */
 export function splitReadme(readme: string): { intro: string; pages: { entry: Entry; section: Section }[] } {
   const { head, sections } = splitSections(readme, 2);
   const found = new Map<string, Section>();
@@ -127,7 +122,6 @@ export const pageHref = (slug: string, prefix: string) => `${prefix}docs/${slug 
 type Target = { slug: string; fragment: string | null };
 export type LinkContext = { prefix: string; ownIds: ReadonlySet<string>; anchors: ReadonlyMap<string, Target> };
 
-/** Every relative link a source may hold. A link no rule matches fails the build. */
 const LINK_RULES: { match: RegExp; to: (m: RegExpExecArray, prefix: string) => string }[] = [
   { match: /^(?:https?:\/\/|mailto:)/, to: (m) => m.input },
   { match: /^docs\/screenshots\/([^/]+\.svg)$/, to: (m, prefix) => `${prefix}screenshots/${m[1]}` },
@@ -171,7 +165,6 @@ const unescapeHtml = (s: string) =>
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&");
 
-/** HTML with an id on every heading, GitHub style, and headings raised `raise` levels so a README section opens with an h1. */
 function render(markdown: string, raise = 0): { html: string; ids: string[] } {
   const ids: string[] = [];
   const seen = new Map<string, number>();
@@ -224,7 +217,6 @@ function adrPages(root: string): { index: Rendered; pages: Rendered[] } {
 
 type Anchors = Map<string, Target>;
 
-/** Every page of the site, the nav pages first, in nav order, and where each README anchor now lives. */
 function sitePages(root: string): { nav: Rendered[]; all: Rendered[]; anchors: Anchors } {
   const { intro, pages } = splitReadme(readFileSync(join(root, "README.md"), "utf8"));
   const overview: Rendered = { slug: "", title: "Overview", group: "Start", source: { file: "README.md" }, ...render(intro) };
@@ -263,7 +255,6 @@ const SLOTS = ["title", "content", "nav", "prefix", "source"] as const;
 type Slot = (typeof SLOTS)[number];
 const isSlot = (s: string): s is Slot => (SLOTS as readonly string[]).includes(s);
 
-/** One pass, so a `{{...}}` inside the README's own text is never taken for a slot. */
 function fill(shell: string, values: Record<Slot, string>): string {
   return shell.replace(/\{\{(\w+)\}\}/g, (_, slot: string) => {
     if (!isSlot(slot)) throw new Error(`site/src/${SHELL} has {{${slot}}}; the slots are ${SLOTS.join(", ")}`);
@@ -271,7 +262,6 @@ function fill(shell: string, values: Record<Slot, string>): string {
   });
 }
 
-/** Builds the whole site into `out`, replacing whatever was there. Returns the number of docs pages. */
 export function build(root: string, out: string): number {
   const src = join(root, "site/src");
   const shell = readFileSync(join(src, SHELL), "utf8");
