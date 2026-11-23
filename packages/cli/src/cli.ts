@@ -44,8 +44,7 @@ function parseArgs(argv: string[]): Flags {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2) as [string, string?];
       if (v !== undefined) flags.set(k, v);
-      else if (["session", "title", "timeout", "version", "older-than", "replace"].includes(k) && argv[i + 1] !== undefined)
-        flags.set(k, argv[++i]!);
+      else if (["session", "title", "timeout", "version", "older-than", "replace"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
       else flags.set(k, true);
     } else positional.push(a);
   }

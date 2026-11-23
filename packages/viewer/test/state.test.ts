@@ -295,6 +295,14 @@ test("a doc left with other text typed shows the other option picked when the us
   expect(choice(clickOn(s, "[Send]").effects)).toEqual([["Valkey"]]);
 });
 
+test("a replace that leaves the Choice as it was keeps the other text typed into it", () => {
+  const s = type(clickOn(mouseDoc(OTHER_SRC), "( ) something else").state, "Valkey");
+  const r = reduce(s, { type: "loaded", doc: doc("d1", OTHER_SRC.replace("the tail", "a new tail")) }).state;
+  expect(screenText(r).join("\n")).toContain("a new tail");
+  expect(screenText(r).join("\n")).toContain("(•) something else");
+  expect(choice(clickOn(r, "[Send]").effects)).toEqual([["Valkey"]]);
+});
+
 test("multi Choice: the typed other text joins the toggled options; an emptied field leaves it out", () => {
   let s = clickOn(mouseDoc(OTHER_SRC), "[ ] y").state;
   s = type(clickOn(s, "[ ] more").state, "z");
