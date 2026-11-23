@@ -292,7 +292,15 @@ test("Choice: Enter on the other option starts typing, and Enter sends the typed
   await v.until("a sidecar");
   v.keys("Enter");
   await v.until("✓ sent: a sidecar");
-  expect(await t.onlyFeedback()).toEqual({ docId: id, statementId: "cache", kind: "choice", value: ["a sidecar"], at: FEEDBACK_AT });
+  expect(await t.onlyFeedback()).toEqual({
+    docId: id,
+    statementId: "cache",
+    kind: "choice",
+    value: ["a sidecar"],
+    statement: 'cache = Choice("Where should the cache run?", ["same host", "own host"], null, "somewhere else")',
+    title: "Pick a database",
+    at: FEEDBACK_AT,
+  });
 });
 
 test("multi Choice: space toggles each option and Enter sends all the picks", async () => {
