@@ -123,10 +123,13 @@ function keepDrafts(s: State): State {
   return { ...s, draftsOfLeftDocs: kept.length ? { ...draftsOfLeftDocs, [s.doc.id]: Object.fromEntries(kept) } : draftsOfLeftDocs };
 }
 
-/** The drafts whose statement is still in `s.doc`: a comment box can go anywhere, an Input draft needs its field, an ask box has no statement. */
+/**
+ * The drafts whose statement is still in `s.doc`: a comment box can go anywhere, an Input draft or a Choice's other text
+ * needs its field, an ask box has no statement.
+ */
 function liveDrafts(s: State, drafts: Record<FieldKey, Draft>): Record<FieldKey, Draft> {
   const anchors = view(s)?.layout.anchors ?? [];
-  const keeps = (t: Target) => (t.kind === "ask" ? true : t.kind === "input" ? isField(s, t.id) : anchors.some((a) => a.id === t.id));
+  const keeps = (t: Target) => (t.kind === "ask" ? true : t.kind === "input" ? isField(s, t.id) || ownsField(s, t.id) : anchors.some((a) => a.id === t.id));
   return Object.fromEntries(Object.entries(drafts).filter(([, d]) => keeps(d.target)));
 }
 
