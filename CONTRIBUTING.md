@@ -4,7 +4,7 @@ Thanks for helping with pairtty. Issues and pull requests are welcome.
 
 ## Set up
 
-Requires Bun 1.3.13 or newer and tmux for the e2e suite.
+Requires Bun 1.4.5 or newer and tmux for the e2e suite.
 
 ```sh
 bun install

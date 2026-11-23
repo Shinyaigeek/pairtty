@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh
 
 ### From source
 
-Requires Bun 1.3.13 or newer.
+Requires Bun 1.4.5 or newer.
 
 ```sh
 bun install
