@@ -34,13 +34,10 @@
             and the agent gets it right away.
           </p>
           <div class="install-row">
-            <div class="cmd gutter">
-              <span class="ps" aria-hidden="true">$</span
-              ><code id="curl">curl -fsSL https://<wbr />raw.githubusercontent.com/<wbr />Shinyaigeek/<wbr />pairtty/<wbr />main/<wbr />install.sh | sh</code>
-            </div>
+            <div class="cmd gutter"><span class="ps" aria-hidden="true">$</span><code id="install-cmd">npm install -g pairtty</code></div>
             <p class="install-note">
-              Linux or macOS, x64 or arm64. Then <code>pairtty view</code> in a pane you open, and in Claude Code
-              <code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code>.
+              Linux or macOS, x64 or arm64. Also <a href="#install">Homebrew, the release binary or <code>install.sh</code></a
+              >. Then <code>pairtty view</code> in a pane you open, and in Claude Code <code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code>.
             </p>
           </div>
         </div>
@@ -236,12 +233,21 @@
           <p class="more"><a href="docs/install/">Install in the docs</a></p>
         </header>
         <div class="body">
-          <h3>The binary</h3>
+          <h3>npm</h3>
+          <pre><code>npm install -g pairtty</code></pre>
+          <p>Node 18 or newer, at install time only. The package depends on one package per OS and CPU and runs the binary npm fetched for yours.</p>
+          <h3>Homebrew</h3>
+          <pre><code>brew install Shinyaigeek/tap/pairtty</code></pre>
+          <p>The formula downloads the release binary for your OS and CPU and checks it against the release's <code>.sha256</code> file.</p>
+          <h3>From the GitHub Release</h3>
+          <pre><code>sha256sum -c pairtty-linux-x64.sha256         # shasum -a 256 -c on macOS
+install -m 755 pairtty-linux-x64 ~/.local/bin/pairtty</code></pre>
+          <p>Download <code>pairtty-&lt;os&gt;-&lt;arch&gt;</code> and its <code>.sha256</code> from the latest release and check it yourself.</p>
+          <h3>install.sh</h3>
           <pre><code>curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh</code></pre>
           <p>
-            <code>install.sh</code> downloads the binary for your OS and CPU (Linux or macOS, x64 or arm64) from the latest GitHub Release into
-            <code>~/.local/bin</code>, and checks it against the <code>.sha256</code> file the release publishes next to it.
-            <code>pairtty update</code> replaces it with the latest release.
+            The script does the previous section for you, into <code>~/.local/bin</code>. It is about 50 lines; read it first.
+            <code>pairtty update</code> replaces a binary installed this way with the latest release, and for npm or Homebrew prints their command instead.
           </p>
           <h3>Claude Code</h3>
           <pre><code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code></pre>
@@ -324,7 +330,7 @@ open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zelli
 
     <script>
       (() => {
-        const code = document.getElementById("curl");
+        const code = document.getElementById("install-cmd");
         if (!code || !navigator.clipboard) return;
         const button = document.createElement("button");
         button.type = "button";

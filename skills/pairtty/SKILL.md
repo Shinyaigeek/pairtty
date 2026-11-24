@@ -19,13 +19,15 @@ pairtty renders an OpenUI Lang program in a terminal pane running `pairtty view`
 
 ## Setup
 
-pairtty is a separate binary. If `command -v pairtty` finds nothing, or the MCP tools fail to start, do not draw. Tell the user that pairtty is not installed and give them this command:
+pairtty is a separate binary. If `command -v pairtty` finds nothing, or the MCP tools fail to start, do not draw. Tell the user that pairtty is not installed and give them these, any one of which installs the binary for their OS and CPU:
 
 ```sh
+npm install -g pairtty
+brew install Shinyaigeek/tap/pairtty
 curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh
 ```
 
-It puts the binary for their OS and CPU in `~/.local/bin`. Run it only if the user says to. The same goes for `pairtty update`, which a tool result asks about when the binary is older than the plugin. In Claude Code, the MCP tools start working after `/mcp` reconnects them or a new session starts. Until then, use the CLI below.
+Run one only if the user says which. The same goes for `pairtty update`, which a tool result asks about when the binary is older than the plugin; for a binary npm or Homebrew installed it prints their command instead of updating, so relay that. In Claude Code, the MCP tools start working after `/mcp` reconnects them or a new session starts. Until then, use the CLI below.
 
 ## How
 
