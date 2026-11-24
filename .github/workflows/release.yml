@@ -8,6 +8,8 @@ on:
       - .github/workflows/release.yml
       - install.sh
       - scripts/build.ts
+      - scripts/npm-pack.ts
+      - packages/npm/**
       - .claude-plugin/**
 
 permissions:
@@ -52,6 +54,12 @@ jobs:
         run: |
           PAIRTTY_BASE_URL="file://$PWD/out" PAIRTTY_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
           echo 'root = Callout("ok", "success")' | PAIRTTY_HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP/bin/pairtty" show
+      - name: npm installs the packed wrapper and platform package, and pairtty renders a doc through the launcher
+        run: |
+          bun scripts/npm-pack.ts out "$RUNNER_TEMP/npm-pack"
+          npm install -g --prefix "$RUNNER_TEMP/npm" --no-audit --no-fund "$RUNNER_TEMP"/npm-pack/*.tgz
+          echo 'root = Callout("ok", "success")' | PAIRTTY_HOME="$RUNNER_TEMP/home-npm" "$RUNNER_TEMP/npm/bin/pairtty" show
+          "$RUNNER_TEMP/npm/bin/pairtty" update 2>&1 | grep -F 'installed by npm' || { echo 'pairtty update did not hand an npm install back to npm'; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.asset }}
@@ -64,10 +72,43 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: out
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --generate-notes
+      - name: Pack the npm tarballs from the four binaries, so the release carries them too
+        run: bun scripts/npm-pack.ts out out/npm
+      - run: gh release create "$GITHUB_REF_NAME" out/pairtty-* out/npm/*.tgz --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # Publishes through npm trusted publishing (OIDC), which the five packages must already be set up for on npmjs.com.
+  # The first release of each package is published by hand from the tarballs attached to the GitHub Release.
+  npm:
+    if: github.ref_type == 'tag'
+    needs: release
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - run: npm install -g npm@latest
+      - name: Publish the platform packages, then the wrapper that depends on them
+        run: |
+          flags=(--access public)
+          if [ "${{ github.event.repository.private }}" = false ]; then flags+=(--provenance); fi
+          for tgz in $(bun scripts/npm-pack.ts out out/npm); do
+            npm publish "$tgz" "${flags[@]}"
+          done
