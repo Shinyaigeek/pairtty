@@ -21,5 +21,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - `pairtty update` replaces the binary with the latest release, or the one `--version` names, after the same checksum check.
 - When the plugin is newer than the binary, `get_ui_guide` and `render_ui` carry a line that tells the agent to ask the user whether to run `pairtty update`.
 - A logo, at the top of the README, and the site at `https://shinyaigeek.github.io/pairtty/`: a landing page, and documentation generated from the README, the CHANGELOG and the ADRs.
+- `npm install -g pairtty`. The `pairtty` package depends on one package per OS and CPU and runs the release binary npm fetched for the machine. The tarballs are attached to each GitHub Release too.
+- `brew install Shinyaigeek/tap/pairtty`, from a tap whose formula follows the latest release's checksums.
+- The README lists four ways to install, npm, Homebrew, the release binary checked by hand, and `install.sh`, and `pairtty update` prints the package manager's own command for a binary npm or Homebrew installed instead of replacing it.
 
 [Unreleased]: https://github.com/Shinyaigeek/pairtty/commits/main

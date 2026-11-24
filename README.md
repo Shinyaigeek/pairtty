@@ -14,13 +14,46 @@ By default pairtty never opens a pane, window or browser on its own. If no viewe
 
 ## Install
 
+pairtty is one binary, about 112 MB because the Bun runtime is inside it, built for Linux and macOS on x64 and arm64. Every path below puts the same binary from the latest [GitHub Release](https://github.com/Shinyaigeek/pairtty/releases) on your `PATH`; pick the one you trust.
+
+### npm
+
+```sh
+npm install -g pairtty
+```
+
+Needs Node 18 or newer, at install time only. The `pairtty` package depends on one package per OS and CPU (`pairtty-linux-x64` and its three siblings), each limited by npm's `os` and `cpu` fields so npm fetches yours, and its `pairtty` command runs that binary. `npm install -g pairtty@latest` updates it. pnpm, bun and yarn install it the same way.
+
+### Homebrew
+
+```sh
+brew install Shinyaigeek/tap/pairtty
+```
+
+The formula in [Shinyaigeek/homebrew-tap](https://github.com/Shinyaigeek/homebrew-tap) downloads the release binary for your OS and CPU and checks it against the release's `.sha256` file. `brew upgrade pairtty` updates it.
+
+### From the GitHub Release
+
+Download `pairtty-<os>-<arch>` and its `.sha256` from the [latest release](https://github.com/Shinyaigeek/pairtty/releases/latest), then check and install it yourself:
+
+```sh
+sha256sum -c pairtty-linux-x64.sha256         # shasum -a 256 -c on macOS
+install -m 755 pairtty-linux-x64 ~/.local/bin/pairtty
+```
+
+The npm tarballs are attached to the release too, for `npm install -g ./pairtty-linux-x64-0.1.0.tgz ./pairtty-0.1.0.tgz` without the registry.
+
+### install.sh
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh
 ```
 
-`install.sh` downloads the binary for your OS and CPU (Linux or macOS, x64 or arm64) from the latest GitHub Release into `~/.local/bin`, and checks it against the `.sha256` file the release publishes next to it. `PAIRTTY_VERSION=v0.1.0` pins a release, and `PAIRTTY_INSTALL_DIR` changes the directory. The binary is about 112 MB because the Bun runtime is inside it.
+The script does the previous section for you: it downloads the binary for your OS and CPU from the latest release into `~/.local/bin` and checks it against the `.sha256` file. It is about 50 lines; read it first. `PAIRTTY_VERSION=v0.1.0` pins a release, and `PAIRTTY_INSTALL_DIR` changes the directory.
 
-`pairtty update` replaces an installed binary with the latest release, or with the release `--version v0.2.0` names, and prints `old -> new`, followed by `(downgrade)` when the named release is older. It downloads the same asset as `install.sh` and checks the same checksum. The checksum catches a corrupt or truncated download, not a tampered release. Then it writes the new binary next to the old one and renames it over the old one, so an interrupted update leaves the old binary in place. On the latest release it says so and exits 0, and it also says when the installed plugin is newer than any release. It does not replace a binary built from source, or one in a directory you cannot write; it says what to do instead and exits 1.
+### Updating
+
+`pairtty update` replaces a binary that `install.sh` or you put in place with the latest release, or with the release `--version v0.2.0` names, and prints `old -> new`, followed by `(downgrade)` when the named release is older. It downloads the same asset as `install.sh` and checks the same checksum. The checksum catches a corrupt or truncated download, not a tampered release. Then it writes the new binary next to the old one and renames it over the old one, so an interrupted update leaves the old binary in place. On the latest release it says so and exits 0, and it also says when the installed plugin is newer than any release. A binary that npm or Homebrew installed, one built from source, or one in a directory you cannot write, it does not replace: it prints the command that does (`npm install -g pairtty@latest`, `brew upgrade pairtty`, or `git pull` and `bun run build`) and exits 1.
 
 `PAIRTTY_BASE_URL` (for `install.sh`) and `PAIRTTY_RELEASE_URL` (for `pairtty update`) replace the GitHub release source, for a mirror or a test server.
 
@@ -45,19 +78,19 @@ echo 'root = Callout("Deploy finished", "success")' | pairtty show
 pairtty feedback --wait          # block until you answer, comment or ask in the viewer
 ```
 
-| Command                                            | What it does                                                                                    |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `pairtty show [file\|-] [--title T]`               | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1.               |
-| `pairtty show --replace ID [file\|-]`              | Redraw doc `ID` in place with a new program. It keeps its id and its place in history.          |
-| `pairtty view`                                     | The viewer. Shows the newest doc and follows new ones.                                          |
-| `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout). |
-| `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                    |
-| `pairtty clear`                                    | Delete this session's docs and feedback.                                                        |
-| `pairtty prune [--older-than 7d] [--dry-run]`      | Remove sessions and docs idle for longer than that (`30m`, `12h`, `7d`). See below.             |
-| `pairtty mcp`                                      | Stdio MCP server for agents.                                                                    |
-| `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1). |
-| `pairtty update [--version vX.Y.Z]`                | Replace this binary with the latest release, or the one named. See [Install](#install).         |
-| `pairtty --version`                                | Print the version, and the Claude Code plugin's version when it finds the plugin.               |
+| Command                                            | What it does                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pairtty show [file\|-] [--title T]`               | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1.                                                  |
+| `pairtty show --replace ID [file\|-]`              | Redraw doc `ID` in place with a new program. It keeps its id and its place in history.                                             |
+| `pairtty view`                                     | The viewer. Shows the newest doc and follows new ones.                                                                             |
+| `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout).                                    |
+| `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                                                       |
+| `pairtty clear`                                    | Delete this session's docs and feedback.                                                                                           |
+| `pairtty prune [--older-than 7d] [--dry-run]`      | Remove sessions and docs idle for longer than that (`30m`, `12h`, `7d`). See below.                                                |
+| `pairtty mcp`                                      | Stdio MCP server for agents.                                                                                                       |
+| `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1).                                    |
+| `pairtty update [--version vX.Y.Z]`                | Replace this binary with the latest release, or the one named, or say which package manager command does. See [Install](#install). |
+| `pairtty --version`                                | Print the version, and the Claude Code plugin's version when it finds the plugin.                                                  |
 
 `show` prints one line, and its second word is the doc's id. A new doc prints `shown <docId> in the open viewer`, or `stored <docId> and ...` when no viewer shows the session. `pairtty show --replace <docId>` validates a program the same way and overwrites that doc. The id and its place in history stay, the source and the title are the new ones, and an id that is missing, empty or longer than 64 characters is an error. With a viewer open, a replace of the session's newest doc prints `replaced <docId> in the open viewer (redrawn now if the user is on it, or when they go back to it)`, because the user may be reading an older doc. A replace of an older doc prints `replaced <docId> in the open viewer as an older doc (redrawn now if the user is on it, or when they go back to it)`. A viewer that shows the doc redraws it in place. It keeps the scroll position, keeps the focused statement while a statement with that id exists, and keeps an answer already sent while its statement is unchanged. A replaced doc elsewhere in the history is not a newer doc. An agent that reports progress therefore replaces its one doc instead of adding ten, and feedback on it keeps the same `docId`.
 
@@ -376,7 +409,7 @@ bun run fmt                          # oxfmt rewrites code and JSON in place (`b
 
 `bun test` on its own runs both the unit tests and the e2e suite.
 
-To release, rename the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) to the new version and add a CHANGELOG entry for anything it misses, set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`, merge, and push the tag `v<version>`. `.github/workflows/release.yml` builds the four binaries on native runners, writes a `.sha256` file for each, installs each through `install.sh` and renders a doc with it, then attaches them to a GitHub Release. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts` or the plugin run the same builds without releasing.
+To release, rename the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) to the new version and add a CHANGELOG entry for anything it misses, set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`, merge, and push the tag `v<version>`. `.github/workflows/release.yml` builds the four binaries on native runners, writes a `.sha256` file for each, installs each through `install.sh` and through the npm packages `scripts/npm-pack.ts` packs from it, renders a doc with each, then attaches the binaries and the npm tarballs to a GitHub Release and publishes the tarballs to npm. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts`, the npm packaging or the plugin run the same builds without releasing. npm publishing uses trusted publishing, which npmjs.com sets up per package once it exists, so the first release of the five packages is published by hand from the tarballs on the GitHub Release. The Homebrew tap rewrites its formula from the release's `.sha256` files within the hour, or right away on `workflow_dispatch` in that repository.
 
 Every pull request that changes code adds an ADR. See [docs/adr](docs/adr/README.md).
 
