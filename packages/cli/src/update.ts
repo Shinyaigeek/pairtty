@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { compareVersions } from "./version.ts";
 
@@ -23,10 +23,22 @@ function parseRelease(json: unknown): Release | undefined {
 
 type Installed = { ok: true; path: string } | { ok: false; reason: string };
 
+/** The package manager that put the binary at `path`, by where it lives, with the command that updates it. */
+export function managedBy(path: string): { manager: string; command: string } | undefined {
+  if (/\/node_modules\/pairtty-(linux|darwin)-(x64|arm64)\/bin\/pairtty$/.test(path)) return { manager: "npm", command: "npm install -g pairtty@latest" };
+  if (/\/Cellar\/pairtty\//.test(path)) return { manager: "Homebrew", command: "brew upgrade pairtty" };
+  return undefined;
+}
+
 function installedBinary(): Installed {
   if (!Bun.main.startsWith("/$bunfs/"))
     return { ok: false, reason: `pairtty runs from source (${Bun.main}), so there is no binary to update. Run git pull in the checkout instead.` };
-  const path = process.execPath;
+  let path = process.execPath;
+  try {
+    path = realpathSync(path);
+  } catch {}
+  const managed = managedBy(path);
+  if (managed) return { ok: false, reason: `${path} was installed by ${managed.manager}. Run ${managed.command} instead.` };
   const dir = dirname(path);
   if (basename(dir) === "dist" && existsSync(join(dir, "..", "package.json")))
     return { ok: false, reason: `${path} was built from a source checkout. Run git pull and bun run build in ${dirname(dir)} instead.` };
