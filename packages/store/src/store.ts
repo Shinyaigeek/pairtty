@@ -27,7 +27,9 @@ export type SessionInfo = { name: string; label: string; latest: DocId | null; v
 
 export const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
 const viewersDir = () => join(root(), "viewers");
-const ownViewerFile = () => join(viewersDir(), `${process.pid}.json`);
+// A reader removes a dead pid's file by name. The token keeps a new viewer that got the same pid from writing that name (formal/decisions/0005).
+const viewerToken = Math.random().toString(36).slice(2, 10);
+const ownViewerFile = () => join(viewersDir(), `${process.pid}-${viewerToken}.json`);
 
 /** The variables that name the agent's terminal pane, innermost multiplexer first: tmux or zellij can run inside WezTerm or kitty. */
 export const PANE_VARS = ["HERDR_PANE_ID", "TMUX_PANE", "ZELLIJ_PANE_ID", "WEZTERM_PANE", "KITTY_WINDOW_ID"] as const;
