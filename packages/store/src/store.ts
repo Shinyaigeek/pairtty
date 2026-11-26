@@ -21,7 +21,8 @@ import type { Doc, DocId, Feedback } from "./types.ts";
  * The filesystem is the bus: docs are files, feedback is an append-only JSONL log.
  * Each agent writes to its own session, so two agents never draw over each other.
  */
-export type Session = { name: string; dir: string; docs: string; feedback: string; claims: string; cursor: string; meta: string };
+/** `launches`: one file per viewer pane `pairtty show` opened for the session (formal/decisions/0006). */
+export type Session = { name: string; dir: string; docs: string; feedback: string; claims: string; cursor: string; meta: string; launches: string };
 /** `viewer`: another running viewer shows this session, so its new docs are already in front of the user. */
 export type SessionInfo = { name: string; label: string; latest: DocId | null; viewer: boolean };
 
@@ -104,6 +105,7 @@ export function session(name: string): Session {
     claims: join(dir, "claims"),
     cursor: join(dir, "cursor"),
     meta: join(dir, "meta.json"),
+    launches: join(dir, "launches"),
   };
 }
 
