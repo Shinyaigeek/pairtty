@@ -1,0 +1,47 @@
+name: formal
+
+# Decision records under formal/: TLC models, Quint specs, and the tests that tie
+# them to the code. formal/check.ts fails when a record governs a path that is
+# not listed here, so a change to governed code always runs this.
+on:
+  pull_request:
+    paths:
+      - "formal/**"
+      - ".github/workflows/formal.yml"
+      - "package.json"
+      - "bun.lock"
+      - "packages/store/**"
+      - "packages/cli/**"
+      - "packages/viewer/**"
+  push:
+    branches: [main]
+    paths:
+      - "formal/**"
+      - "packages/store/**"
+      - "packages/cli/**"
+      - "packages/viewer/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      # Apalache, which quint uses to translate a spec for TLC, needs Java 21.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: bun install --frozen-lockfile
+      - name: Check decision records
+        run: bun run formal

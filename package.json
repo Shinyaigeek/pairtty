@@ -21,9 +21,11 @@
     "herdr-kitty": "bun scripts/herdr-kitty.ts",
     "lint": "oxlint --deny-warnings",
     "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "fmt:check": "oxfmt --check",
+    "formal": "bun formal/check.ts"
   },
   "devDependencies": {
+    "@informalsystems/quint": "0.34.0",
     "@types/bun": "^1.4.4",
     "@types/react": "^19.3.0",
     "marked": "18.2.1",
