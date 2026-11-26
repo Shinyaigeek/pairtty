@@ -63,10 +63,10 @@ Known hole, kept as `ClaimCrashLoses.cfg` (violates `NoLoss`): a consumer killed
 
 The model counts offsets in items, not bytes; the code claims up to the last newline, so a line the viewer is still writing stays for the next take. `quint/FeedbackLog` is written at the granularity of whole calls and leaves interleavings to the TLA+ model; its conformance test replays 200 traces of 20 steps through the real store and compares what each call returns and what stays pending.
 
-Reverting the fix line by line: replacing `linkSync` with a plain `writeFileSync` of the claim fails the `AtMostOnce` test; dropping the removal of `claims/` from `clearSession` fails the conformance test after `send → take → clear → send → take`.
+Reverting the fix line by line: replacing `linkSync` with a plain `writeFileSync` of the claim fails the `AtMostOnce` test; dropping the removal of `claims/` from the `clearSession` of this record failed the conformance test after `send → take → clear → send → take`. Record 0002 changed `clearSession` to keep `claims/`.
 
 ## Consequences
 
-- `claims/` gets one small file per take. `clearSession` and `pairtty prune` remove it.
+- `claims/` gets one small file per take. `pairtty prune` removes it with an idle session; since record 0002, `clearSession` keeps it.
 - A session an older pairtty left with a `cursor` file keeps its place: with no claims yet, `taken` reads the cursor file.
-- `clearSession` running while a consumer is between its read and its claim is not covered here. A claim made after the clear points past the new, shorter file, and the next lines are skipped until the file grows past it. Revisit when a model of `clearSession` against concurrent consumers exists.
+- `clearSession` running while a consumer is between its read and its claim is record 0002.
