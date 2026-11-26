@@ -11,7 +11,7 @@ import { join } from "node:path";
  */
 export const real = { ...fs };
 
-const HELD = ["writeFileSync", "mkdirSync", "renameSync", "linkSync", "appendFileSync", "openSync", "rmSync"] as const;
+const HELD = ["writeFileSync", "mkdirSync", "renameSync", "linkSync", "appendFileSync", "openSync", "rmSync", "readdirSync"] as const;
 type Held = (typeof HELD)[number];
 const hooks = new Map<Held, { match: (path: string) => boolean; run: () => void }>();
 
