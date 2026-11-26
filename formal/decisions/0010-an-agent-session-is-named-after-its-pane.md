@@ -1,7 +1,7 @@
 ---
 id: 0010
 title: An agent's CLI and MCP server name their session after the first pane variable they see; agents in different panes can still share a session
-status: proposed
+status: accepted
 date: 2026-11-26
 supersedes:
 governs:
@@ -12,6 +12,11 @@ checks:
   - quint verify quint/SessionName/sessionName.qnt instance holds Distinct
   - quint test quint/SessionName/sessionName.qnt today
   - quint test quint/SessionName/sessionName.qnt instance
+  - bun packages/store/test/session-name.test.ts :: the session is --session, then PAIRTTY_SESSION, then the first pane variable in PANE_VARS, then the Claude Code process
+  - bun packages/store/test/session-name.test.ts :: Distinct holds: agents in two panes of one tmux server get different sessions
+  - bun packages/store/test/session-name.test.ts :: Distinct open hole: agents in the first pane of two tmux servers share a session
+  - bun packages/store/test/session-name.test.ts :: Distinct open hole: an agent in zellij pane 1 inside WezTerm pane 0 and an agent in WezTerm pane 1 share a session
+  - bun packages/store/test/session-name.test.ts :: Distinct open hole: agents in two tmux panes inside one herdr pane share the herdr pane's session
 ---
 
 # 0010. An agent's session is named after its pane
@@ -54,6 +59,10 @@ The name stays as it is. The collisions above are an open hole.
 | `coexist`        | two agents can run at once: different innermost panes, one stack above each server  |
 
 The model leaves out `--session` and `PAIRTTY_SESSION`, which the user sets on purpose, and pane ids other than digits. It assumes the CLI and the MCP server see the same pane variables. The Bash tool and the MCP server both inherit Claude Code's environment, but a shell profile that exports `PAIRTTY_SESSION` or a pane variable would change only the CLI's.
+
+`session-name.test.ts` calls the real `agentSessionName` with the variables each agent's processes would see, one table row per rule and one test per collision. The collision tests pass today because they assert the shared name; they fail when a fix lands, so the record has to change with it. The test for two tmux servers only shows that equal variables give equal names. The tmux runs under Context are what show that two servers really hand out equal variables.
+
+Reverting parts of the rule, each run on this branch: putting `TMUX_PANE` before `HERDR_PANE_ID` fails the table test and the herdr collision test, and dropping the `_` replacement fails the table test. No test failed on the code as it is: this record writes down the rule the code keeps and the holes it leaves.
 
 ## Consequences
 
