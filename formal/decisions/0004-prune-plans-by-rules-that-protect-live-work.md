@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: A prune plan never touches a viewed session, never removes a running agent's or the caller's unread session whole, and removes only docs older than the cutoff
-status: proposed
+status: accepted
 date: 2026-11-26
 supersedes:
 governs:
@@ -9,6 +9,7 @@ governs:
 checks:
   - quint test quint/PrunePlan/prunePlan.qnt prunePlan
   - quint verify quint/PrunePlan/prunePlan.qnt prunePlan holds ViewedUntouched RunningClaudeKept CallerWithUnreadKept UnreadDocKept OnlyOld WellFormed IdleGoes
+  - bun packages/store/test/prune.conformance.test.ts :: planPrune removes what the PrunePlan spec removes
 ---
 
 # 0004. The rules a prune plan keeps
