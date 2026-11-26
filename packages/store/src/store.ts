@@ -139,7 +139,7 @@ export function isMeta(v: unknown): v is Meta {
   );
 }
 
-/** Starts over when a prune removed docs/ or a tmp under it (formal/decisions/0003). */
+/** Starts over when a prune or a clear removed docs/ or a tmp under it (formal/decisions/0003, 0007). */
 export function saveDoc(ch: Session, doc: Doc) {
   const meta: Meta = { cwd: process.cwd() };
   for (;;) {
