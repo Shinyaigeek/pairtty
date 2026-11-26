@@ -320,7 +320,7 @@ function runTlc(check: Extract<Check, { kind: "tlc" }>, jar: string): Result {
     { cwd: dirname(module), encoding: "utf8", env: javaEnv() },
   );
   const out = `${run.stdout}${run.stderr}`;
-  const states = /(\d+) distinct states found/.exec(out)?.[1] ?? "?";
+  const states = /([\d,]+) distinct states found/.exec(out)?.[1] ?? "?";
   const summary = `${states} states, ${elapsed(started)}`;
   if (check.verdict === "holds") return run.status === 0 ? { ok: true, summary } : { ok: false, summary, out };
   // A model of a rejected design has to fail, and fail for the stated reason.
@@ -357,7 +357,7 @@ function runQuint(check: Exclude<Check, { kind: "tlc" | "bun" }>): Result {
         : ["verify", spec, "--main", check.main, "--backend", "tlc", "--invariants", ...check.properties];
   const run = spawnSync(QUINT, args, { cwd: dirname(spec), encoding: "utf8", env: javaEnv() });
   const out = `${run.stdout}${run.stderr}`;
-  const states = /(\d+) distinct states found/.exec(out)?.[1];
+  const states = /([\d,]+) distinct states found/.exec(out)?.[1];
   const summary = [check.kind === "quint-run" ? `${QUINT_SAMPLES} samples × ${QUINT_STEPS} steps` : states ? `${states} states` : "", elapsed(started)]
     .filter(Boolean)
     .join(", ");
