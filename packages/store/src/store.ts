@@ -8,6 +8,7 @@ import {
   rmSync,
   statSync,
   writeFileSync,
+  linkSync,
   openSync,
   readSync,
   closeSync,
@@ -20,7 +21,7 @@ import type { Doc, DocId, Feedback } from "./types.ts";
  * The filesystem is the bus: docs are files, feedback is an append-only JSONL log.
  * Each agent writes to its own session, so two agents never draw over each other.
  */
-export type Session = { name: string; dir: string; docs: string; feedback: string; cursor: string; meta: string };
+export type Session = { name: string; dir: string; docs: string; feedback: string; claims: string; cursor: string; meta: string };
 /** `viewer`: another running viewer shows this session, so its new docs are already in front of the user. */
 export type SessionInfo = { name: string; label: string; latest: DocId | null; viewer: boolean };
 
@@ -93,7 +94,15 @@ export function parseDocId(raw: string): { id: DocId } | { error: string } {
 export function session(name: string): Session {
   if (!validName(name)) throw new Error(`invalid session name "${name}" (letters, digits, . _ - only, not just dots)`);
   const dir = join(root(), name);
-  return { name, dir, docs: join(dir, "docs"), feedback: join(dir, "feedback.jsonl"), cursor: join(dir, "cursor"), meta: join(dir, "meta.json") };
+  return {
+    name,
+    dir,
+    docs: join(dir, "docs"),
+    feedback: join(dir, "feedback.jsonl"),
+    claims: join(dir, "claims"),
+    cursor: join(dir, "cursor"),
+    meta: join(dir, "meta.json"),
+  };
 }
 
 function atomicWrite(path: string, data: string) {
@@ -177,13 +186,21 @@ export function appendFeedback(ch: Session, fb: Feedback) {
   appendFileSync(ch.feedback, JSON.stringify(fb) + "\n");
 }
 
-const readCursor = (ch: Session) => {
+/** Where the feedback already handed out ends: the end of the claim with the largest start, or a cursor file an older pairtty left. */
+function taken(ch: Session): number {
+  let starts: number[] = [];
   try {
-    return Number(readFileSync(ch.cursor, "utf8")) || 0;
+    starts = readdirSync(ch.claims)
+      .filter((f) => /^\d+$/.test(f))
+      .map(Number);
+  } catch {}
+  const path = starts.length ? join(ch.claims, String(Math.max(...starts))) : ch.cursor;
+  try {
+    return Number(readFileSync(path, "utf8")) || 0;
   } catch {
     return 0;
   }
-};
+}
 
 const warnedLines = new Set<string>();
 
@@ -197,12 +214,11 @@ function parseFeedback(ch: Session, line: string, warn: boolean): Feedback[] {
   return [];
 }
 
-function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; next: number } | null {
+function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: number; next: number } | null {
   if (!existsSync(ch.feedback)) return null;
-  let from = readCursor(ch);
+  const from = taken(ch);
   const size = statSync(ch.feedback).size;
-  if (from > size) from = 0;
-  if (from === size) return null;
+  if (from >= size) return null;
   const buf = Buffer.alloc(size - from);
   const fd = openSync(ch.feedback, "r");
   try {
@@ -218,42 +234,30 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; next: n
     .split("\n")
     .filter(Boolean)
     .flatMap((l) => parseFeedback(ch, l, warn));
-  return { items, next: from + end + 1 };
+  return { items, from, next: from + end + 1 };
 }
 
-const STALE_LOCK_MS = 2000;
-
-function withCursorLock<T>(ch: Session, fn: () => T): T {
-  const lock = `${ch.cursor}.lock`;
-  mkdirSync(ch.dir, { recursive: true });
+/**
+ * Hand out the feedback past the last claim, once across every process taking from this session.
+ * The claim is `claims/<from>`, made with link(2), which fails when another consumer already claimed from there.
+ * formal/decisions/0001 is the model: a lock broken by its age let two consumers take the same lines.
+ */
+export function takeFeedback(ch: Session, consume = true): Feedback[] {
   for (;;) {
+    const seen = readNewFeedback(ch);
+    if (!consume || !seen) return seen?.items ?? [];
+    mkdirSync(ch.claims, { recursive: true });
+    const tmp = join(ch.dir, `claim.${process.pid}.${Date.now()}.tmp`);
+    writeFileSync(tmp, String(seen.next));
     try {
-      writeFileSync(lock, "", { flag: "wx" });
-      break;
+      linkSync(tmp, join(ch.claims, String(seen.from)));
+      return seen.items;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    } finally {
+      rmSync(tmp, { force: true });
     }
-    try {
-      if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) rmSync(lock, { force: true });
-    } catch {}
-    Bun.sleepSync(2);
   }
-  try {
-    return fn();
-  } finally {
-    rmSync(lock, { force: true });
-  }
-}
-
-export function takeFeedback(ch: Session, consume = true): Feedback[] {
-  const seen = readNewFeedback(ch);
-  if (!consume || !seen) return seen?.items ?? [];
-  return withCursorLock(ch, () => {
-    const claimed = readNewFeedback(ch);
-    if (!claimed) return [];
-    atomicWrite(ch.cursor, String(claimed.next));
-    return claimed.items;
-  });
 }
 
 /** Unconsumed feedback, read without consuming it and without warning about malformed lines. */
@@ -324,6 +328,8 @@ export function liveViewers(dropDead = true): { pid: number; session: string }[]
 export function clearSession(ch: Session) {
   rmSync(ch.docs, { recursive: true, force: true });
   rmSync(ch.feedback, { force: true });
+  rmSync(ch.claims, { recursive: true, force: true });
   rmSync(ch.cursor, { force: true });
+  rmSync(`${ch.cursor}.lock`, { force: true });
   rmSync(ch.meta, { force: true });
 }
