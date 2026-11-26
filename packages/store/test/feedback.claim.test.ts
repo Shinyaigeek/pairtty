@@ -33,3 +33,15 @@ test("NoLoss holds: feedback appended while one consumer is claiming is left for
   const next = store.takeFeedback(ch);
   expect(texts([...first, ...next])).toEqual(["one", "two"]);
 });
+
+test("feedback sent after an older pairtty removed the log under existing claims is handed out", () => {
+  const ch = freshSession();
+  store.appendFeedback(ch, item("a question long enough to put the last claim past the next item"));
+  store.takeFeedback(ch);
+  // What clearSession did before claims/ existed.
+  real.rmSync(ch.feedback);
+  real.rmSync(ch.cursor, { force: true });
+  store.appendFeedback(ch, item("x"));
+  expect(texts(store.takeFeedback(ch))).toEqual(["x"]);
+  expect(texts(store.takeFeedback(ch))).toEqual([]);
+});

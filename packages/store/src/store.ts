@@ -214,10 +214,12 @@ function parseFeedback(ch: Session, line: string, warn: boolean): Feedback[] {
   return [];
 }
 
-function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: number; next: number } | null {
+function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: number; next: number; restart: boolean } | null {
   if (!existsSync(ch.feedback)) return null;
-  const from = taken(ch);
   const size = statSync(ch.feedback).size;
+  // A log shorter than what was handed out was removed by a pairtty older than claims/, such as an MCP server still running from before an update.
+  const restart = taken(ch) > size;
+  const from = restart ? 0 : taken(ch);
   if (from >= size) return null;
   const buf = Buffer.alloc(size - from);
   const fd = openSync(ch.feedback, "r");
@@ -234,7 +236,7 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: n
     .split("\n")
     .filter(Boolean)
     .flatMap((l) => parseFeedback(ch, l, warn));
-  return { items, from, next: from + end + 1 };
+  return { items, from, next: from + end + 1, restart };
 }
 
 /**
@@ -250,6 +252,7 @@ function claimFeedback(ch: Session, warn: boolean): Feedback[] {
   for (;;) {
     const seen = readNewFeedback(ch, warn);
     if (!seen) return [];
+    if (seen.restart) for (const stale of [ch.claims, ch.cursor]) rmSync(stale, { recursive: true, force: true });
     mkdirSync(ch.claims, { recursive: true });
     const tmp = join(ch.dir, `claim.${process.pid}.${Date.now()}.tmp`);
     writeFileSync(tmp, String(seen.next));
