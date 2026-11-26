@@ -119,10 +119,13 @@ function atomicWrite(path: string, data: string) {
 }
 
 let seq = 0;
-/** Sortable id: base36 millisecond time, then a per-process counter and random suffix. */
+/**
+ * Sortable id: base36 millisecond time, then a per-process counter and random suffix. The counter has a fixed width,
+ * so ids one process makes within a millisecond sort in the order it made them; two processes in one millisecond sort at random.
+ */
 export function newDocId(): DocId {
   const ts = Date.now().toString(36).padStart(9, "0");
-  return `${ts}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}` as DocId;
+  return `${ts}-${(seq++).toString(36).padStart(6, "0")}${Math.random().toString(36).slice(2, 6)}` as DocId;
 }
 
 /** Every key saveDoc has ever written to meta.json. Prune trusts a directory only when its meta.json has no other key, so keep old keys here. */
