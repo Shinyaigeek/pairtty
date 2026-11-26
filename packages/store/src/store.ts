@@ -246,10 +246,12 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: n
   }
   let buf: Buffer, from: number, restart: boolean;
   try {
+    // The claim is read before the size: a claim another consumer makes in between ends past a size read first (formal/decisions/0008).
+    const last = taken(ch);
     const size = fstatSync(fd).size;
     // A log shorter than what was handed out was removed by a pairtty older than claims/, such as an MCP server still running from before an update.
-    restart = taken(ch) > size;
-    from = restart ? 0 : taken(ch);
+    restart = last > size;
+    from = restart ? 0 : last;
     if (from >= size) return null;
     buf = Buffer.alloc(size - from);
     readSync(fd, buf, 0, buf.length, from);
