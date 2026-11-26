@@ -8,9 +8,9 @@
   reader (`pairtty show`, `pairtty prune`, listSessions) reads every file,
   lists the ones whose pid is alive, and removes the others.
 
-  Design = "pid"       today's code: the file is viewers/<pid>.json.
-  Design = "instance"  the file name also carries a token the viewer picks once
-                       at start, so two processes never write the same name.
+  Design = "pid"       the code before record 0005: the file is viewers/<pid>.json.
+  Design = "instance"  viewers/<pid>-<token>.json, with a token the viewer picks
+                       once at start, so two processes never write one name.
 
   Reuse = TRUE lets a new process take the pid of a dead one: a later viewer,
   or another program (`Other`). Reuse = FALSE gives every process a pid never
