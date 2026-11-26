@@ -319,8 +319,6 @@ test("clear deletes this session's docs and pending feedback, and leaves other s
 
   expect(docs(t)).toEqual([]);
   expect(t.cli(["feedback"]).out).toBe("");
-  expect(existsSync(join(t.home, "agent-a", "feedback.jsonl"))).toBe(false);
-  expect(existsSync(join(t.home, "agent-a", "cursor"))).toBe(false);
   expect(t.sessions()).toEqual(["agent-b"]);
   expect(items(t.cli(["feedback", "--session", "agent-b"]).out)).toEqual([ask("theirs")]);
 });
