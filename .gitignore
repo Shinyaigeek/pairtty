@@ -5,3 +5,6 @@ node_modules/
 todo.md
 .scratch/
 .claude/
+
+# Apalache, run by quint verify, writes its logs next to the spec.
+_apalache-out/

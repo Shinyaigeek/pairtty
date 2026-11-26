@@ -11,6 +11,10 @@ checks:
   - tlc tla/FeedbackClaim/FeedbackClaim.tla tla/FeedbackClaim/Claim.cfg holds TypeOK AtMostOnce NoLoss
   - tlc tla/FeedbackClaim/FeedbackClaim.tla tla/FeedbackClaim/ClaimCrash.cfg holds TypeOK AtMostOnce
   - tlc tla/FeedbackClaim/FeedbackClaim.tla tla/FeedbackClaim/ClaimCrashLoses.cfg violates NoLoss
+  - quint test quint/FeedbackLog/feedbackLog.qnt feedbackLog
+  - quint verify quint/FeedbackLog/feedbackLog.qnt feedbackLog holds AtMostOnce InOrder NoLoss
+  - quint run quint/FeedbackLog/feedbackLog.qnt feedbackLog holds AtMostOnce InOrder NoLoss
+  - bun packages/store/test/feedback.conformance.test.ts :: the store hands out, keeps and clears feedback as the FeedbackLog spec does
 ---
 
 # 0001. A feedback item reaches one agent once
