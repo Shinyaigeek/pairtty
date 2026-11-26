@@ -122,6 +122,7 @@ function removeOwnFiles(r: Removal, cutoff: number): boolean {
   for (const id of r.docs) rmSync(join(ch.docs, `${id}.json`), { force: true });
   if (!r.whole) return true;
   for (const f of [ch.feedback, ch.cursor, `${ch.cursor}.lock`, ch.meta]) rmSync(f, { force: true });
+  rmSync(ch.claims, { recursive: true, force: true });
   for (const dir of [ch.docs, ch.dir])
     try {
       for (const f of readdirSync(dir)) if (/\.\d+\.\d+\.tmp$/.test(f)) rmSync(join(dir, f), { force: true });
