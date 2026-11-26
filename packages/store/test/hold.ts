@@ -29,6 +29,7 @@ const held =
 mock.module("node:fs", () => ({ ...real, ...Object.fromEntries(HELD.map((name) => [name, held(name, real[name] as never)])) }));
 
 export const store = await import("../src/store.ts");
+export const pruning = await import("../src/prune.ts");
 
 /** Run `run` once, just before the next `name` call whose path `match` accepts. */
 export function between(name: Held, match: (path: string) => boolean, run: () => void) {
