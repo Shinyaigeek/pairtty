@@ -183,3 +183,11 @@ test("prune does not warn about a malformed line in another session's feedback",
     err.mockRestore();
   }
 });
+
+test("an idle session pairtty opened a viewer pane for goes whole, launch records and all", () => {
+  doc("launched", "a", 10);
+  backdated(join(home, "launched", "launches", "1"), "0", 10);
+  backdated(join(home, "launched", "viewer-launch"), "0", 10);
+  expect(pruned(prune(opts))).toContain("launched");
+  expect(existsSync(join(home, "launched"))).toBe(false);
+});

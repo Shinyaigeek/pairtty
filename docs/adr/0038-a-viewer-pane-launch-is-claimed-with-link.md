@@ -1,0 +1,8 @@
+# A viewer pane launch is claimed with link(2), and prune removes the launch records
+
+`openViewer` opens a viewer pane when no viewer shows the session. It read `<session>/viewer-launch`, reported the viewer as starting when the time in it was less than five seconds ago, and otherwise wrote the time and split a pane. Two shows at once, such as an agent's parallel tool calls, both read no recent launch, both wrote the marker, and the user got two viewer panes for one session. Creating the marker with O_EXCL does not fix it alone: an old marker then has to be removed, and two shows that both see it old can each remove the marker the other just made, which is the lock broken by its age that ADR 0034 removed. A launch is now claimed as `launches/<n + 1>` with `link(2)`, where n is the newest launch, as feedback is claimed in ADR 0034. `link` fails when another show claimed that number first, and the show reads again and finds the launch recent. A failed split writes time 0 into its claim instead of removing it, because a show that read the launch before it would otherwise claim the same number again. `pairtty prune` now removes `launches/` and the old `viewer-launch` with an idle session; before, the `viewer-launch` file kept the session directory from being removed. `formal/decisions/0006-launch-and-daily-prune-markers.md` holds the model, the rejected designs and the tests.
+
+## Consequences
+
+- `launches/` gets one small file per pane pairtty opens for the session, until `pairtty prune` removes the session.
+- Two daily prunes can still start together, because `claimDailyPrune` reads `last-prune` and then writes it. Two prunes at once end in the same state as one, so the claim stays as it is.

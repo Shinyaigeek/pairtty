@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PANE_VARS, type PaneVar, type Session } from "@pairtty/store/store";
 import { MULTIPLEXERS, type Multiplexer, type Placement, type ViewerOpen } from "./config.ts";
@@ -137,15 +137,41 @@ export function openViewer(ch: Session, v: Exclude<ViewerOpen, { open: "never" }
   const mux = v.open === "pane" ? MULTIPLEXERS.find((m) => TABLE[m].paneVar === paneVar) : v.open;
   const pane = mux && process.env[TABLE[mux].paneVar];
   if (!mux || !pane) return null;
-  const marker = join(ch.dir, "viewer-launch");
-  try {
-    if (Date.now() - Number(readFileSync(marker, "utf8")) < LAUNCH_GRACE_MS) return { mux, starting: true };
-  } catch {}
-  writeFileSync(marker, String(Date.now()));
+  const claim = claimLaunch(ch);
+  if (!claim) return { mux, starting: true };
 
   const env = process.env.PAIRTTY_HOME ? [`PAIRTTY_HOME=${process.env.PAIRTTY_HOME}`] : [];
   const r = TABLE[mux].split({ pane, place: v, env, command: [...self(), "view", "--session", ch.name], run: runner(TABLE[mux]) });
   if (r.ok) return { mux, opened: r.id };
-  rmSync(marker, { force: true });
+  // Not removed: a show that read the launch before this one would then claim its number again.
+  writeFileSync(claim, "0");
   return { mux, failed: r.why };
+}
+
+/**
+ * Claim a launch as `launches/<n + 1>`, where n is the newest launch, unless n is younger than LAUNCH_GRACE_MS.
+ * link(2) fails when another show claimed n + 1 first, and this one reads again (formal/decisions/0006).
+ * Returns the claim's path, or null when a launch is recent.
+ */
+function claimLaunch(ch: Session): string | null {
+  mkdirSync(ch.launches, { recursive: true });
+  for (;;) {
+    const last = Math.max(0, ...readdirSync(ch.launches).map(Number).filter(Number.isSafeInteger));
+    let at = 0;
+    try {
+      at = Number(readFileSync(join(ch.launches, String(last)), "utf8"));
+    } catch {}
+    if (Date.now() - at < LAUNCH_GRACE_MS) return null;
+    const claim = join(ch.launches, String(last + 1));
+    const tmp = `${claim}.${process.pid}.${Date.now()}.tmp`;
+    writeFileSync(tmp, String(Date.now()));
+    try {
+      linkSync(tmp, claim);
+      return claim;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    } finally {
+      rmSync(tmp, { force: true });
+    }
+  }
 }
