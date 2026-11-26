@@ -4,7 +4,8 @@ node_modules/
 .DS_Store
 todo.md
 .scratch/
-.claude/
+.claude/*
+!.claude/skills/
 
 # Apalache, run by quint verify, writes its logs next to the spec.
 _apalache-out/
