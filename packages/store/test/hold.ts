@@ -11,7 +11,8 @@ import { join } from "node:path";
  */
 export const real = { ...fs };
 
-type Held = "writeFileSync" | "mkdirSync";
+const HELD = ["writeFileSync", "mkdirSync", "renameSync", "linkSync", "appendFileSync", "openSync", "rmSync"] as const;
+type Held = (typeof HELD)[number];
 const hooks = new Map<Held, { match: (path: string) => boolean; run: () => void }>();
 
 const held =
@@ -25,11 +26,7 @@ const held =
     return f(path, ...rest);
   };
 
-mock.module("node:fs", () => ({
-  ...real,
-  writeFileSync: held("writeFileSync", real.writeFileSync as never),
-  mkdirSync: held("mkdirSync", real.mkdirSync as never),
-}));
+mock.module("node:fs", () => ({ ...real, ...Object.fromEntries(HELD.map((name) => [name, held(name, real[name] as never)])) }));
 
 export const store = await import("../src/store.ts");
 

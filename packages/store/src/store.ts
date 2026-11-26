@@ -6,7 +6,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
-  statSync,
+  fstatSync,
   writeFileSync,
   linkSync,
   openSync,
@@ -105,6 +105,9 @@ export function session(name: string): Session {
   };
 }
 
+/** `pairtty prune` may remove an idle session's files and directories between two syscalls of a writer that just started on it. */
+const gone = (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT";
+
 function atomicWrite(path: string, data: string) {
   const tmp = `${path}.${process.pid}.${Date.now()}.tmp`;
   writeFileSync(tmp, data);
@@ -132,11 +135,19 @@ export function isMeta(v: unknown): v is Meta {
   );
 }
 
+/** Starts over when a prune removed docs/ or a tmp under it (formal/decisions/0003). */
 export function saveDoc(ch: Session, doc: Doc) {
-  mkdirSync(ch.docs, { recursive: true });
   const meta: Meta = { cwd: process.cwd() };
-  atomicWrite(ch.meta, JSON.stringify(meta));
-  atomicWrite(join(ch.docs, `${doc.id}.json`), JSON.stringify(doc));
+  for (;;) {
+    mkdirSync(ch.docs, { recursive: true });
+    try {
+      atomicWrite(ch.meta, JSON.stringify(meta));
+      atomicWrite(join(ch.docs, `${doc.id}.json`), JSON.stringify(doc));
+      return;
+    } catch (e) {
+      if (!gone(e)) throw e;
+    }
+  }
 }
 
 /** Sessions that hold docs, most recently drawn first. */
@@ -182,8 +193,15 @@ export function loadDoc(ch: Session, id: DocId): Doc | null {
 }
 
 export function appendFeedback(ch: Session, fb: Feedback) {
-  mkdirSync(ch.dir, { recursive: true });
-  appendFileSync(ch.feedback, JSON.stringify(fb) + "\n");
+  for (;;) {
+    mkdirSync(ch.dir, { recursive: true });
+    try {
+      appendFileSync(ch.feedback, JSON.stringify(fb) + "\n");
+      return;
+    } catch (e) {
+      if (!gone(e)) throw e;
+    }
+  }
 }
 
 /** Where the feedback already handed out ends: the end of the claim with the largest start, or a cursor file an older pairtty left. */
@@ -215,15 +233,21 @@ function parseFeedback(ch: Session, line: string, warn: boolean): Feedback[] {
 }
 
 function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: number; next: number; restart: boolean } | null {
-  if (!existsSync(ch.feedback)) return null;
-  const size = statSync(ch.feedback).size;
-  // A log shorter than what was handed out was removed by a pairtty older than claims/, such as an MCP server still running from before an update.
-  const restart = taken(ch) > size;
-  const from = restart ? 0 : taken(ch);
-  if (from >= size) return null;
-  const buf = Buffer.alloc(size - from);
-  const fd = openSync(ch.feedback, "r");
+  let fd: number;
   try {
+    fd = openSync(ch.feedback, "r");
+  } catch (e) {
+    if (gone(e)) return null;
+    throw e;
+  }
+  let buf: Buffer, from: number, restart: boolean;
+  try {
+    const size = fstatSync(fd).size;
+    // A log shorter than what was handed out was removed by a pairtty older than claims/, such as an MCP server still running from before an update.
+    restart = taken(ch) > size;
+    from = restart ? 0 : taken(ch);
+    if (from >= size) return null;
+    buf = Buffer.alloc(size - from);
     readSync(fd, buf, 0, buf.length, from);
   } finally {
     closeSync(fd);
@@ -255,12 +279,13 @@ function claimFeedback(ch: Session, warn: boolean): Feedback[] {
     if (seen.restart) for (const stale of [ch.claims, ch.cursor]) rmSync(stale, { recursive: true, force: true });
     mkdirSync(ch.claims, { recursive: true });
     const tmp = join(ch.dir, `claim.${process.pid}.${Date.now()}.tmp`);
-    writeFileSync(tmp, String(seen.next));
     try {
+      writeFileSync(tmp, String(seen.next));
       linkSync(tmp, join(ch.claims, String(seen.from)));
       return seen.items;
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      // EEXIST: another consumer claimed from here first. ENOENT: a prune removed claims/ or the tmp (formal/decisions/0003).
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST" && !gone(e)) throw e;
     } finally {
       rmSync(tmp, { force: true });
     }
