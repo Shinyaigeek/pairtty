@@ -11,3 +11,4 @@ Breaking a lock only when its holder's pid is dead removes the stall case but no
 - A session gets one small file per take under `claims/`. `clearSession` and `pairtty prune` remove the directory with the session's feedback.
 - A session an older pairtty left with a `cursor` file keeps its place: with no claims yet, the cursor file says where the next claim starts.
 - A consumer killed after its claim and before it prints or answers still loses that batch. The record keeps this as a known hole (`ClaimCrashLoses.cfg`).
+- For as long as an MCP server from before claims/ keeps running after an update, it and the new binary disagree. Its `clear_ui` removes the log but not `claims/`, so a consumer that finds the log shorter than the last claim removes `claims/` and the cursor and starts from the top, as the old cursor did. Its `await_feedback` uses the old cursor and can hand out an item a new consumer also took. Both end when the MCP server restarts.
