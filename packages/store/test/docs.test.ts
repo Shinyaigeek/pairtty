@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
 import { between, freshSession, real, store } from "./hold.ts";
 import type { Doc, DocId } from "../src/types.ts";
@@ -50,4 +50,14 @@ test("NoTornRead holds: a viewer loading a doc while another process rewrites it
   writer.kill();
   expect(real.existsSync(done)).toBe(true);
   expect([...seen.keys()].filter((k) => k !== "0" && k !== "1")).toEqual([]);
+});
+
+test("NewestLast holds: docs one process shows within one millisecond list in the order it showed them", () => {
+  const now = spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 10, 26));
+  try {
+    const ids = Array.from({ length: 1300 }, () => store.newDocId());
+    expect([...ids].sort()).toEqual(ids);
+  } finally {
+    now.mockRestore();
+  }
 });
