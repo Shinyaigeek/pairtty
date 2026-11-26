@@ -243,9 +243,13 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: n
  * formal/decisions/0001 is the model: a lock broken by its age let two consumers take the same lines.
  */
 export function takeFeedback(ch: Session, consume = true): Feedback[] {
+  return consume ? claimFeedback(ch, true) : (readNewFeedback(ch)?.items ?? []);
+}
+
+function claimFeedback(ch: Session, warn: boolean): Feedback[] {
   for (;;) {
-    const seen = readNewFeedback(ch);
-    if (!consume || !seen) return seen?.items ?? [];
+    const seen = readNewFeedback(ch, warn);
+    if (!seen) return [];
     mkdirSync(ch.claims, { recursive: true });
     const tmp = join(ch.dir, `claim.${process.pid}.${Date.now()}.tmp`);
     writeFileSync(tmp, String(seen.next));
@@ -325,11 +329,13 @@ export function liveViewers(dropDead = true): { pid: number; session: string }[]
   });
 }
 
+/**
+ * Remove the session's docs and drop its pending feedback. The feedback is claimed and handed to nobody, the way a consumer claims it,
+ * so a consumer taking at the same moment either got it first or finds nothing; the log and claims/ stay (formal/decisions/0002).
+ */
 export function clearSession(ch: Session) {
   rmSync(ch.docs, { recursive: true, force: true });
-  rmSync(ch.feedback, { force: true });
-  rmSync(ch.claims, { recursive: true, force: true });
-  rmSync(ch.cursor, { force: true });
+  claimFeedback(ch, false);
   rmSync(`${ch.cursor}.lock`, { force: true });
   rmSync(ch.meta, { force: true });
 }
