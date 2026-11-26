@@ -13,6 +13,10 @@ checks:
   - tlc tla/DocStore/DocStore.tla tla/DocStore/Rename.cfg violates NoFailure
   - tlc tla/DocStore/DocStore.tla tla/DocStore/Retry.cfg holds TypeOK NoTornRead NoFailure
   - tlc tla/DocStore/DocStore.tla tla/DocStore/RetryResurrects.cfg violates ClearIsFinal
+  - quint test quint/DocSession/docSession.qnt docSession
+  - quint verify quint/DocSession/docSession.qnt docSession holds NewestLast ReplaceKeepsIdentity ReplaceNeverAdds RefusesMissing ClearRemovesAll
+  - quint run quint/DocSession/docSession.qnt docSession holds NewestLast ReplaceKeepsIdentity ReplaceNeverAdds RefusesMissing ClearRemovesAll
+  - bun packages/cli/test/docs.conformance.test.ts :: show, replace and clear keep docs as the DocSession spec does
 ---
 
 # 0007. Docs in a session
