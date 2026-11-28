@@ -7,7 +7,8 @@ import { clearSession, session } from "@pairtty/store/session/session.repository
 import { listDocs, loadDoc } from "@pairtty/store/doc/doc.repository";
 import type { Session } from "@pairtty/store/session/session.model";
 import type { DocId } from "@pairtty/store/doc/doc.model";
-import { loadConfig, type Config } from "../src/config/config.model.ts";
+import { loadConfig } from "../src/config/config.usecase.ts";
+import type { Config } from "../src/config/config.model.ts";
 import { docToReplace, showSource } from "../src/show/show.usecase.ts";
 
 const SPEC = "formal/quint/DocSession/docSession.qnt";

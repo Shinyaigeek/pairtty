@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { assetName } from "../packages/cli/src/update/update.repository.ts";
+import { assetName } from "../packages/cli/src/update/update.model.ts";
 import { TARGETS, pack, platformManifest, platformPackageName, wrapperManifest, writePackages } from "../scripts/npm-pack.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pairtty-npm-"));

@@ -2,8 +2,8 @@ import { linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync }
 import { join } from "node:path";
 import { PANE_VARS, type PaneVar, type Session } from "@pairtty/store/session/session.model";
 import { MULTIPLEXERS, type Multiplexer, type Placement, type ViewerOpen } from "../config/config.model.ts";
-
-export type Launch = { mux: Multiplexer } & ({ opened: string | null } | { starting: true } | { failed: string });
+import { self } from "../self.repository.ts";
+import type { Launch } from "./panes.model.ts";
 
 type Ran = { ok: true; out: string } | { ok: false; why: string };
 type Split = (a: {
@@ -25,8 +25,6 @@ const shell = (argv: string[]) => argv.map(quote).join(" ");
 const percent = (place: Placement, flag: string) => (place.ratio === undefined ? [] : [flag, String(Math.round(place.ratio * 100))]);
 const withEnv = (env: string[], command: string[]) => (env.length ? ["env", ...env, ...command] : command);
 const printed = (out: string) => out.trim() || null;
-
-export const self = () => (import.meta.path.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, join(import.meta.dir, "..", "cli.command.ts")]);
 
 const TABLE: Record<Multiplexer, Entry> = {
   herdr: {

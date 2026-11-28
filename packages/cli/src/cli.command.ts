@@ -54,7 +54,8 @@ function parseArgs(argv: string[]): Flags {
 }
 
 async function config() {
-  const { formatConfigErrors, loadConfig } = await import("./config/config.model.ts");
+  const { formatConfigErrors } = await import("./config/config.model.ts");
+  const { loadConfig } = await import("./config/config.usecase.ts");
   const r = loadConfig();
   if (!r.ok) {
     console.error(formatConfigErrors(r).replace(/^/gm, "pairtty: "));
@@ -66,7 +67,8 @@ async function config() {
 // Commands that render or validate load React, Ink and react-lang; feedback and clear do not.
 const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
   async show(f, ch) {
-    const { docToReplace, showLine, showSource } = await import("./show/show.usecase.ts");
+    const { docToReplace, showSource } = await import("./show/show.usecase.ts");
+    const { showLine } = await import("./show/show.view.ts");
     const { formatErrors } = await import("@pairtty/ui/lang/lang.model");
     const id = f.flags.get("replace");
     if (id === true) fail("--replace needs a doc id");
@@ -118,7 +120,7 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   },
   async config() {
     const c = await config();
-    const { configSummary } = await import("./config/config.model.ts");
+    const { configSummary } = await import("./config/config.usecase.ts");
     console.log(`${c.path}\nok: ${configSummary(c)}`);
   },
   clear(_f, ch) {
@@ -127,7 +129,8 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   },
   async update(f) {
     const pin = f.flags.get("version");
-    const { isVersion, pluginVersion } = await import("./version/version.model.ts");
+    const { isVersion } = await import("./version/version.model.ts");
+    const { pluginVersion } = await import("./version/version.repository.ts");
     if (pin !== undefined && (pin === true || !isVersion(pin))) fail(`--version needs a release like v0.2.0, got ${pin === true ? "nothing" : pin}`);
     const { runUpdate } = await import("./update/update.repository.ts");
     process.exit(await runUpdate(version, pin, pluginVersion()));
@@ -155,7 +158,8 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === "--version" || cmd === "-v") {
-    const { compareVersions, pluginVersion } = await import("./version/version.model.ts");
+    const { compareVersions } = await import("./version/version.model.ts");
+    const { pluginVersion } = await import("./version/version.repository.ts");
     const plugin = pluginVersion();
     console.log(version);
     if (plugin) console.log((compareVersions(version, plugin) ?? 0) < 0 ? `plugin ${plugin} (newer; run pairtty update)` : `plugin ${plugin}`);

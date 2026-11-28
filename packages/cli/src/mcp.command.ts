@@ -1,12 +1,15 @@
-import { formatConfigErrors, loadConfig, type Config } from "./config/config.model.ts";
-import { docToReplace, showSource, whereText } from "./show/show.usecase.ts";
+import { formatConfigErrors, type Config } from "./config/config.model.ts";
+import { loadConfig } from "./config/config.usecase.ts";
+import { docToReplace, showSource } from "./show/show.usecase.ts";
+import { whereText } from "./show/show.view.ts";
 import { guide } from "@pairtty/ui/guide.view";
 import { formatErrors } from "@pairtty/ui/lang/lang.model";
 import { clearSession } from "@pairtty/store/session/session.repository";
 import { waitFeedback } from "@pairtty/store/feedback/feedback.repository";
 import type { Session } from "@pairtty/store/session/session.model";
 import { version } from "../package.json" with { type: "json" };
-import { pluginRootVersion, staleNotice } from "./version/version.model.ts";
+import { pluginRootVersion } from "./version/version.repository.ts";
+import { staleNotice } from "./version/version.model.ts";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Request = { jsonrpc: "2.0"; id?: number | string | null; method: string; params?: Record<string, unknown> };
