@@ -1,0 +1,12 @@
+# License notices are generated from the bundle and ship in the binary
+
+The released binary is the Bun runtime with pairtty's bundle inside it, and the bundle holds 36 npm packages today, all MIT but one ISC. Those licenses ask that the copyright and license text travel with every copy, and nothing did: not the binary, not the GitHub Release, and not the four platform packages, which did not even carry pairtty's own LICENSE. `scripts/licenses.ts` now writes `THIRD_PARTY_LICENSES.md` at the root. It runs `Bun.build` with the same options as `scripts/build.ts` and `metafile: true`, and takes the package set from the metafile's inputs, so the list is what the bundler put in and not what `package.json` declares; with these options the inputs of the compiled build and the plain one are the same. Each package gets its version, SPDX id, repository and the full text of its LICENSE file, and its NOTICE file when it has one. A package with no license file stops the script, unless the text for that exact version is copied from upstream into `scripts/licenses/`, as `yoga-layout@3.2.1` needs. The file starts with pairtty's own LICENSE and a section on Bun, written from Bun's `LICENSE.md` at the release `release.yml` builds with. The script stops when that release changes, so the section is reread before it can go stale. The file is committed, and a test fails when it differs from a fresh run and names `bun run licenses`, so a dependency bump shows its license diff in review. `pairtty licenses` prints it from inside the binary, `npm-pack.ts` puts it and LICENSE in all five npm packages, and the release attaches it.
+
+## Considered options
+
+Walking the `dependencies` closure from `packages/cli/package.json` answers what is declared. The metafile answers what was bundled, which is the question the licenses ask, and it cannot drift from the build. Pasting the license of every library Bun links would copy a long table that Bun keeps current itself, so the Bun section quotes what Bun says about its license and LGPL-2 and links to the file. Reading the notices from a file next to the binary would leave copies made with `cp` or `pairtty update` without them; importing the file as text embeds it.
+
+## Consequences
+
+- `test/boundaries.test.ts` lets the CLI import `THIRD_PARTY_LICENSES.md` from the root, the one file outside its package it may reach.
+- The file is in oxfmt's ignore list, because it is generated and the formatter would pad its table and change the result the test compares.
