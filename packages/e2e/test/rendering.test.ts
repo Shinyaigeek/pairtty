@@ -43,10 +43,7 @@ async function pages(v: Pane, bottom: string): Promise<string[]> {
   }
 }
 
-/**
- * tmux wraps whatever passes its right edge, so a real pane cannot show a line that is too long. Telling the viewer the
- * pane is narrower than tmux draws it leaves room to see an overflow.
- */
+// tmux wraps whatever passes its right edge, so a pane as wide as tmux draws it could never show an overflow.
 const TMUX_COLS = 200;
 function paneNarrowerThanTmux(t: Sandbox, cols: number, rows = 24): Pane {
   return t.pane(`stty cols ${cols} rows ${rows}; ${PAIRTTY.join(" ")} view`, TMUX_COLS, rows);
@@ -97,7 +94,7 @@ card = Card([words], "Card title")
 words = Text("Some words in a card")
 pick = Choice("Which store?", ["Redis", "Postgres"])`;
 
-/** Whether the viewer has repainted a whole box corner to corner: tmux only cuts the old frame when a pane shrinks. */
+// tmux only cuts the old frame when a pane shrinks, so a whole box proves the viewer repainted.
 const boxClosed = (s: string) => lines(s).some((l) => l.includes("╭") && l.includes("╮"));
 
 test("shrinking the pane re-renders at the new size, and clicks land on what is drawn there", async () => {

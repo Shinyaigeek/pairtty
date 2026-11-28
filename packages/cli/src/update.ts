@@ -23,7 +23,6 @@ function parseRelease(json: unknown): Release | undefined {
 
 type Installed = { ok: true; path: string } | { ok: false; reason: string };
 
-/** The package manager that put the binary at `path`, by where it lives, with the command that updates it. */
 export function managedBy(path: string): { manager: string; command: string } | undefined {
   if (/\/node_modules\/pairtty-(linux|darwin)-(x64|arm64)\/bin\/pairtty$/.test(path)) return { manager: "npm", command: "npm install -g pairtty@latest" };
   if (/\/Cellar\/pairtty\//.test(path)) return { manager: "Homebrew", command: "brew upgrade pairtty" };

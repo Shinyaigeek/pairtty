@@ -1,9 +1,8 @@
 import { scan } from "./scan.ts";
 
-/** `number` is set on an ordered item and is the number to draw. */
 export type ListItem = { depth: number; text: string; number?: number };
 
-/** Every string except `code.text` already holds pairtty inline markup. */
+// Every string except `code.text` already holds pairtty inline markup.
 export type Block =
   | { kind: "heading"; level: number; text: string }
   | { kind: "paragraph"; text: string }
@@ -42,7 +41,6 @@ const interrupts = (line: string) => {
 const startsBlock = (lines: string[], i: number) => interrupts(lines[i]!) || isTable(lines, i);
 
 const breaks = (line: string) => line.endsWith("  ") || /(?<!\\)\\$/.test(line);
-/** Join source lines with a space, or with "\n" after a line ending in a backslash or two spaces. */
 const joinLines = (raw: string[]) =>
   raw
     .map((l, k) => (k < raw.length - 1 && breaks(l) ? `${(l.endsWith("  ") ? l : l.slice(0, -1)).trim()}\n` : `${l.trim()} `))
@@ -173,7 +171,7 @@ export function parseMarkdown(src: string): Block[] {
 
 const guard = (text: string) => text.replace(/[*_]/g, "\\$&");
 
-/** Markdown inline syntax to pairtty's: **bold**, `code`, _em_, and links as `text (url)`. A backslash-escaped punctuation character is drawn bare, and a code span passes through untouched. Nested emphasis keeps the outer style: pairtty cannot draw bold italic. */
+// Nested emphasis keeps the outer style: pairtty cannot draw bold italic.
 export function inlineMarkdown(text: string): string {
   let out = "";
   let depth = 0;

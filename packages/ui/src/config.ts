@@ -5,12 +5,10 @@ import { COMPONENTS, registry } from "./registry.tsx";
 
 export type { Arg, Define } from "./expand.ts";
 
-/** Which components an agent may call: the built-ins left on, and the user's own. `from` names the config file. */
 export type Components = { from: string; enabled: ReadonlySet<string>; defines: ReadonlyMap<string, Define> };
 
 export const DEFAULTS: Components = { from: "the defaults", enabled: new Set(COMPONENTS.map((c) => c.name)), defines: new Map() };
 
-/** A problem in the config file, at a key path such as `components.define[0].name`. */
 export type ConfigError = { path: string; message: string };
 
 const arg = z.strictObject({
@@ -34,7 +32,7 @@ const schema = z.strictObject({
   define: z.array(define).default([]),
 });
 
-/** zod issues as config errors under `prefix`, one per unknown key so each names its own path. */
+// One error per unknown key, so each names its own path.
 export const configErrors = (issues: z.core.$ZodIssue[], prefix: PropertyKey[] = []): ConfigError[] =>
   issues.flatMap((i) =>
     i.code === "unrecognized_keys"
@@ -42,7 +40,6 @@ export const configErrors = (issues: z.core.$ZodIssue[], prefix: PropertyKey[] =
       : [{ path: issuePath([...prefix, ...i.path]), message: i.message }],
   );
 
-/** Parse the `[components]` section. `from` is the file it came from; `baseDir` resolves paths in examples. */
 export function parseComponents(
   raw: unknown,
   ctx: { from: string; baseDir: string },

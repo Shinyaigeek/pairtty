@@ -15,10 +15,9 @@ const out = (s: string) => process.stdout.write(s);
 
 const DEFAULT_CELL: CellPx = { w: 9, h: 18 };
 
-/** The terminal's side of the startup query. `listen` returns the function that stops listening. */
 export type Terminal = { write(s: string): void; listen(onData: (d: string) => void): () => void };
 
-// Button presses and drags (1002), every motion for hover (1003), SGR coordinates (1006), bracketed paste (2004).
+// Presses (1000), drags (1002), every motion for hover (1003), SGR coordinates (1006).
 const MOUSE_ON = "\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h";
 const MOUSE_OFF = "\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1006l";
 const PASTE_ON = "\x1b[?2004h";
@@ -27,7 +26,6 @@ const RESTORE = MOUSE_OFF + PASTE_OFF + "\x1b[?2026l\x1b[0m\x1b[2J\x1b[?25h\x1b[
 
 const CLIPBOARD_TOOLS = [["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"], ["pbcopy"]];
 
-/** The local command that takes text on stdin into the clipboard. PAIRTTY_CLIPBOARD=0 turns it off, any other value is the command. */
 export function clipboardTool(env: Record<string, string | undefined>, which: (bin: string) => string | null): string[] | null {
   if (env.PAIRTTY_CLIPBOARD === "0") return null;
   if (env.PAIRTTY_CLIPBOARD) return env.PAIRTTY_CLIPBOARD.split(" ").filter(Boolean);
@@ -45,16 +43,11 @@ function copyToClipboard(text: string) {
   } catch {}
 }
 
-/** What an item is about, from the doc it was sent on, so the agent can still tell after its context is gone. */
 function about(doc: Doc | null, fb: FeedbackDraft): { statement?: string; title?: string } {
   if (doc?.id !== fb.docId) return {};
   return "statementId" in fb ? { statement: statementSource(doc.source, fb.statementId), title: doc.title } : { title: doc.title };
 }
 
-/**
- * Ask the terminal, in one round trip that the DA1 answer ends, whether it speaks kitty graphics and how big a cell
- * is (unless PAIRTTY_IMAGES=0), and its background colour when the theme is `auto`. PAIRTTY_IMAGES=1 forces images.
- */
 export async function askTerminal(
   setting: ThemeSetting,
   env: Record<string, string | undefined>,
@@ -88,7 +81,6 @@ export async function askTerminal(
   return { images: m && Number(m[1]) > 0 && Number(m[2]) > 0 ? { w: Number(m[2]), h: Number(m[1]) } : DEFAULT_CELL, theme };
 }
 
-/** Open the viewer on `pin`, or, with no pin, on whichever session draws most recently, with the `theme` the user set. */
 export async function runViewer(pin: string | null, theme: ThemeSetting) {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     console.error("pairtty view needs an interactive terminal");

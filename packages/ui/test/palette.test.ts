@@ -14,7 +14,6 @@ const contrast = (a: string, b: string) => {
 // The extremes of the backgrounds each theme is meant for: black and Tokyo Night, white and Tokyo Night Day.
 const CANVAS: Record<Theme, string[]> = { dark: ["#000000", "#1a1b26"], light: ["#ffffff", "#e1e2e7"] };
 const TEXT = ["accent", "muted", "code", "edge", "label", "green", "red", "yellow", "blue", "cyan", "magenta", "fg"] as const;
-// Text drawn on a palette background: the header and footer bar, and Diff's added and removed lines.
 const ON_BG = [
   ["accent", "barBg"],
   ["muted", "barBg"],

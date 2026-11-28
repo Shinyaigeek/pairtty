@@ -3,14 +3,11 @@ import { sliceCells } from "@pairtty/ui/text/width";
 import type { State } from "./state.ts";
 import { contentWidth, display, GUTTER, view, viewHeight, type DisplayRow } from "./view.ts";
 
-/** A cell of the scrollable area: `row` indexes `display(s).rows`, `col` is a content cell (0 is right of the gutter). */
 export type Point = { row: number; col: number };
-/** A mouse selection. `live` while the button is held; after release the highlight stays until the next key or press. */
 export type Selection = { anchor: Point; head: Point; live: boolean };
 
 const stripSgr = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
-/** The point under a screen cell, or null outside the body. The gutter and the 💬 rail clamp to the nearest content cell. */
 export function pointAt(s: State, x: number, y: number): Point | null {
   const rows = display(s).rows.length;
   if (!rows || y < 1 || y > viewHeight(s)) return null;
@@ -24,7 +21,7 @@ export function range(sel: Selection): { from: Point; to: Point } {
   return a.row < h.row || (a.row === h.row && a.col <= h.col) ? { from: a, to: h } : { from: h, to: a };
 }
 
-/** Cells [from, to) of `row` inside a non-empty selection, rows in between running to `width`. The end cell is inclusive, as in a terminal. */
+// The end cell is inclusive, as in a terminal.
 export function cellsOf(sel: Selection, row: number, width: number): [number, number] | null {
   const { from, to } = range(sel);
   if (empty(sel) || row < from.row || row > to.row) return null;
@@ -48,7 +45,6 @@ export function selectedText(s: State): string {
   return out.join("\n");
 }
 
-/** The focused statement's text, its own columns only, or the whole doc when nothing is focused. */
 export function focusedText(s: State): string {
   const v = view(s);
   if (!v) return "";

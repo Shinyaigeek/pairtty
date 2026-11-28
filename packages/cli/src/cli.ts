@@ -51,7 +51,6 @@ function parseArgs(argv: string[]): Flags {
   return { positional, flags };
 }
 
-/** The config, or exit 1 with its errors. */
 async function config() {
   const { formatConfigErrors, loadConfig } = await import("./config.ts");
   const r = loadConfig();

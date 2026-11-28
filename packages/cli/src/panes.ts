@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { PANE_VARS, type PaneVar, type Session } from "@pairtty/store/store";
 import { MULTIPLEXERS, type Multiplexer, type Placement, type ViewerOpen } from "./config.ts";
 
-/** What happened when pairtty tried to open a viewer pane. `opened` is the new pane's id, or null when the multiplexer prints none. */
 export type Launch = { mux: Multiplexer } & ({ opened: string | null } | { starting: true } | { failed: string });
 
 type Ran = { ok: true; out: string } | { ok: false; why: string };
@@ -15,7 +14,6 @@ type Split = (a: {
   run: (sub: string[], args: string[]) => Ran;
 }) => { ok: true; id: string | null } | { ok: false; why: string };
 
-/** `paneVar` names the agent's pane; `binVar` points at another binary than `tool` on the PATH. */
 type Entry = { paneVar: PaneVar; tool: string; binVar: string; split: Split };
 
 // Renders a few seconds apart reach a viewer that is still starting and has not claimed its session yet.
@@ -28,7 +26,6 @@ const percent = (place: Placement, flag: string) => (place.ratio === undefined ?
 const withEnv = (env: string[], command: string[]) => (env.length ? ["env", ...env, ...command] : command);
 const printed = (out: string) => out.trim() || null;
 
-/** The command that runs this pairtty: the compiled binary itself, or bun with the CLI's source. */
 export const self = () => (import.meta.path.startsWith("/$bunfs/") ? [process.execPath] : [process.execPath, join(import.meta.dir, "cli.ts")]);
 
 const TABLE: Record<Multiplexer, Entry> = {
@@ -95,7 +92,6 @@ const TABLE: Record<Multiplexer, Entry> = {
     paneVar: "KITTY_WINDOW_ID",
     tool: "kitten",
     binVar: "PAIRTTY_KITTEN_BIN",
-    // --match picks the tab and --next-to the window beside which the split goes.
     split({ pane, place, env, command, run }) {
       const location = `--location=${place.direction === "right" ? "vsplit" : "hsplit"}`;
       const stay = place.focus ? [] : ["--keep-focus"];
@@ -128,10 +124,6 @@ function runner(e: Entry) {
   };
 }
 
-/**
- * Split the agent's pane and run `pairtty view` pinned to this session in the new one. `open = "pane"` uses the
- * multiplexer whose pane variable comes first in PANE_VARS, the one session names use. Returns null outside it.
- */
 export function openViewer(ch: Session, v: Exclude<ViewerOpen, { open: "never" }>): Launch | null {
   const paneVar = PANE_VARS.find((k) => process.env[k]);
   const mux = v.open === "pane" ? MULTIPLEXERS.find((m) => TABLE[m].paneVar === paneVar) : v.open;
@@ -148,11 +140,7 @@ export function openViewer(ch: Session, v: Exclude<ViewerOpen, { open: "never" }
   return { mux, failed: r.why };
 }
 
-/**
- * Claim a launch as `launches/<n + 1>`, where n is the newest launch, unless n is younger than LAUNCH_GRACE_MS.
- * link(2) fails when another show claimed n + 1 first, and this one reads again (formal/decisions/0006).
- * Returns the claim's path, or null when a launch is recent.
- */
+// link(2) fails when another show claimed n + 1 first, and this one reads again (formal/decisions/0006).
 function claimLaunch(ch: Session): string | null {
   mkdirSync(ch.launches, { recursive: true });
   for (;;) {

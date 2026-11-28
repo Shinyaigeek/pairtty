@@ -1,7 +1,7 @@
 import { strWidth } from "@pairtty/ui/text/width";
 import type { Key } from "@pairtty/ui/library";
 
-/** A text field's content and caret. `cursor` is a UTF-16 offset that always sits on a grapheme boundary. */
+// `cursor` is a UTF-16 offset that always sits on a grapheme boundary.
 export type Editor = { text: string; cursor: number };
 
 export const emptyEditor: Editor = { text: "", cursor: 0 };
@@ -9,7 +9,7 @@ export const emptyEditor: Editor = { text: "", cursor: 0 };
 const segmenter = new Intl.Segmenter();
 const graphemes = (s: string) => [...segmenter.segment(s)].map((g) => g.segment);
 const cells = (g: string) => (g === "\n" ? 0 : Math.min(2, strWidth(g)));
-/** Cell width as the field draws it: each grapheme 1 or 2 cells, so a ZWJ emoji is one wide char. */
+// Each grapheme is 1 or 2 cells, so a ZWJ emoji is one wide char.
 export const fieldWidth = (s: string) => graphemes(s).reduce((w, g) => w + cells(g), 0);
 
 const prevBoundary = (text: string, at: number) => {
@@ -30,7 +30,6 @@ const splice = (e: Editor, from: number, to: number, ins = ""): Editor => ({
   cursor: from + ins.length,
 });
 
-/** Insert typed or pasted text. Control characters are dropped; newlines survive only in a multiline field. */
 export function insert(e: Editor, s: string, multiline: boolean): Editor {
   const clean = s
     .replace(/\r\n?/g, "\n")
@@ -46,7 +45,6 @@ const lineEnd = (e: Editor) => {
   return n < 0 ? e.text.length : n;
 };
 
-/** Apply an editing key. Returns null for keys an editor does not handle (Enter, Esc, Tab), so the caller decides. */
 export function editKey(e: Editor, key: Key, multiline: boolean, width: number): Editor | null {
   switch (key.name) {
     case "char":
@@ -88,15 +86,9 @@ export function editKey(e: Editor, key: Key, multiline: boolean, width: number):
   }
 }
 
-/** One visual row of a field: its text and the offsets it covers (a newline belongs to no row). */
 export type EditorRow = { text: string; start: number; end: number };
 export type EditorLayout = { rows: EditorRow[]; cursor: { row: number; col: number } };
 
-/**
- * Wrap the text into rows of at most `width` cells, breaking between any two graphemes, and place
- * the caret. Wide characters take two cells. A caret that would sit past the last cell of a full
- * row moves to the start of the next one, adding an empty row if needed.
- */
 export function layoutEditor(e: Editor, width: number): EditorLayout {
   const w = Math.max(1, width);
   const rows: EditorRow[] = [];
@@ -135,7 +127,6 @@ export function layoutEditor(e: Editor, width: number): EditorLayout {
   return { rows, cursor: { row, col } };
 }
 
-/** The offset at a cell of a laid-out field, for clicks and up/down. A click on the right half of a wide char lands after it. */
 export function offsetAt(l: EditorLayout, row: number, col: number): number {
   const r = l.rows[Math.max(0, Math.min(row, l.rows.length - 1))]!;
   let at = r.start;

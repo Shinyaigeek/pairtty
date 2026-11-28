@@ -4,7 +4,6 @@ import { charWidth, strWidth } from "./width.ts";
 
 type Style = Omit<Span, "text">;
 
-/** Parse inline markup: **bold**, `code`, _em_. A backslash before `*`, `_`, a backtick or a backslash is that character. Unclosed markers stay literal. */
 export function inline(text: string, base: Style = {}): Span[] {
   const out: Span[] = [];
   let style = base;
@@ -52,7 +51,6 @@ function tokenize(spans: Span[]): Token[] {
   return tokens;
 }
 
-/** Greedy word wrap of styled spans into lines of at most `width` cells. CJK breaks between any chars. */
 export function wrapSpans(spans: Span[], width: number, indent: Line = []): Line[] {
   if (width < 1) return [];
   const paragraphs: Span[][] = [[]];

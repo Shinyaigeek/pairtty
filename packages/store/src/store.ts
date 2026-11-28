@@ -17,13 +17,7 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import type { Doc, DocId, Feedback } from "./types.ts";
 
-/**
- * The filesystem is the bus: docs are files, feedback is an append-only JSONL log.
- * Each agent writes to its own session, so two agents never draw over each other.
- */
-/** `launches`: one file per viewer pane `pairtty show` opened for the session (formal/decisions/0006). */
 export type Session = { name: string; dir: string; docs: string; feedback: string; claims: string; cursor: string; meta: string; launches: string };
-/** `viewer`: another running viewer shows this session, so its new docs are already in front of the user. */
 export type SessionInfo = { name: string; label: string; latest: DocId | null; viewer: boolean };
 
 export const root = () => process.env.PAIRTTY_HOME || join(homedir(), ".pairtty");
@@ -32,15 +26,11 @@ const viewersDir = () => join(root(), "viewers");
 const viewerToken = Math.random().toString(36).slice(2, 10);
 const ownViewerFile = () => join(viewersDir(), `${process.pid}-${viewerToken}.json`);
 
-/** The variables that name the agent's terminal pane, innermost multiplexer first: tmux or zellij can run inside WezTerm or kitty. */
+// Innermost multiplexer first: tmux or zellij can run inside WezTerm or kitty.
 export const PANE_VARS = ["HERDR_PANE_ID", "TMUX_PANE", "ZELLIJ_PANE_ID", "WEZTERM_PANE", "KITTY_WINDOW_ID"] as const;
 export type PaneVar = (typeof PANE_VARS)[number];
 
-/**
- * The session an agent writes to. The terminal pane identifies the agent: the CLI and the MCP server
- * both see its PANE_VARS. Outside a pane, both descend from the Claude Code process;
- * Claude Code's session id would not do, since /clear changes it for the CLI but not the MCP server.
- */
+// The CLI and the MCP server must agree on the session. Claude Code's session id would not do: /clear changes it for the CLI but not the MCP server.
 export function agentSessionName(explicit?: string): string {
   const pane = PANE_VARS.map((v) => process.env[v]).find(Boolean);
   const raw = explicit || process.env.PAIRTTY_SESSION || pane || claudeSession() || "default";
@@ -52,7 +42,7 @@ function claudeSession(): string | null {
   return pid === null ? null : `claude-${pid}`;
 }
 
-/** The pid of the nearest ancestor process named `claude`. The MCP server does not see CLAUDE_PID, so walk up instead. */
+// The MCP server does not see CLAUDE_PID, so walk up to the nearest ancestor named `claude`.
 export function agentProcess(): number | null {
   let pid = process.ppid;
   for (let hop = 0; hop < 32 && pid > 1; hop++) {
@@ -87,7 +77,6 @@ const validName = (name: string) => /^[\w.-]+$/.test(name) && !/^\.+$/.test(name
 
 const MAX_DOC_ID = 64;
 
-/** A doc id from outside (a flag or a tool argument), or why it cannot name a file in `docs/`. */
 export function parseDocId(raw: string): { id: DocId } | { error: string } {
   if (!raw) return { error: "the doc id is empty" };
   if (raw.length > MAX_DOC_ID) return { error: `the doc id is ${raw.length} characters long; doc ids are at most ${MAX_DOC_ID}` };
@@ -109,7 +98,7 @@ export function session(name: string): Session {
   };
 }
 
-/** `pairtty prune` may remove an idle session's files and directories between two syscalls of a writer that just started on it. */
+// `pairtty prune` may remove an idle session's files and directories between two syscalls of a writer that just started on it.
 const gone = (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT";
 
 function atomicWrite(path: string, data: string) {
@@ -119,16 +108,13 @@ function atomicWrite(path: string, data: string) {
 }
 
 let seq = 0;
-/**
- * Sortable id: base36 millisecond time, then a per-process counter and random suffix. The counter has a fixed width,
- * so ids one process makes within a millisecond sort in the order it made them; two processes in one millisecond sort at random.
- */
+// The fixed-width counter makes ids one process makes within a millisecond sort in the order it made them; two processes in one millisecond sort at random.
 export function newDocId(): DocId {
   const ts = Date.now().toString(36).padStart(9, "0");
   return `${ts}-${(seq++).toString(36).padStart(6, "0")}${Math.random().toString(36).slice(2, 6)}` as DocId;
 }
 
-/** Every key saveDoc has ever written to meta.json. Prune trusts a directory only when its meta.json has no other key, so keep old keys here. */
+// Prune trusts a directory only when its meta.json has no key outside this list, so keep every key saveDoc has ever written.
 const META_KEYS = ["cwd"] as const;
 type Meta = Record<(typeof META_KEYS)[number], string>;
 
@@ -142,7 +128,7 @@ export function isMeta(v: unknown): v is Meta {
   );
 }
 
-/** Starts over when a prune or a clear removed docs/ or a tmp under it (formal/decisions/0003, 0007). */
+// Starts over when a prune or a clear removed docs/ or a tmp under it (formal/decisions/0003, 0007).
 export function saveDoc(ch: Session, doc: Doc) {
   const meta: Meta = { cwd: process.cwd() };
   for (;;) {
@@ -157,7 +143,6 @@ export function saveDoc(ch: Session, doc: Doc) {
   }
 }
 
-/** Sessions that hold docs, most recently drawn first. */
 export function listSessions(): SessionInfo[] {
   if (!existsSync(root())) return [];
   const elsewhere = new Set(liveViewers().flatMap((v) => (v.pid === process.pid ? [] : [v.session])));
@@ -211,7 +196,7 @@ export function appendFeedback(ch: Session, fb: Feedback) {
   }
 }
 
-/** Where the feedback already handed out ends: the end of the claim with the largest start, or a cursor file an older pairtty left. */
+// The cursor file is what a pairtty from before claims/ left.
 function taken(ch: Session): number {
   let starts: number[] = [];
   try {
@@ -272,11 +257,7 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: n
   return { items, from, next: from + end + 1, restart };
 }
 
-/**
- * Hand out the feedback past the last claim, once across every process taking from this session.
- * The claim is `claims/<from>`, made with link(2), which fails when another consumer already claimed from there.
- * formal/decisions/0001 is the model: a lock broken by its age let two consumers take the same lines.
- */
+// Claims are made with link(2), which fails when another consumer already claimed from there. A lock broken by its age let two consumers take the same lines (formal/decisions/0001).
 export function takeFeedback(ch: Session, consume = true): Feedback[] {
   return consume ? claimFeedback(ch, true) : (readNewFeedback(ch)?.items ?? []);
 }
@@ -301,7 +282,6 @@ function claimFeedback(ch: Session, warn: boolean): Feedback[] {
   }
 }
 
-/** Unconsumed feedback, read without consuming it and without warning about malformed lines. */
 export const peekFeedbackQuietly = (ch: Session) => readNewFeedback(ch, false)?.items ?? [];
 
 export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consume?: boolean; signal?: AbortSignal } = {}): Promise<Feedback[]> {
@@ -321,7 +301,6 @@ export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consu
   }
 }
 
-/** Record which session this viewer shows, in a file only this process writes. Called at start and on every switch. */
 export function claimViewer(ch: Session) {
   mkdirSync(viewersDir(), { recursive: true });
   atomicWrite(ownViewerFile(), JSON.stringify({ pid: process.pid, session: ch.name }));
@@ -331,7 +310,7 @@ export function releaseViewer() {
   rmSync(ownViewerFile(), { force: true });
 }
 
-/** EPERM means the process exists but belongs to another user. */
+// EPERM means the process exists but belongs to another user.
 export function pidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -341,7 +320,6 @@ export function pidAlive(pid: number): boolean {
   }
 }
 
-/** Each running `pairtty view` and the session it shows. A viewer that died without releasing counts as none, and its file is removed unless `dropDead` is false. */
 export function liveViewers(dropDead = true): { pid: number; session: string }[] {
   let files: string[];
   try {
@@ -366,10 +344,7 @@ export function liveViewers(dropDead = true): { pid: number; session: string }[]
   });
 }
 
-/**
- * Remove the session's docs and drop its pending feedback. The feedback is claimed and handed to nobody, the way a consumer claims it,
- * so a consumer taking at the same moment either got it first or finds nothing; the log and claims/ stay (formal/decisions/0002).
- */
+// Pending feedback is claimed and handed to nobody rather than deleted, so a consumer taking at the same moment either got it first or finds nothing (formal/decisions/0002).
 export function clearSession(ch: Session) {
   rmSync(ch.docs, { recursive: true, force: true });
   claimFeedback(ch, false);

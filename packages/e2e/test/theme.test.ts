@@ -3,7 +3,6 @@ import { example, useSandbox } from "../src/harness.ts";
 
 const box = useSandbox();
 
-// The header title is in the accent colour, and the header bar has its own background.
 const LIGHT = { accent: "38;2;41;89;170", bar: "48;2;221;224;234" };
 const DARK = { accent: "38;2;122;162;247", bar: "48;2;36;40;59" };
 

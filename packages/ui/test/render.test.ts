@@ -7,7 +7,6 @@ import { EXAMPLES, exampleFiles, ROOT, stripAnsi, WIDTHS } from "./helpers.ts";
 
 const JA = "日本語のとても長いラベルが入っても枠からはみ出さないことを確認する";
 
-/** Japanese-heavy programs that push every component toward its overflow edge. */
 const STRESS: Record<string, string> = {
   layout: `root = Stack([Heading("${JA}"), Heading("${JA}", 2), Text("${JA}${JA}"), Row([Card([Text("${JA}")], "${JA}"), Card([Text("x")], "見出し")]), Separator("${JA}"), Separator(), Callout("${JA}", "warn", "${JA}"), Callout("${JA}${JA}")])`,
   structured: `root = Stack([Table(["名前", "説明", "状態"], [["サービス${JA}", "${JA}", "ok"], ["a", "b", "c"]], "${JA}"), Table(["a","b","c","d","e","f","g","h","i","j","k","l"], [["1","2","3","4","5","6","7","8","9","10","11","12"]]), List(["${JA}", "    ${JA}"], true), KV([["${JA}", "${JA}"], ["短い", "値"]]), Steps([["${JA}", "doing", "${JA}"], ["b", "todo"]]), Tree("ルート/\n  ${JA}/\n    ${JA}.ts"), Compare([["案A${JA}", ["${JA}"], ["${JA}"]], ["案B", ["速い"]]])])`,

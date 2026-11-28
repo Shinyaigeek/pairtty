@@ -3,11 +3,6 @@ import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-/**
- * Traces of a Quint spec in the Informal Trace Format, decoded to plain values:
- * bigints become numbers, maps become Map, sets become Set, Option picks
- * become the value or undefined.
- */
 export interface Step {
   action: string;
   picks: Record<string, unknown>;
@@ -30,7 +25,6 @@ function decode(v: unknown): unknown {
   return v;
 }
 
-/** Runs `quint run --mbt` with a fixed seed and returns each trace as its steps (the init state first). */
 export function quintTraces(spec: string, main: string, opts: { seed: string; traces: number; steps: number }): Step[][] {
   const out = mkdtempSync(join(tmpdir(), "quint-itf-"));
   const run = spawnSync(

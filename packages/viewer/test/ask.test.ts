@@ -4,10 +4,6 @@ import { askTerminal, type Terminal } from "../src/tui.ts";
 const WHITE = "\x1b]11;rgb:ffff/ffff/ffff\x07";
 const DA1 = "\x1b[?62;22c";
 
-/**
- * A terminal that answers each query with `replies`, each after its delay in ms. It records what it was sent and,
- * for each reply it delivered, whether the asker was still listening once the reply had been handled.
- */
 function terminal(replies: [number, string][]): Terminal & { sent: string[]; listening: boolean[] } {
   let listener: ((d: string) => void) | null = null;
   const sent: string[] = [];

@@ -5,10 +5,6 @@ import { library } from "./registry.tsx";
 
 export type Layout = { lines: string[]; anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
 
-/**
- * Render an OpenUI Lang program with react-lang's Renderer into Ink, at `width` cells.
- * Returns the ANSI lines plus where each statement, image and click target landed.
- */
 export function renderDoc(source: string, width: number, opts: Partial<RenderOpts> = {}): Layout {
   const w = Math.max(1, Math.floor(width));
   const collector: Collector = { anchors: [], images: [], regions: [] };

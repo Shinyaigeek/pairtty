@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// openViewer's calls are synchronous, so a second `pairtty show` cannot run between two syscalls of the first.
-// It runs inside a hook on the first one's next write in the session instead. The real functions are taken before the mock.
+// openViewer is synchronous, so a second `pairtty show` runs inside a hook on the first one's next write instead.
+// The real functions are taken before the mock replaces them.
 const real = { ...fs };
 let hook: { match: (path: string) => boolean; run: () => void } | null = null;
 mock.module("node:fs", () => ({
@@ -29,7 +29,6 @@ afterAll(() => {
   }
 });
 
-/** A session, and a fake tmux that logs each split it is asked for. */
 function setup() {
   const dir = real.mkdtempSync(join(tmpdir(), "pairtty-launch-"));
   process.env.PAIRTTY_HOME = join(dir, "home");
@@ -49,7 +48,6 @@ const tmuxRight = { open: "tmux", direction: "right", focus: false } as const;
 test("AtMostOneLaunch holds: two shows at once for a session no viewer shows open one pane", () => {
   const { ch, splits } = setup();
   let second: unknown = null;
-  // The first show has found no recent launch and is about to record its own. The second show runs now.
   hook = { match: (p) => p.startsWith(ch.dir), run: () => (second = openViewer(ch, tmuxRight)) };
   const first = openViewer(ch, tmuxRight);
   expect(splits()).toBe(1);

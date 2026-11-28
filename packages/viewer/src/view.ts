@@ -9,14 +9,13 @@ import { fieldWidth, layoutEditor, type Editor, type EditorLayout } from "./edit
 import type { State } from "./state.ts";
 
 export const GUTTER = 2;
-/** Cells right of the content: a space, then the 2-cell comment marker. */
+// A space, then the 2-cell comment marker.
 export const RAIL = 3;
 // herdr reports one column more than it draws, so the last column is never trusted.
 const RIGHT_MARGIN = 1;
 export const contentWidth = (s: State) => Math.max(1, s.cols - GUTTER - RAIL - RIGHT_MARGIN);
 export const viewHeight = (s: State) => Math.max(1, s.rows - 2);
 
-/** What a text field is for. Its key names it in `State.drafts` and `State.active`. */
 export type Target = { kind: "comment"; id: StatementId } | { kind: "ask" } | { kind: "input"; id: StatementId };
 export type FieldKey = string & { __brand: "FieldKey" };
 export const fieldKey = (t: Target) => (t.kind === "ask" ? "ask" : `${t.kind}:${t.id}`) as FieldKey;
@@ -26,7 +25,6 @@ export type View = { layout: Layout; focusables: Anchor[] };
 
 let memo: { key: unknown[]; view: View } | null = null;
 
-/** Render the current doc at the pane width and list the statements Tab can reach. Pure, memoized on its inputs. */
 export function view(s: State): View | null {
   if (!s.doc) return null;
   const typing = new Set(Object.values(s.drafts).flatMap((d) => (d.target.kind === "input" ? [d.target.id] : [])));
@@ -52,14 +50,11 @@ export function view(s: State): View | null {
   return v;
 }
 
-/** A clickable part of a field box, in box rows and cells. */
 export type FieldHit = { row: number; left: number; right: number; what: "text" | "send" | "cancel" };
 
-/** A text field drawn as a box between doc lines: under its statement, or at the end for ask and root. */
 export type FieldBox = {
   key: FieldKey;
   target: Target;
-  /** Doc line the box is inserted before. */
   at: number;
   lines: Line[];
   layout: EditorLayout;
@@ -68,7 +63,6 @@ export type FieldBox = {
   hits: FieldHit[];
 };
 
-/** Box rows above the text rows, and the cells left of the text. */
 export const FIELD_TOP = 1;
 export const FIELD_LEFT = 2;
 
@@ -115,10 +109,7 @@ function drawBox(
   return { lines: [top, ...rows, bottom], hits };
 }
 
-/**
- * The doc line a box for this statement goes before: under its outermost enclosing block that is not a
- * Stack, so a box never cuts through a Card's border or between the columns of a Row.
- */
+// Under the outermost enclosing block that is not a Stack, so a box never cuts through a Card's border or between the columns of a Row.
 function insertionLine(v: View, id: StatementId): number {
   const a = v.layout.anchors.find((x) => x.id === id);
   if (!a || id === "root") return v.layout.lines.length;
@@ -130,10 +121,6 @@ function insertionLine(v: View, id: StatementId): number {
 
 const ORDER = { input: 0, comment: 1, ask: 2 } as const;
 
-/**
- * Every text field to draw: one per unanswered Input (and an answered one being edited), an interactive
- * component's own field while it is open, plus open comment and ask boxes.
- */
 export function fields(s: State): FieldBox[] {
   const v = view(s);
   if (!v) return [];
@@ -167,11 +154,9 @@ export function fields(s: State): FieldBox[] {
   return out.sort((a, b) => a.at - b.at || ORDER[a.target.kind] - ORDER[b.target.kind]);
 }
 
-/** One screen-independent row of the scrollable area: a doc line or a row of a field box. */
 export type DisplayRow = { kind: "doc"; line: number } | { kind: "field"; box: FieldBox; row: number };
 export type Display = { rows: DisplayRow[]; rowOfLine: number[]; boxStart: Map<FieldKey, number> };
 
-/** The doc lines with field boxes spliced in. Scrolling, painting and clicks all count rows in this. */
 export function display(s: State): Display {
   const v = view(s);
   const rows: DisplayRow[] = [];

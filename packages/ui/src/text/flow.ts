@@ -6,9 +6,7 @@ type Dir = "TD" | "LR";
 type FlowEdge = { from: string; to: string; label: string };
 type Graph = { ids: string[]; labels: Map<string, string>; edges: FlowEdge[] };
 
-/** A vertex of the layered graph: a real node or a dummy that carries a long edge through a layer. */
 type V = { key: string; real: boolean; layer: number; lines: string[]; pExt: number; sExt: number; s: number; order: number };
-/** One hop of an edge between adjacent layers. */
 type Seg = { edge: number; from: V; to: V; sFrom: number; sTo: number; track: number };
 
 const U = 1,
@@ -89,7 +87,6 @@ class Grid {
   }
 }
 
-/** Assign layers by longest path, reversing back edges found by DFS so cycles still lay out. */
 function layering(g: Graph): { layer: Map<string, number>; reversed: Set<number> } {
   const out = new Map(g.ids.map((id) => [id, [] as number[]]));
   g.edges.forEach((e, i) => out.get(e.from)!.push(i));
@@ -246,7 +243,6 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
     }
   };
   assignPorts();
-  // Nudge a vertex by a cell or two when that turns its only incoming (or outgoing) hop into a straight line.
   const nudge = (v: V, delta: number, ls: V[]) => {
     const i = ls.indexOf(v);
     const prev = ls[i - 1],
@@ -365,10 +361,7 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
 
 const mean = (xs: number[], fallback: number) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : fallback);
 
-/**
- * A hop that ends in the same column where another hop starts would draw one merged line.
- * Shift the real endpoint's port by one cell to keep the two apart.
- */
+// A hop that ends in the same column where another hop starts would draw one merged line.
 function dodgePorts(segs: Seg[]) {
   const taken = () => new Set(segs.flatMap((s) => [s.sFrom, s.sTo]));
   const inside = (v: V, x: number) => x >= v.s + 1 && x <= v.s + v.sExt - 2;
@@ -390,7 +383,6 @@ function dodgePorts(segs: Seg[]) {
   }
 }
 
-/** Give each crossing segment in a channel a track so cross runs never overlap and no two runs share a column. */
 function assignTracks(segs: Seg[]) {
   const lo = (s: Seg) => Math.min(s.sFrom, s.sTo);
   const hi = (s: Seg) => Math.max(s.sFrom, s.sTo);
@@ -410,7 +402,6 @@ function assignTracks(segs: Seg[]) {
   }
 }
 
-/** Write an edge label on its own horizontal run, or beside one of its vertical runs. */
 function placeLabel(grid: Grid, pts: [number, number][], label: string, edge: number): boolean {
   const len = strWidth(label);
   const free = (x: number, y: number, allowOwn: boolean) => {
@@ -482,7 +473,6 @@ export type FlowProps = {
   title?: string;
 };
 
-/** Edges must name declared nodes when `nodes` is given. */
 export function checkFlow(props: FlowProps): string | undefined {
   if (!props.nodes) return undefined;
   const known = new Set(props.nodes.map((n) => (typeof n === "string" ? n : n[0])));
@@ -491,7 +481,6 @@ export function checkFlow(props: FlowProps): string | undefined {
   return undefined;
 }
 
-/** Layered box-and-arrow diagram at `width` cells: the requested direction, then the other, then an arrow list. */
 export function drawFlow(props: FlowProps, width: number): Line[] {
   const { edges, nodes } = props;
   const direction = props.direction ?? "TD";

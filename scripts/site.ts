@@ -1,5 +1,3 @@
-// The documentation site: README.md split into pages by REGISTRY, plus the CHANGELOG and the ADRs, written into site/dist.
-// Usage: bun run site [--out <dir>]
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { Marked } from "marked";

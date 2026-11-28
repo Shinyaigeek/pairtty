@@ -6,13 +6,11 @@ import { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration } from "@pairtty/s
 import { configErrors, DEFAULTS, parseComponents, type Components, type ConfigError } from "@pairtty/ui/config";
 import { THEME_SETTINGS, type ThemeSetting } from "@pairtty/viewer/theme";
 
-/** The multiplexers pairtty can split a pane in, innermost first, in the order of PANE_VARS. */
 export const MULTIPLEXERS = ["herdr", "tmux", "zellij", "wezterm", "kitty"] as const;
 export type Multiplexer = (typeof MULTIPLEXERS)[number];
 
 export type Placement = { direction: "right" | "down"; ratio?: number; focus: boolean };
 
-/** Whether pairtty opens a viewer itself when it renders and none is running: `pane` in whichever multiplexer the agent runs in. */
 export type ViewerOpen = { open: "never" } | ({ open: "pane" | Multiplexer } & Placement);
 
 export type Store = { dailyPrune: boolean; olderThanMs: number };
@@ -53,7 +51,6 @@ const store = z
 
 const file = z.strictObject({ components: z.unknown().optional(), viewer: viewer.prefault({}), store: store.default(DEFAULT_STORE) });
 
-/** Read the config file. A missing file is the defaults. Read on every call, so edits apply without a restart. */
 export function loadConfig(): Loaded {
   const path = configPath();
   let text: string;
@@ -80,7 +77,6 @@ export function loadConfig(): Loaded {
   return { ok: false, path, errors: [...(parsed.success ? [] : configErrors(parsed.error.issues)), ...(components.ok ? [] : components.errors)] };
 }
 
-/** One line saying what the config turns on and off, for `pairtty config`. */
 export function configSummary(c: Config): string {
   const off = [...DEFAULTS.enabled].filter((n) => !c.components.enabled.has(n));
   const parts = [
@@ -100,6 +96,5 @@ export function configSummary(c: Config): string {
   return parts.filter(Boolean).join("; ");
 }
 
-/** `file: key.path: message`, one per line. */
 export const formatConfigErrors = (r: { path: string; errors: ConfigError[] }) =>
   r.errors.map((e) => `${r.path}: ${e.path ? `${e.path}: ` : ""}${e.message}`).join("\n");

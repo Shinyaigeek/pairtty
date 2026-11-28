@@ -5,20 +5,14 @@ import type { Doc } from "@pairtty/store/types";
 import type { Config } from "./config.ts";
 import { openViewer, self, type Launch } from "./panes.ts";
 
-/**
- * Whether the user sees the doc now: a viewer shows this session, viewers show only other sessions, or no viewer runs.
- * With `[viewer] open` set, a session no viewer shows instead gets one pairtty opened, one still starting, or a failed launch.
- */
 export type Viewer = "here" | { other: string[] } | "none" | Launch;
 
-/** Which doc a replace rewrote, or null for a new doc. The newest is not always on screen: the user may browse history. */
 export type Replaced = "newest" | "older" | null;
 
 export type Shown =
   | { ok: true; doc: Doc; statements: string[]; warnings: LangError[]; viewer: Viewer; replaced: Replaced }
   | { ok: false; errors: LangError[] };
 
-/** The doc a `--replace` id names in this session, or why there is none. */
 export function docToReplace(ch: Session, raw: string): { doc: Doc } | { error: string } {
   const p = parseDocId(raw);
   if ("error" in p) return p;
@@ -26,7 +20,6 @@ export function docToReplace(ch: Session, raw: string): { doc: Doc } | { error: 
   return doc && doc.id === p.id ? { doc } : { error: `no doc ${p.id} in session ${ch.name}` };
 }
 
-/** Validate and store a doc, then open a viewer if the config asks for it. Shared by `pairtty show` and the MCP render_ui tool. */
 export function showSource(
   ch: Session,
   source: string,
@@ -65,7 +58,7 @@ function where(ch: Session): Viewer {
   return shown.size ? { other: [...shown].sort() } : "none";
 }
 
-/** One line telling the agent what the user sees, worded so it claims a pane was opened only when pairtty opened one. */
+// Worded so it claims a pane was opened only when pairtty opened one.
 export function whereText(ch: Session, v: Viewer, replaced: Replaced): string {
   if (v === "here" && replaced === "older")
     return "A viewer shows this session. This doc is not its newest, so it redrew in place only if the user is on it, and they see the new version when they go back to it.";
@@ -83,7 +76,7 @@ export function whereText(ch: Session, v: Viewer, replaced: Replaced): string {
   return `${others}; this one is ${ch.name}. The user switches with s or the session button, or runs \`pairtty view --session ${ch.name}\`.`;
 }
 
-/** The same, as the one line `pairtty show` prints. The id is always the second word, so an agent can take it from there. */
+// The id is always the second word, so an agent can take it from there.
 export function showLine(ch: Session, id: string, v: Viewer, replaced: Replaced): string {
   if (v === "here" && replaced === "older")
     return `replaced ${id} in the open viewer as an older doc (redrawn now if the user is on it, or when they go back to it)`;

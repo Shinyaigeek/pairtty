@@ -7,7 +7,6 @@ test("NoLossOnCancel holds: a cancel read in the same task as the call takes not
   const ch = freshSession();
   store.appendFeedback(ch, item("one"));
   const stop = new AbortController();
-  // The MCP server reads the call and its cancel from one chunk of stdin: both lines run before any timer.
   const wait = store.waitFeedback(ch, 5000, { signal: stop.signal });
   stop.abort();
   expect(await wait).toEqual([]);
@@ -34,7 +33,6 @@ test("AtMostOnce holds: a take between the waiter's peek and its own take hands 
   store.appendFeedback(ch, item("one"));
   const stop = new AbortController();
   const wait = store.waitFeedback(ch, 5000, { signal: stop.signal });
-  // The waiter has peeked and sleeps before its take; `pairtty feedback` takes now.
   const cli = texts(store.takeFeedback(ch));
   setTimeout(() => store.appendFeedback(ch, item("two")), 150);
   const waiter = texts(await wait);

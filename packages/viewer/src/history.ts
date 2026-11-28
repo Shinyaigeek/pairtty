@@ -18,7 +18,6 @@ export function summarize(doc: Doc): DocSummary {
   return { title: oneLine(doc.title ?? "") || oneLine(literal ?? "") || "untitled", createdAt: doc.createdAt };
 }
 
-/** The list runs newest first, so this maps a doc index to its list row and a list row back to its doc index. */
 export const listRow = (s: State, i: number) => s.ids.length - 1 - i;
 
 const two = (n: number) => String(n).padStart(2, "0");

@@ -94,7 +94,6 @@ export function highlight(src: string, lang: string): Span[] {
   return out;
 }
 
-/** Split styled spans into rows of exactly `width` cells (no word boundaries: code keeps its spacing). */
 export function hardWrapSpans(spans: Span[], width: number): Line[] {
   const rows: Line[] = [[]];
   let w = 0;
@@ -120,7 +119,6 @@ function header(label: string, width: number): Line[] {
   return label ? [[span(truncate(label, width), { fg: "muted", italic: true })]] : [];
 }
 
-/** Source code with a line-number gutter; long lines wrap with a ┆ continuation mark. */
 export function drawCode(props: { lang: string; text: string; title?: string; start?: number }, width: number): Line[] {
   const { lang, text, title } = props;
   const start = props.start ?? 1;
@@ -148,7 +146,6 @@ const DIFF_STYLE: [RegExp, Omit<Span, "text">][] = [
   [/^-/, { fg: "red" }],
 ];
 
-/** Unified diff: added lines green on a green tint, removed red, hunk headers cyan. Long lines wrap. */
 export function drawDiff(props: { text: string; title?: string }, width: number): Line[] {
   const lines = header(props.title ?? "", width);
   for (const l of props.text.split("\n")) {

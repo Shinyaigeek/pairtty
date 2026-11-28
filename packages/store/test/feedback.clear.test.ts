@@ -4,7 +4,6 @@ import { between, freshSession, item, store, texts } from "./hold.ts";
 test("NoLoss holds: feedback sent after a clear that ran under a consumer's take is handed out", () => {
   const ch = freshSession();
   store.appendFeedback(ch, item("one"));
-  // The consumer has read "one" and is about to claim it. The agent clears the session, and the user sends "two".
   between(
     "mkdirSync",
     (p) => p === ch.claims,

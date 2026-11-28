@@ -1,6 +1,3 @@
-// The npm packages, built from the release binaries in a directory: one platform package per binary found there,
-// and the `pairtty` wrapper whose bin (packages/npm/launcher.js) runs the one npm installed for the machine.
-// Usage: bun scripts/npm-pack.ts <assets dir> [out dir]   (default out: <assets dir>/npm; writes <out>/*.tgz)
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assetName } from "../packages/cli/src/update.ts";
@@ -60,7 +57,6 @@ A screen you and your coding agent share in the terminal. This package installs 
 Documentation: ${HOMEPAGE}
 `;
 
-/** Writes the package directories under `out` and returns them: every platform package whose binary is in `assets`, and the wrapper. */
 export function writePackages(assets: string, out: string, version: string): string[] {
   const dirs: string[] = [];
   for (const t of TARGETS) {
@@ -84,7 +80,7 @@ export function writePackages(assets: string, out: string, version: string): str
   return dirs;
 }
 
-/** `npm pack` for each directory, into `out`. Returns the tarball paths, platform packages first and the wrapper last, the order to publish them in. */
+// Platform packages first and the wrapper last: the order to publish them in.
 export function pack(dirs: string[], out: string): string[] {
   return dirs.map((dir) => {
     const r = Bun.spawnSync(["npm", "pack", "--silent", "--pack-destination", out, dir], { stdout: "pipe", stderr: "pipe" });

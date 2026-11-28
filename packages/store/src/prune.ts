@@ -57,7 +57,6 @@ const mtime = (path: string) => {
   }
 };
 
-/** null when the path is missing, so a session without docs/ still counts. */
 const kind = (path: string) => {
   try {
     const s = lstatSync(path);
@@ -114,15 +113,15 @@ function listSessionsWithFiles(): SessionListing[] {
   });
 }
 
-/** An agent can draw in an idle session while the listing runs, so the session is listed again just before its files go. */
+// An agent can draw in an idle session while the listing runs, so the session is listed again just before its files go.
 function removeOwnFiles(r: Removal, cutoff: number): boolean {
   const ch = session(r.session);
   const current = listing(ch);
   if (!current || (r.whole && lastActivity(current) >= cutoff)) return false;
   for (const id of r.docs) rmSync(join(ch.docs, `${id}.json`), { force: true });
   if (!r.whole) return true;
-  // viewer-launch is the launch marker of a pairtty from before launches/.
-  for (const f of [ch.feedback, ch.cursor, `${ch.cursor}.lock`, ch.meta, join(ch.dir, "viewer-launch")]) rmSync(f, { force: true });
+  const launchMarkerFromBeforeLaunchesDir = join(ch.dir, "viewer-launch");
+  for (const f of [ch.feedback, ch.cursor, `${ch.cursor}.lock`, ch.meta, launchMarkerFromBeforeLaunchesDir]) rmSync(f, { force: true });
   for (const d of [ch.claims, ch.launches]) rmSync(d, { recursive: true, force: true });
   for (const dir of [ch.docs, ch.dir])
     try {
@@ -154,7 +153,7 @@ export function prune(opts: { olderThanMs: number; callerSession: string; dryRun
 
 const PRUNE_EVERY_MS = UNITS.d;
 
-/** The marker is written before the prune starts, so later shows skip it. Two shows in the same instant can both claim it. */
+// Written before the prune starts, so later shows skip it. Two shows in the same instant can both claim it.
 export function claimDailyPrune(): boolean {
   const marker = join(root(), "last-prune");
   const last = mtime(marker);

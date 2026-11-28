@@ -5,7 +5,6 @@ test("AtMostOnce holds: a consumer that stalls past the stale-lock age while cla
   const ch = freshSession();
   store.appendFeedback(ch, item("one"));
   let second: unknown[] = [];
-  // The first consumer has read the new lines and is about to record how far it read. It stalls here for more than two seconds.
   between(
     "writeFileSync",
     (p) => !p.endsWith(".lock"),
@@ -38,7 +37,6 @@ test("feedback sent after an older pairtty removed the log under existing claims
   const ch = freshSession();
   store.appendFeedback(ch, item("a question long enough to put the last claim past the next item"));
   store.takeFeedback(ch);
-  // What clearSession did before claims/ existed.
   real.rmSync(ch.feedback);
   real.rmSync(ch.cursor, { force: true });
   store.appendFeedback(ch, item("x"));

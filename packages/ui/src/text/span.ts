@@ -1,6 +1,5 @@
 import { charWidth, strWidth } from "./width.ts";
 
-/** A styled run of text. Colours are palette tokens (see `src/ink/lines.tsx`) or #rrggbb. */
 export type Span = {
   text: string;
   fg?: string;
@@ -22,7 +21,6 @@ export function padLine(line: Line, width: number): Line {
   return w >= width ? line : [...line, span(" ".repeat(width - w))];
 }
 
-/** Cut a line to `width` cells. A wide char that would straddle the edge becomes a space. */
 export function clipLine(line: Line, width: number): Line {
   const out: Line = [];
   let w = 0;

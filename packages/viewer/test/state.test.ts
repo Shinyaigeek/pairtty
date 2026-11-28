@@ -102,7 +102,6 @@ function mouseDoc(src = MOUSE_SRC, cols = 60, rows = 40): State {
   return reduce(a, { type: "loaded", doc: doc("d1", src) }).state;
 }
 const screenText = (s: State) => frame(s).lines.map((l) => l.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ""));
-/** The cell where `text` first appears on screen (the nth match), the way a user aims the mouse at a label. */
 function where(s: State, text: string, nth = 0): { x: number; y: number } {
   const lines = screenText(s);
   for (let y = 0; y < lines.length; y++) {

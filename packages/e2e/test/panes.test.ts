@@ -7,7 +7,6 @@ const box = useSandbox();
 
 const config = (t: Sandbox, open: string, more = "") => t.file("config.toml", `[viewer]\nopen = "${open}"\n${more}`);
 
-/** Runs `pairtty show` as an agent inside a pane of the sandbox's tmux server, where tmux sets TMUX and TMUX_PANE. */
 async function showInTmux(t: Sandbox, text: string) {
   const doc = t.file("doc.oui", `root = Text("${text}")`);
   const out = join(t.home, "show.out");
