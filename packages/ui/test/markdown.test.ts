@@ -116,8 +116,8 @@ describe("parseMarkdown blocks", () => {
   });
 
   test("a pipe table pads nothing, cuts extra cells, and ends at a line without a pipe", () => {
-    expect(parseMarkdown("| Name | 状態 |\n|:--|--:|\n| api | 稼働中 |\n| w |\n| a | b | c |\nafter")).toEqual([
-      { kind: "table", columns: ["Name", "状態"], rows: [["api", "稼働中"], ["w"], ["a", "b"]] },
+    expect(parseMarkdown("| Name | ＳＴＡＴＥ |\n|:--|--:|\n| api | ＵＰ |\n| w |\n| a | b | c |\nafter")).toEqual([
+      { kind: "table", columns: ["Name", "ＳＴＡＴＥ"], rows: [["api", "ＵＰ"], ["w"], ["a", "b"]] },
       { kind: "paragraph", text: "after" },
     ]);
   });
@@ -269,20 +269,20 @@ describe("inlineMarkdown", () => {
 const widest = (s: string) => Math.max(...s.split("\n").map(strWidth));
 
 test("a table with wide characters parses and draws within 40 cells", () => {
-  const md = "| サービス | 説明 |\n|---|---|\n| api | 日本語の長い説明文がここに入って折り返される |\n| ワーカー | 夜間バッチ |";
+  const md = "| ＳＥＲＶＩＣＥ | ＮＯＴＥ |\n|---|---|\n| api | ＴＨＩＳＷＩＤＥＮＯＴＥＷＲＡＰＳＩＮＴＨＥＣＥＬＬ |\n| ＷＯＲＫＥＲ | ＮＩＧＨＴＬＹ |";
   expect(parseMarkdown(md)).toEqual([
     {
       kind: "table",
-      columns: ["サービス", "説明"],
+      columns: ["ＳＥＲＶＩＣＥ", "ＮＯＴＥ"],
       rows: [
-        ["api", "日本語の長い説明文がここに入って折り返される"],
-        ["ワーカー", "夜間バッチ"],
+        ["api", "ＴＨＩＳＷＩＤＥＮＯＴＥＷＲＡＰＳＩＮＴＨＥＣＥＬＬ"],
+        ["ＷＯＲＫＥＲ", "ＮＩＧＨＴＬＹ"],
       ],
     },
   ]);
   const out = plainRender(`root = Markdown("${md.replaceAll("\n", "\\n")}")`, 40);
-  expect(out).toContain("サービス");
-  expect(out).toContain("夜間バッチ");
+  expect(out).toContain("ＳＥＲＶＩＣＥ");
+  expect(out).toContain("ＮＩＧＨＴＬＹ");
   expect(widest(out)).toBeLessThanOrEqual(40);
 });
 

@@ -7,7 +7,7 @@ const OFF = "\x1b[27m";
 test("invert reverses only the cells in range, and again after a reset inside it", () => {
   expect(invert("abcdef", 1, 3, 10)).toBe(`a${REV}bc${OFF}def`);
   expect(invert("ab\x1b[0mcd", 1, 4, 10)).toBe(`a${REV}b\x1b[0m${REV}cd${OFF}`);
-  expect(invert("日本語", 2, 4, 10)).toBe(`日${REV}本${OFF}語`);
+  expect(invert("１２３", 2, 4, 10)).toBe(`１${REV}２${OFF}３`);
 });
 
 test("a bold invert sets bold with reverse, re-sets both after a reset inside, and at its end leaves the line's own bold or dim on", () => {

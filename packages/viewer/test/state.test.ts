@@ -71,8 +71,8 @@ test("Tab skips layout containers; Choice takes arrows/space/Enter and emits fee
 });
 
 test("c comments on the focused statement, a asks; Esc cancels", () => {
-  const s = drive(loaded(), keys({ name: "tab" }, ch("c"), ch("矢"), ch("印"), { name: "backspace" }, ch("x"), { name: "enter" }));
-  expect(s.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "矢x" } }]);
+  const s = drive(loaded(), keys({ name: "tab" }, ch("c"), ch("Ａ"), ch("Ｂ"), { name: "backspace" }, ch("x"), { name: "enter" }));
+  expect(s.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "Ａx" } }]);
   expect(s.state.commented).toEqual(["intro" as never]);
   const a = drive(loaded(), keys(ch("a"), ch("q"), { name: "enter" }));
   expect(a.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, kind: "ask", text: "q" } }]);
@@ -149,10 +149,10 @@ test("hovering a block shows 💬 at its right edge; clicking it opens a comment
   const lines = screenText(s);
   expect(lines[2]).toContain("╭─ comment on intro ─");
   expect(lines[4]).toMatch(/╰─+ \[Send\] \[Cancel\] ╯/);
-  s = drive(s, keys(ch("日"), ch("本"), ch("x"))).state;
+  s = drive(s, keys(ch("Ｏ"), ch("Ｋ"), ch("x"))).state;
   expect(frame(s).cursor).toEqual({ row: 3, col: 2 + 2 + 5 });
   const sent = clickOn(s, "[Send]");
-  expect(sent.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "日本x" } }]);
+  expect(sent.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "intro" as never, kind: "comment", text: "ＯＫx" } }]);
   expect(screenText(sent.state).join("\n")).not.toContain("comment on intro");
   expect(sent.state.commented).toEqual(["intro" as never]);
 });
@@ -328,21 +328,21 @@ test("Input: click the field, paste, Enter sends input feedback; the answer repl
   expect(screenText(s).join("\n")).toContain("e.g. 24h");
   s = clickOn(s, "e.g. 24h").state;
   expect(s.active).toBe("input:ttl" as never);
-  s = reduce(s, { type: "paste", text: "二日\nくらい" }).state;
-  expect(frame(s).cursor?.col).toBe(2 + 2 + strWidth("二日 くらい"));
+  s = reduce(s, { type: "paste", text: "ＴＷＯ\nＤＡＹＳ" }).state;
+  expect(frame(s).cursor?.col).toBe(2 + 2 + strWidth("ＴＷＯ ＤＡＹＳ"));
   const r = reduce(s, { type: "key", key: { name: "enter" } });
-  expect(r.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "ttl" as never, kind: "input", text: "二日 くらい" } }]);
+  expect(r.effects).toEqual([{ type: "emit", feedback: { docId: "d1" as DocId, statementId: "ttl" as never, kind: "input", text: "ＴＷＯ ＤＡＹＳ" } }]);
   const after = screenText(r.state).join("\n");
-  expect(after).toContain("✓ sent: 二日 くらい");
+  expect(after).toContain("✓ sent: ＴＷＯ ＤＡＹＳ");
   expect(after).not.toContain("╭");
   const again = clickOn(r.state, "✓ sent").state;
-  expect(again.drafts["input:ttl" as never]?.editor.text).toBe("二日 くらい");
+  expect(again.drafts["input:ttl" as never]?.editor.text).toBe("ＴＷＯ ＤＡＹＳ");
 });
 
 test("a click in a field's text moves the caret there, counting wide chars as 2 cells", () => {
   let s = clickOn(mouseDoc(), "e.g. 24h").state;
-  s = reduce(s, { type: "paste", text: "あいう" }).state;
-  const at = where(s, "あいう");
+  s = reduce(s, { type: "paste", text: "ＡＢＣ" }).state;
+  const at = where(s, "ＡＢＣ");
   s = reduce(s, press({ x: at.x + 2, y: at.y })).state;
   expect(s.drafts["input:ttl" as never]?.editor.cursor).toBe(1);
   expect(frame(s).cursor).toEqual({ row: at.y, col: at.x + 2 });
@@ -554,7 +554,7 @@ const TEXTS = `root = Stack([above, target, below, wide])
 above = Text("Above words")
 target = Text("Target words")
 below = Text("Below words")
-wide = Text("日本語 text")`;
+wide = Text("ＷＩＤＥ text")`;
 const drag = (p: { x: number; y: number }): Event => ({ type: "mouse", mouse: { kind: "drag", button: "left", ...p } });
 const release = (p: { x: number; y: number }): Event => ({ type: "mouse", mouse: { kind: "release", ...p } });
 const reversedRows = (s: State) => frame(s).lines.flatMap((l, y) => (l.includes("\x1b[7m") ? [y] : []));
@@ -590,16 +590,16 @@ test("a click without motion copies nothing and paints no selection", () => {
 
 test("a selection that starts on the second cell of a wide character copies from the next character", () => {
   const s = mouseDoc(TEXTS, 60, 20);
-  const at = where(s, "日本語");
+  const at = where(s, "ＷＩＤＥ");
   const end = { x: at.x + 4, y: at.y };
   const r = drive(s, [press({ x: at.x + 1, y: at.y }), drag(end), release(end)]);
-  expect(copies(r.effects)).toEqual([{ type: "copy", text: "本語" }]);
+  expect(copies(r.effects)).toEqual([{ type: "copy", text: "ＩＤ" }]);
 });
 
 test("y copies the focused statement, or the whole doc with nothing focused; in a comment box it types", () => {
   const s = mouseDoc(TEXTS, 60, 20);
   expect(copies(drive(s, keys({ name: "tab" }, { name: "tab" }, ch("y"))).effects)).toEqual([{ type: "copy", text: "Target words" }]);
-  expect(copies(drive(s, keys(ch("y"))).effects)).toEqual([{ type: "copy", text: "Above words\n\nTarget words\n\nBelow words\n\n日本語 text" }]);
+  expect(copies(drive(s, keys(ch("y"))).effects)).toEqual([{ type: "copy", text: "Above words\n\nTarget words\n\nBelow words\n\nＷＩＤＥ text" }]);
   const typed = drive(s, keys({ name: "tab" }, ch("c"), ch("y")));
   expect(copies(typed.effects)).toEqual([]);
   expect(typed.state.drafts["comment:above" as never]?.editor.text).toBe("y");

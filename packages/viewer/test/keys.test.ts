@@ -15,9 +15,9 @@ test("escape sequences, control keys and UTF-8 text become key events", () => {
     { name: "newline" },
     { name: "newline" },
   ]);
-  expect(parseKeys("日本😀")).toEqual([
-    { name: "char", ch: "日" },
-    { name: "char", ch: "本" },
+  expect(parseKeys("ＯＫ😀")).toEqual([
+    { name: "char", ch: "Ｏ" },
+    { name: "char", ch: "Ｋ" },
     { name: "char", ch: "😀" },
   ]);
   expect(parseKeys("\x1b")).toEqual([{ name: "escape" }]);
@@ -46,14 +46,14 @@ test("bracketed paste arrives as one paste event, escape bytes inside it are tex
 
 test("the reader holds split UTF-8, split mouse reports and split pastes until they complete", () => {
   const r = inputReader();
-  const bytes = new TextEncoder().encode("日本\x1b[<0;12;3M\x1b[200~貼り付け\x1b[201~");
+  const bytes = new TextEncoder().encode("ＯＫ\x1b[<0;12;3M\x1b[200~ＰＡＳＴＥ\x1b[201~");
   const events = [];
   for (const b of bytes) events.push(...r.feed(new Uint8Array([b])));
   expect(events).toEqual([
-    { type: "key", key: { name: "char", ch: "日" } },
-    { type: "key", key: { name: "char", ch: "本" } },
+    { type: "key", key: { name: "char", ch: "Ｏ" } },
+    { type: "key", key: { name: "char", ch: "Ｋ" } },
     { type: "mouse", mouse: { kind: "press", button: "left", x: 11, y: 2 } },
-    { type: "paste", text: "貼り付け" },
+    { type: "paste", text: "ＰＡＳＴＥ" },
   ]);
   expect(r.msUntilFlush()).toBeNull();
   expect(r.feed(new TextEncoder().encode("\x1b"))).toEqual([]);

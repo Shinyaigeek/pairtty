@@ -206,8 +206,8 @@ test("feedback goes to the session on screen, and the other agent gets none of i
   v.keys("s");
   await v.until("Words of B");
 
-  await ask(v, "B から");
-  expect(await untilFeedback(t, "agent-b")).toMatchObject([{ kind: "ask", text: "B から" }]);
+  await ask(v, "ｆｒｏｍ B");
+  expect(await untilFeedback(t, "agent-b")).toMatchObject([{ kind: "ask", text: "ｆｒｏｍ B" }]);
   expect(t.feedback()).toEqual([]);
 
   v.click("( ) right");
@@ -218,8 +218,8 @@ test("feedback goes to the session on screen, and the other agent gets none of i
 
   v.click("[⇄");
   await v.until("Words of A");
-  await ask(v, "A へ");
-  expect(await untilFeedback(t, "agent-a")).toMatchObject([{ kind: "ask", text: "A へ" }]);
+  await ask(v, "ｔｏ A");
+  expect(await untilFeedback(t, "agent-a")).toMatchObject([{ kind: "ask", text: "ｔｏ A" }]);
   expect(t.feedback("agent-b")).toEqual([]);
 });
 
