@@ -1,10 +1,7 @@
 import { plain } from "@pairtty/ui/text/span.model";
 import { sliceCells } from "@pairtty/ui/text/width.model";
-import type { State } from "./state/state.usecase.ts";
+import type { Point, Selection, State } from "./state/state.model.ts";
 import { contentWidth, display, GUTTER, view, viewHeight, type DisplayRow } from "./doc.view.ts";
-
-export type Point = { row: number; col: number };
-export type Selection = { anchor: Point; head: Point; live: boolean };
 
 const stripSgr = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 

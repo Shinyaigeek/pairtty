@@ -6,8 +6,8 @@ import type { Layout } from "@pairtty/ui/render/render.model";
 import { span, type Line } from "@pairtty/ui/text/span.model";
 import { strWidth, truncate } from "@pairtty/ui/text/width.model";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
-import { fieldWidth, layoutEditor, type Editor, type EditorLayout } from "./editor.model.ts";
-import type { State } from "./state/state.usecase.ts";
+import { fieldWidth, layoutEditor, type EditorLayout } from "./editor.model.ts";
+import { fieldKey, type FieldKey, type State, type Target } from "./state/state.model.ts";
 
 export const GUTTER = 2;
 export const RAIL = 3;
@@ -15,11 +15,6 @@ export const RAIL = 3;
 const RIGHT_MARGIN = 1;
 export const contentWidth = (s: State) => Math.max(1, s.cols - GUTTER - RAIL - RIGHT_MARGIN);
 export const viewHeight = (s: State) => Math.max(1, s.rows - 2);
-
-export type Target = { kind: "comment"; id: StatementId } | { kind: "ask" } | { kind: "input"; id: StatementId };
-export type FieldKey = string & { __brand: "FieldKey" };
-export const fieldKey = (t: Target) => (t.kind === "ask" ? "ask" : `${t.kind}:${t.id}`) as FieldKey;
-export type Draft = { target: Target; editor: Editor };
 
 export type View = { layout: Layout; focusables: Anchor[] };
 

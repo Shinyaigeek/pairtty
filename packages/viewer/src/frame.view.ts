@@ -7,8 +7,8 @@ import { invert, lineToAnsi, sgr } from "./ansi.view.ts";
 import { historyRows } from "./history.view.ts";
 import { counter, currentMatch, highlightLine, matches, PROMPT, queryField, type Range } from "./search.view.ts";
 import { cellsOf } from "./select.view.ts";
-import type { State } from "./state/state.usecase.ts";
-import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight, type FieldKey } from "./doc.view.ts";
+import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight } from "./doc.view.ts";
+import type { FieldKey, State } from "./state/state.model.ts";
 
 export type FooterAction = "back" | "forward" | "history" | "ask" | "unfocus" | "session";
 

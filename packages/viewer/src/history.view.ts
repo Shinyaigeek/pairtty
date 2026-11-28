@@ -3,7 +3,7 @@ import { truncate } from "@pairtty/ui/text/width.model";
 import type { Doc } from "@pairtty/store/doc/doc.model";
 import { lineToAnsi, sgr } from "./ansi.view.ts";
 import type { Region } from "./frame.view.ts";
-import type { DocSummary, Mode, State } from "./state/state.usecase.ts";
+import type { DocSummary, Mode, State } from "./state/state.model.ts";
 import { contentWidth, viewHeight } from "./doc.view.ts";
 
 const oneLine = (t: string) =>
