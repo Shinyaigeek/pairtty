@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadConfig } from "../src/config/config.model.ts";
+import { loadConfig } from "../src/config/config.usecase.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pairtty-config-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

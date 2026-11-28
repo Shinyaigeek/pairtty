@@ -1,6 +1,6 @@
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { assetName } from "../packages/cli/src/update/update.repository.ts";
+import { assetName } from "../packages/cli/src/update/update.model.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const REPOSITORY = "github:Shinyaigeek/pairtty";
