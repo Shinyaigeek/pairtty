@@ -200,22 +200,22 @@
 <path d="M289 151L289 142M289 151L289 160" stroke="#565f7d" stroke-width="1.2" fill="none"/>
 <path d="M381.4 151L381.4 142M381.4 151L381.4 160" stroke="#565f7d" stroke-width="1.2" fill="none"/>
 <path d="M625 151L625 142M625 151L625 160" stroke="#565f7d" stroke-width="1.2" fill="none"/>
-<text x="49.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">認</text>
-<text x="66.4" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">証</text>
-<text x="83.2" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">サ</text>
-<text x="100" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ー</text>
-<text x="116.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ビ</text>
-<text x="133.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ス</text>
+<text x="49.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｓ</text>
+<text x="66.4" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｉ</text>
+<text x="83.2" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｇ</text>
+<text x="100" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｎ</text>
+<text x="116.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｉ</text>
+<text x="133.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｎ</text>
 <text x="175.6" y="155.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">12ms</text>
 <text x="234.4" y="155.5" textLength="33.6" lengthAdjust="spacingAndGlyphs">40ms</text>
 <text x="301.6" y="155.5" textLength="67.2" lengthAdjust="spacingAndGlyphs">identity</text>
-<text x="394" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">キ</text>
-<text x="410.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ャ</text>
-<text x="427.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ッ</text>
-<text x="444.4" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">シ</text>
-<text x="461.2" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ュ</text>
-<text x="478" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">有</text>
-<text x="494.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">効</text>
+<text x="394" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｃ</text>
+<text x="410.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ａ</text>
+<text x="427.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｃ</text>
+<text x="444.4" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｈ</text>
+<text x="461.2" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｉ</text>
+<text x="478" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｎ</text>
+<text x="494.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs">ｇ</text>
 <path d="M37 169L37 160M37 169L41.2 169" stroke="#565f7d" stroke-width="1.2" fill="none"/>
 <path d="M45.4 169L49.6 169M45.4 169L41.2 169" stroke="#565f7d" stroke-width="1.2" fill="none"/>
 <path d="M53.8 169L58 169M53.8 169L49.6 169" stroke="#565f7d" stroke-width="1.2" fill="none"/>
@@ -323,9 +323,11 @@
 <text x="242.8" y="353.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">,</text>
 <text x="259.6" y="353.5" textLength="8.4" lengthAdjust="spacingAndGlyphs">0</text>
 <text x="276.4" y="353.5" textLength="50.4" lengthAdjust="spacingAndGlyphs">failed</text>
-<text x="32.8" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">担</text>
-<text x="49.6" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">当</text>
-<text x="66.4" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">者</text>
+<text x="32.8" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">ｏ</text>
+<text x="49.6" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">ｗ</text>
+<text x="66.4" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">ｎ</text>
+<text x="83.2" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">ｅ</text>
+<text x="100" y="371.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">ｒ</text>
 <text x="158.8" y="371.5" textLength="25.2" lengthAdjust="spacingAndGlyphs">ops</text>
 <text x="32.8" y="389.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">deploy</text>
 <text x="91.6" y="389.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">window</text>
@@ -350,14 +352,14 @@
 <text x="158.8" y="461.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" font-weight="bold">at</text>
 <text x="184" y="461.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" font-weight="bold">40/80/160</text>
 <path d="M37 475L37 466M37 475L37 484" stroke="#565f7d" stroke-width="1.2" fill="none"/>
-<text x="49.6" y="479.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Japanese</text>
-<text x="125.2" y="479.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">text</text>
-<text x="167.2" y="479.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">measured</text>
-<text x="242.8" y="479.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">as</text>
-<text x="268" y="479.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">2</text>
-<text x="284.8" y="479.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">cells</text>
-<text x="335.2" y="479.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">per</text>
-<text x="368.8" y="479.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">char</text>
+<text x="49.6" y="479.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Wide</text>
+<text x="91.6" y="479.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">text</text>
+<text x="133.6" y="479.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">measured</text>
+<text x="209.2" y="479.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">as</text>
+<text x="234.4" y="479.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">2</text>
+<text x="251.2" y="479.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">cells</text>
+<text x="301.6" y="479.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">per</text>
+<text x="335.2" y="479.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">char</text>
 <text x="32.8" y="497.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" font-weight="bold">○</text>
 <text x="49.6" y="497.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Package</text>
 <text x="116.8" y="497.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">a</text>
@@ -472,15 +474,16 @@
 <text x="318.4" y="875.5" textLength="50.4" lengthAdjust="spacingAndGlyphs">binary</text>
 <text x="24.4" y="911.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Prev]</text>
 <text x="83.2" y="911.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Next]</text>
-<text x="142" y="911.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[Ask]</text>
-<text x="192.4" y="911.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Unfocus]</text>
-<text x="284.8" y="911.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Tab</text>
-<text x="318.4" y="911.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">focus</text>
-<text x="368.8" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
-<text x="385.6" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">c</text>
-<text x="402.4" y="911.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">comment</text>
-<text x="469.6" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
-<text x="486.4" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">q</text>
-<text x="503.2" y="911.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">quit</text>
+<text x="142" y="911.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[History]</text>
+<text x="226" y="911.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[Ask]</text>
+<text x="276.4" y="911.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Unfocus]</text>
+<text x="368.8" y="911.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Tab</text>
+<text x="402.4" y="911.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">focus</text>
+<text x="452.8" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="469.6" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">c</text>
+<text x="486.4" y="911.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">comment</text>
+<text x="553.6" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="570.4" y="911.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">q</text>
+<text x="587.2" y="911.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">quit</text>
 </g>
 </svg>
