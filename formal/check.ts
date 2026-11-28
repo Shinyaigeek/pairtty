@@ -1,14 +1,4 @@
 #!/usr/bin/env bun
-// Runs every check that the decision records under formal/decisions declare.
-//
-//   bun formal/check.ts                 check everything
-//   bun formal/check.ts --only 0002     check one record
-//   bun formal/check.ts which <path>…   list the records that govern these files
-//   bun formal/check.ts index           rewrite formal/INDEX.md from the records
-//
-// A record is the unit of accumulation: it names the decision in prose, the
-// models that carry it, the tests that tie the models to the code, and the code
-// it governs. This script keeps the four from drifting apart.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -28,8 +18,7 @@ const TLC = {
   url: "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
   sha256: "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
 };
-// quint run is random simulation. A fixed seed makes a run reproducible, and the
-// sample count is the budget a `holds` claim stands on.
+// quint run is random simulation: the sample count is the budget a `holds` claim stands on.
 const QUINT_SEED = "0x70616972747479";
 const QUINT_SAMPLES = 2000;
 const QUINT_STEPS = 30;
@@ -94,7 +83,6 @@ function parseCheck(line: string, where: string): Check | null {
   return null;
 }
 
-/** Frontmatter is a flat `key: value` block where a key with no value starts a `- item` list. */
 function parseDecision(file: string): Decision | null {
   const where = relative(REPO, file);
   const text = readFileSync(file, "utf8");
@@ -165,7 +153,6 @@ function filesOf(check: Check): string[] {
   }
 }
 
-/** Everything that can be wrong without running a checker. */
 function lint(decisions: Decision[]): void {
   const byId = new Map<string, Decision>();
   for (const d of decisions) {
@@ -181,8 +168,6 @@ function lint(decisions: Decision[]): void {
       else if (old.status !== "superseded") problem(d.file, `supersedes ${id}, whose status is still "${old.status}"`);
       supersededBy.set(id, d.id);
     }
-    // A superseded record is history: its checks do not run, and the code, models
-    // and tests it named have moved on with the record that replaced it.
     if (d.status === "superseded") continue;
     if (d.status === "accepted" && d.checks.length === 0) problem(d.file, "an accepted record must declare at least one check");
     if (d.status === "accepted" && !d.checks.some((c) => c.kind === "bun"))
@@ -196,7 +181,6 @@ function lint(decisions: Decision[]): void {
       for (const f of missing) problem(d.file, `check refers to missing file "${f}"`);
       if (missing.length > 0) continue;
       if (check.kind === "tlc") {
-        // The record's table names the invariants, so the model has to be checking those.
         const checked = cfgInvariants(readFileSync(join(FORMAL, check.cfg), "utf8"));
         for (const p of check.properties) if (!checked.includes(p)) problem(d.file, `${check.cfg} does not list ${p} under INVARIANTS`);
         if (check.verdict === "violates" && checked.length !== 1)
@@ -229,7 +213,6 @@ function lint(decisions: Decision[]): void {
   }
 }
 
-/** A .qnt file that only holds a module other specs import is checked through them. */
 function isImported(rel: string): boolean {
   const name = rel
     .split("/")
@@ -238,7 +221,6 @@ function isImported(rel: string): boolean {
   return walk(join(FORMAL, "quint"), (n) => n.endsWith(".qnt")).some((f) => f !== join(FORMAL, rel) && readFileSync(f, "utf8").includes(`from "./${name}"`));
 }
 
-/** A .tla file that only holds definitions other specs EXTEND is checked through them. */
 function isExtended(rel: string): boolean {
   if (!rel.endsWith(".tla")) return false;
   const name = rel
@@ -250,10 +232,6 @@ function isExtended(rel: string): boolean {
   );
 }
 
-/**
- * The record names each test by title, so the property it claims has to be in
- * the file, and has to be one that runs and can fail.
- */
 function lintTest(decision: Decision, check: Extract<Check, { kind: "bun" }>): void {
   const source = readFileSync(join(REPO, check.file), "utf8");
   if (!source.includes(`"${check.title}"`)) problem(decision.file, `${check.file} has no test titled "${check.title}"`);
@@ -261,7 +239,6 @@ function lintTest(decision: Decision, check: Extract<Check, { kind: "bun" }>): v
   if (escape) problem(decision.file, `${check.file} uses .${escape[1]}, so a test a record relies on may not run`);
 }
 
-/** A record whose code can change without the workflow running is a record nobody checks. */
 function lintWorkflowPaths(decisions: Decision[]): void {
   const workflow = readFileSync(join(REPO, WORKFLOW), "utf8");
   const watched = [...workflow.matchAll(/^\s+- "([^"]+)\/\*\*"$/gm)].map((m) => m[1]!);
@@ -273,7 +250,6 @@ function lintWorkflowPaths(decisions: Decision[]): void {
   }
 }
 
-/** TLC and quint verify's TLC backend both need Java; Apalache, which quint uses to translate, needs 21. */
 function javaEnv(): NodeJS.ProcessEnv {
   const home = process.env.FORMAL_JAVA_HOME;
   if (!home) return process.env;
@@ -309,8 +285,7 @@ function runTlc(check: Extract<Check, { kind: "tlc" }>, jar: string): Result {
       "tlc2.TLC",
       "-config",
       join(FORMAL, check.cfg),
-      // One worker makes the search breadth-first, so a counterexample is the
-      // shortest one and the same one on every run. The models are small.
+      // One worker makes the search breadth-first, so a counterexample is the shortest one and the same one on every run.
       "-workers",
       "1",
       "-metadir",
@@ -323,7 +298,6 @@ function runTlc(check: Extract<Check, { kind: "tlc" }>, jar: string): Result {
   const states = /([\d,]+) distinct states found/.exec(out)?.[1] ?? "?";
   const summary = `${states} states, ${elapsed(started)}`;
   if (check.verdict === "holds") return run.status === 0 ? { ok: true, summary } : { ok: false, summary, out };
-  // A model of a rejected design has to fail, and fail for the stated reason.
   const [property] = check.properties;
   return out.includes(`Invariant ${property} is violated`)
     ? { ok: true, summary: `${summary}, violates ${property} as recorded` }
@@ -385,10 +359,6 @@ function cfgInvariants(cfg: string): string[] {
   return names;
 }
 
-/**
- * One line per record: what holds and what is known to break. Written from the
- * records' own checks, so it cannot say something the checks do not.
- */
 function renderIndex(decisions: Decision[]): string {
   const names = (d: Decision, verdict: Verdict) =>
     [...new Set(d.checks.flatMap((c) => ("verdict" in c && c.verdict === verdict ? c.properties : [])))]

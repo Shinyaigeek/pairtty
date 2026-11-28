@@ -18,7 +18,6 @@ function quietConfig(): Config {
   return { ...r.config, viewer: { open: "never" }, store: { ...r.config.store, dailyPrune: false } };
 }
 
-/** One trace's docs: the real id and createdAt of each doc the spec numbered. */
 class Docs {
   ids = new Map<number, DocId>();
   created = new Map<number, string>();
@@ -31,7 +30,6 @@ function show(ch: Session, config: Config, title: string, replace?: Parameters<t
   return r.doc;
 }
 
-/** Runs the step's call and returns whether a replace was refused. */
 function apply(ch: Session, config: Config, docs: Docs, step: Step): boolean {
   const title = step.picks.title as string;
   switch (step.action) {

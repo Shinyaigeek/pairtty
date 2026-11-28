@@ -1,5 +1,3 @@
-// Cold start of `pairtty show`, first paint of `pairtty view`, and viewer RSS, for `bun packages/cli/src/cli.ts` and dist/pairtty.
-// Usage: bun run build && bun scripts/bench.ts
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

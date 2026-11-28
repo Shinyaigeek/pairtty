@@ -6,7 +6,6 @@ import { Para } from "../ink/inline.tsx";
 import { pairtty, type FieldState, type Interactive, type Step as InteractiveStep } from "../library.ts";
 import type { StatementId } from "@pairtty/store/types";
 
-/** `other` is the free text sent for the other option; "" when it is not picked. */
 export type ChoiceState = { cursor: number; selected: number[]; other: string; sent: string[] | null };
 
 type Props = Record<string, unknown>;
@@ -17,13 +16,9 @@ const otherRow = (p: Props) => options(p).length;
 const rows = (p: Props) => otherRow(p) + (p.other ? 1 : 0);
 const closing = (typed: string | null) => (typed === null ? undefined : ("close" as const));
 
-/**
- * The listed picks that count. While a single Choice's other field is open it is the answer, so none do; `selected`
- * keeps them for when the field is cancelled. The renderer, keys, clicks and Send all read picks from here.
- */
+// While a single Choice's other field is open it is the answer, so no listed pick counts; `selected` keeps them for when the field is cancelled.
 const picks = (props: Props, s: ChoiceState, open: boolean): number[] => (props.multi || !open ? s.selected : []);
 
-/** In a single Choice a listed pick replaces the other answer and closes its field, text and all. */
 const pick = (props: Props, s: ChoiceState, i: number, typed: string | null): Step => {
   const on = picks(props, s, typed !== null).includes(i);
   if (props.multi) return { state: { ...s, cursor: i, selected: on ? s.selected.filter((x) => x !== i) : [...s.selected, i].sort((a, b) => a - b) } };
@@ -32,7 +27,6 @@ const pick = (props: Props, s: ChoiceState, i: number, typed: string | null): St
 
 const typeOther = (props: Props, s: ChoiceState): Step => ({ state: { ...s, cursor: otherRow(props) }, field: { open: s.other } });
 
-/** Send the picks and the other text, or the option under the cursor when nothing is picked. An empty other is not picked. */
 const send = (props: Props, s: ChoiceState, typed: string | null): Step => {
   const label = (i: number) => options(props)[i]!;
   const text = typed ?? s.other;
@@ -73,7 +67,6 @@ const choiceKeys: Interactive<ChoiceState> = {
     if (action === "other") return typeOther(props, s);
     const i = Number(/^option:(\d+)$/.exec(action)?.[1] ?? NaN);
     if (!(i >= 0 && i < options(props).length)) return null;
-    // A click on an already-picked single answer keeps it picked; only multi toggles off.
     const on = picks(props, s, typed !== null).includes(i);
     return on && !props.multi ? { state: { ...s, cursor: i } } : pick(props, s, i, typed);
   },

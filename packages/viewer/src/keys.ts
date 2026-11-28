@@ -1,6 +1,5 @@
 import type { Key } from "@pairtty/ui/library";
 
-/** A mouse report, 0-based cell coordinates. herdr and tmux forward these once the app asks for SGR mouse mode. */
 export type Mouse =
   | { kind: "press"; button: "left" | "middle" | "right"; x: number; y: number }
   | { kind: "release"; x: number; y: number }
@@ -62,11 +61,6 @@ function mouse(b: number, x: number, y: number, release: boolean): Mouse {
   return { kind: "press", button: BUTTONS[b & 3]!, ...at };
 }
 
-/**
- * Split terminal input into events. `rest` is a trailing escape sequence or bracketed paste that
- * has not fully arrived; feed it back in front of the next chunk. With `final`, nothing is held back:
- * a lone ESC is the Escape key and an unterminated paste is pasted as it stands.
- */
 export function parseInput(input: string, final = false): { events: Input[]; rest: string } {
   const events: Input[] = [];
   const key = (k: Key) => events.push({ type: "key", key: k });
@@ -121,14 +115,9 @@ export function parseInput(input: string, final = false): { events: Input[]; res
   return { events, rest: "" };
 }
 
-/** Parse keys from a complete chunk. */
 export const parseKeys = (input: string): Key[] => parseInput(input, true).events.flatMap((e) => (e.type === "key" ? [e.key] : []));
 
-/**
- * A stateful reader for raw stdin bytes. Multi-byte UTF-8 (the Mac IME sends Japanese this way) and
- * escape sequences may be split across reads; both are held until they complete. `flush()` gives up
- * waiting, after `waitMs()` of silence: a lone Escape press, or a paste that never ended.
- */
+// Multi-byte UTF-8 (the Mac IME sends Japanese this way) and escape sequences may be split across reads.
 export function inputReader() {
   const decoder = new TextDecoder("utf-8");
   let rest = "";

@@ -33,7 +33,6 @@ export function findMatches(lines: string[], query: string): Match[] {
 
 export const PROMPT = " /";
 
-/** The query as the one-line footer field shows it: the cells that fit between the prompt and the counter, slid so the caret stays in view. */
 export function queryField(s: State, editor: Editor): { text: string; caret: number; start: number } {
   const room = Math.max(1, s.cols - strWidth(PROMPT) - 2 - strWidth(counter(s)));
   const col = strWidth(editor.text.slice(0, editor.cursor));

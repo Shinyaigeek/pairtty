@@ -12,7 +12,6 @@ import { contentWidth, display, FIELD_LEFT, FIELD_TOP, GUTTER, view, viewHeight,
 
 export type FooterAction = "back" | "forward" | "history" | "ask" | "unfocus" | "session";
 
-/** What a click at a cell means. The reducer turns a hit into a state change. */
 export type Hit =
   | { kind: "block"; id: StatementId | null }
   | { kind: "comment"; id: StatementId }
@@ -22,21 +21,18 @@ export type Hit =
   | { kind: "footer"; action: FooterAction }
   | { kind: "history"; index: number };
 
-/** A rectangle of the screen, rows [top, bottom) and cells [left, right). Later regions sit on top of earlier ones. */
 export type Region = { top: number; bottom: number; left: number; right: number; hit: Hit };
 
 export type Frame = { lines: string[]; images: ImagePlacement[]; cursor: { row: number; col: number } | null; regions: Region[] };
 
 const bar = (text: Line, cols: number) => lineToAnsi(padLine(clipLine(text, cols), cols), "barBg");
 
-/** The block the pointer is over, from a hit: what hover highlights and a click focuses. */
 export function blockOf(hit: Hit | null): StatementId | null {
   if (!hit) return null;
   if (hit.kind === "block" || hit.kind === "comment" || hit.kind === "component") return hit.id;
   return null;
 }
 
-/** The topmost region under a cell. Pure: the same frame always gives the same answer. */
 export function hitAt(f: Frame, x: number, y: number): Hit | null {
   for (let i = f.regions.length - 1; i >= 0; i--) {
     const r = f.regions[i]!;
@@ -45,7 +41,6 @@ export function hitAt(f: Frame, x: number, y: number): Hit | null {
   return null;
 }
 
-/** Other sessions that drew something since the viewer last looked at them, and that no other viewer shows. */
 export const unread = (s: State) => s.sessions.filter((x) => x.name !== s.session && !x.viewer && s.seen && x.latest !== (s.seen[x.name] ?? null));
 const labelOf = (s: State) => s.sessions.find((x) => x.name === s.session)?.label ?? s.session;
 
@@ -63,7 +58,6 @@ function footerButtons(s: State): Button[] {
 
 const newerDocs = (s: State) => (s.index < 0 ? 0 : s.ids.length - 1 - s.index);
 
-/** The footer text: the newer-docs lead, long and short, and the body in forms from fullest to barest. A notice is cut, never dropped. */
 type Hint = { lead: [long: string, short: string]; body: string[]; notice?: boolean };
 const NO_LEAD: Hint["lead"] = ["", ""];
 
@@ -99,7 +93,6 @@ function fallbacks({ lead: [long, short], body: [full = "", ...less] }: Hint): s
   return [...new Set([joinParts(long, full), joinParts(long, next), joinParts(short, next), ...less.slice(1).map((b) => joinParts(short, b))])];
 }
 
-/** Compose the whole screen for a state: header, scrolled content with gutter and fields, footer, and where clicks land. */
 export function frame(s: State): Frame {
   const v = view(s);
   const d = display(s);

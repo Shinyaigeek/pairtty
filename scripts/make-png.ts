@@ -1,4 +1,3 @@
-// Writes examples/assets/pairtty.png: a small brush-stroke gradient used by the Image example.
 import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 

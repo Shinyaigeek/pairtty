@@ -1,6 +1,3 @@
-// Where `show` and the viewer's first frame spend their time, in-process, for one cold run.
-// Usage, from the repo root: bun scripts/breakdown.ts, or compiled like dist/pairtty:
-//   bun scripts/build.ts scripts/breakdown.ts dist/breakdown && dist/breakdown
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

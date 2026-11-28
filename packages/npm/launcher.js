@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// The `pairtty` npm package's bin. The binary itself is in the platform package npm picked by `os` and `cpu`.
 "use strict";
 const { spawn } = require("node:child_process");
 const { dirname, join } = require("node:path");

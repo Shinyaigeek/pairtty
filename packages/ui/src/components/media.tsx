@@ -10,7 +10,6 @@ import { pairtty } from "../library.ts";
 import { strWidth, truncate } from "../text/width.ts";
 import { idColor, imageId, MAX_IMAGE_ROWS, placeholderText } from "../kitty.ts";
 
-/** Pixel size from a PNG's IHDR chunk, or null when the file is not a PNG. */
 export function pngSize(path: string): [number, number] | null {
   const fd = openSync(path, "r");
   try {
@@ -23,7 +22,6 @@ export function pngSize(path: string): [number, number] | null {
   }
 }
 
-/** Cell box for an image: as wide as its pixels allow (capped by width), rows from the aspect ratio. */
 export function imageBox(px: [number, number], width: number, cell: CellPx, maxCols?: number): { cols: number; rows: number } {
   const cols = Math.max(1, Math.min(width, maxCols ?? width, Math.ceil(px[0] / cell.w)));
   const rows = Math.max(1, Math.min(MAX_IMAGE_ROWS, Math.round((cols * cell.w * px[1]) / px[0] / cell.h)));

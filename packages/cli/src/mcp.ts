@@ -13,7 +13,7 @@ type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean
 const USE = "Use it only when the user asks to see something visually (a diagram, table, chart, comparison, a choice to click).";
 const START = "Call get_ui_guide once for the OpenUI Lang guide, then render_ui.";
 
-/** Server instructions. A config with errors gets the default wording, which never claims a pane opened. */
+// A config with errors gets the default wording, which never claims a pane opened.
 function instructions(): string {
   const loaded = loadConfig();
   if (loaded.ok && loaded.config.viewer.open !== "never")
@@ -27,7 +27,7 @@ Never claim a pane or window was opened; pairtty never opens one. ${START}`;
 
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: "text", text: t }], ...(isError ? { isError } : {}) });
 
-/** Read the config on every call, so edits apply without restarting the server. */
+// Read on every call, so edits apply without restarting the server.
 function withConfig(fn: (c: Config) => ToolResult): ToolResult {
   const r = loadConfig();
   return r.ok ? fn(r.config) : text(`pairtty's config file has errors, which the user needs to fix:\n${formatConfigErrors(r)}`, true);

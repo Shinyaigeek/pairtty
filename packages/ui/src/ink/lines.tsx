@@ -41,16 +41,14 @@ const LIGHT: Record<keyof typeof DARK, string> = {
   fg: "#343b58",
 };
 
-/** The palette for each terminal background, with the same tokens. */
 export const THEMES = { dark: DARK, light: LIGHT };
 export type Theme = keyof typeof THEMES;
 
-/** Colour tokens used by components, as truecolor hex for Ink. Dark until the viewer calls `setTheme` once at startup. */
+// Dark until the viewer calls `setTheme` once at startup.
 export const PALETTE: Record<string, string> = { ...DARK };
 export const setTheme = (theme: Theme) => Object.assign(PALETTE, THEMES[theme]);
 export const color = (c: string | undefined) => (c ? (PALETTE[c] ?? c) : undefined);
 
-/** Draw pre-laid-out text lines (the pure renderers in src/text/) as Ink text, one row per line. */
 export function Lines({ lines }: { lines: Line[] }) {
   const width = useWidth();
   const opts = useRenderOpts();

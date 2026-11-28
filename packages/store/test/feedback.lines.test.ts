@@ -8,7 +8,6 @@ test("AtMostOnce holds: a consumer that read the log's size before another consu
   const ch = freshSession();
   store.appendFeedback(ch, item("one"));
   let second: unknown[] = [];
-  // The first consumer has read the log's size and is about to read the last claim. The user sends "two", and a second consumer takes both.
   between(
     "readdirSync",
     (p) => p === ch.claims,

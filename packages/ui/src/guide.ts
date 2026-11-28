@@ -5,7 +5,6 @@ import { COMPONENTS } from "./registry.tsx";
 type Def = { type: string; [k: string]: any };
 const def = (s: z.ZodType): Def => (s as unknown as { _zod: { def: Def } })._zod.def;
 
-/** The type of one argument as the guide writes it: `string`, `[label, value][]`, `"TD" | "LR"`. */
 export function typeOf(s: z.ZodType): string {
   const d = def(s);
   switch (d.type) {
@@ -60,10 +59,6 @@ const custom = (d: Define) => entry(d.name, d.description, d.args, d.example);
 
 const SYNTAX_EXAMPLE = ["Stack", "Heading", "Steps", "Choice"];
 
-/**
- * The agent guide, generated from the zod schemas, descriptions and examples of every component the
- * agent may call. Without `components`, that is every built-in.
- */
 export function guide(components?: Components): string {
   const on = (name: string) => !components || components.enabled.has(name);
   const groups = new Map<string, string[]>();

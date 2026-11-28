@@ -5,11 +5,7 @@ import { Lines } from "./lines.tsx";
 
 type Style = Omit<Span, "text">;
 
-/**
- * A wrapped paragraph: **bold**, `code` and _em_ markup, `prefix` spans before the text, and
- * `indent` for continuation lines. Wraps at the width context by cell width, breaking Japanese
- * between any two characters (Ink's own wrapping only breaks at spaces).
- */
+// Wraps here by cell width, breaking Japanese between any two characters: Ink's own wrapping only breaks at spaces.
 export function Para({ text = "", style = {}, prefix = [], indent = [] }: { text?: string; style?: Style; prefix?: Span[]; indent?: Line }) {
   return <Lines lines={wrapSpans([...prefix, ...inline(text, style)], useWidth(), indent)} />;
 }

@@ -33,17 +33,14 @@ async function until(what: string, check: () => boolean) {
   }
 }
 
-/**
- * Stands in for Claude Code, whose comm is `claude`. It forwards TERM so the sandbox's kill reaches the
- * command, and hands its stdin over through fd 3 because sh gives a background command /dev/null.
- */
+// Forwards TERM so the sandbox's kill reaches the command, and hands stdin over through fd 3 because sh gives a background command /dev/null.
 function fakeClaude(t: Sandbox): string {
   const bin = t.file("bin/claude", `#!/bin/sh\nexec 3<&0\n"$@" <&3 3<&- &\ntrap 'kill $!' TERM\nwait $!\n`);
   chmodSync(bin, 0o755);
   return bin;
 }
 
-/** The runner may itself run under Claude Code; an orphaned show has no ancestor but init. */
+// The runner may itself run under Claude Code; an orphaned show has no ancestor but init.
 async function showOrphaned(t: Sandbox) {
   const before = t.sessions().length;
   Bun.spawnSync(["sh", "-c", '("$@" show "$0" >/dev/null 2>&1 &)', t.file("doc.oui", SRC), ...PAIRTTY], { env: { ...t.env, ...agent({}) }, cwd: ROOT });

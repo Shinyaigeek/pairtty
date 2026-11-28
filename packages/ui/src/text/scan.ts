@@ -1,7 +1,5 @@
-/** `pairtty` is the markup every text argument takes; `markdown` is what `Markdown` reads. */
 export type Dialect = "pairtty" | "markdown";
 
-/** One piece of an inline scan. `raw` text is already pairtty markup and is emitted verbatim; an unmatched mark is literal text. */
 export type Piece =
   | { kind: "text"; text: string; raw: boolean }
   | { kind: "code"; text: string }
@@ -45,7 +43,7 @@ const ESCAPABLE = "*_`\\";
 const SCHEMES = ["<https://", "<http://"];
 const escapeUrl = (url: string) => url.replace(/[\\`*_]/g, "\\$&");
 
-/** A look-ahead from `s` to a terminator. A later walk that starts inside the last one reuses its end, which keeps the scan linear. */
+// A later walk that starts inside the last one reuses its end, which keeps the scan linear.
 const memo = (walk: (s: number) => number) => {
   let start = 1;
   let end = 0;
@@ -58,7 +56,6 @@ const memo = (walk: (s: number) => number) => {
   };
 };
 
-/** Read inline markup left to right in one pass. Emphasis is a stack; a closer closes the nearest open entry of its kind and drops the entries above it. */
 export function scan(text: string, dialect: Dialect): Piece[] {
   const len = text.length;
   const md = dialect === "markdown";

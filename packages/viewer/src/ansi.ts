@@ -41,11 +41,7 @@ function intensity(seq: string, prev: Intensity): Intensity {
   return { bold, dim };
 }
 
-/**
- * Reverse video, and bold as well when `bold` is set, over content cells [from, to) of an ANSI line. The attribute is set
- * again after each SGR inside the range, since a reset there would cancel it. A line shorter than `to` is padded so the
- * selection reads as a block.
- */
+// The attribute is set again after each SGR inside the range, since a reset there would cancel it.
 export function invert(line: string, from: number, to: number, width: number, bold = false): string {
   const set = bold ? "\x1b[1;7m" : "\x1b[7m";
   let under: Intensity = { bold: false, dim: false };

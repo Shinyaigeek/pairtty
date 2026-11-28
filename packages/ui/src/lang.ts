@@ -4,33 +4,24 @@ import type { Components } from "./config.ts";
 import { expand } from "./expand.ts";
 import { library, registry } from "./registry.tsx";
 
-/** A problem in an OpenUI Lang program, located by the line of the statement it belongs to. */
 export type LangError = { line: number; message: string };
 
-/** On success `source` is the program with custom components expanded, which is what the viewer renders. */
 export type Checked = { ok: true; source: string; title?: string; statements: string[]; warnings: LangError[] } | { ok: false; errors: LangError[] };
 
 let parser: ReturnType<typeof createParser> | undefined;
 const parse = (src: string): ParseResult => (parser ??= createParser(library.toJSONSchema(), "Stack")).parse(src);
 
 type Scan = {
-  /** Statement name -> line it starts on. */
   statements: Map<string, number>;
-  /** Every `name =` in order, a repeated name included. */
   defs: { name: string; line: number }[];
-  /** Identifier -> first line it is used on outside its own `name =`. */
   uses: Map<string, number>;
-  /** Called name -> first line it is called on. */
   calls: Map<string, number>;
-  /** Line of an argument written as `name: value`, which OpenUI Lang does not have. */
   namedArg?: number;
-  /** Line of a `"""` string. */
   tripleQuote?: number;
-  /** Line where a bracket or string opened and never closed. */
   unclosed?: number;
 };
 
-/** lang-core's tokens carry no offsets, so locate statements, references and common mistakes by rescanning. */
+// lang-core's tokens carry no offsets, so statements, references and common mistakes are located by rescanning.
 export function scan(src: string): Scan {
   const out: Scan = { statements: new Map(), defs: [], uses: new Map(), calls: new Map() };
   const opens: number[] = [];
@@ -85,10 +76,7 @@ export function scan(src: string): Scan {
   return out;
 }
 
-/**
- * A statement's source as written, from its `name =` line up to the next statement, including the
- * continuation lines of a multi-line string. A repeated name gives its last definition, the one lang-core draws.
- */
+// A repeated name gives its last definition, the one lang-core draws.
 export function statementSource(src: string, id: string): string | undefined {
   const defs = scan(src).defs;
   const i = defs.findLastIndex((d) => d.name === id);
@@ -109,7 +97,6 @@ function distance(a: string, b: string): number {
   return d[a.length]![b.length]!;
 }
 
-/** The closest name within a small edit distance, as a ` (did you mean X?)` suffix. */
 export function didYouMean(name: string, candidates: Iterable<string>): string {
   let best = "";
   let bestD = Infinity;
@@ -122,14 +109,12 @@ export function didYouMean(name: string, candidates: Iterable<string>): string {
 
 const isElement = (v: unknown): v is ElementNode => typeof v === "object" && v !== null && (v as ElementNode).type === "element";
 
-/** Elements directly inside a prop value (lists searched, elements not descended into). */
 function direct(v: unknown, out: ElementNode[] = []): ElementNode[] {
   if (Array.isArray(v)) for (const x of v) direct(x, out);
   else if (isElement(v)) out.push(v);
   return out;
 }
 
-/** Every element of the tree with the statement it sits in, in document order. */
 function elements(root: ElementNode): { el: ElementNode; owner: string | undefined }[] {
   const out: { el: ElementNode; owner: string | undefined }[] = [];
   const walk = (el: ElementNode, owner: string | undefined) => {
@@ -143,15 +128,8 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
 
 export const issuePath = (path: PropertyKey[]) => path.map((p, i) => (typeof p === "number" ? `[${p}]` : i ? `.${String(p)}` : String(p))).join("");
 
-/**
- * Validate a program the way `show` and `render_ui` need: every lang-core error is fatal (it would
- * silently drop the element), then each element's props go through its zod schema, which also checks
- * the tuples and enums nested inside lists, then each component's own `check`.
- *
- * Custom components are expanded first. Lines always come from a scan of `src` as written, so an
- * argument that spans lines and appears twice in a body does not shift the lines after it.
- * Without `components`, every built-in is on and there are no custom components.
- */
+// Every lang-core error is fatal: lang-core would silently drop the element.
+// Lines come from a scan of `src` as written, so an argument that spans lines and appears twice in a body does not shift the lines after it.
 export function check(src: string, opts: { baseDir: string; components?: Components }): Checked {
   const s = scan(src);
   const at = (id: string | undefined) => (id && s.statements.get(id)) || 1;

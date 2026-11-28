@@ -8,7 +8,6 @@ const { prune } = await import("../src/prune.ts");
 const DAY = 86_400_000;
 const pruneIdle = () => prune({ olderThanMs: 7 * DAY, callerSession: "elsewhere" });
 
-/** Session `s` with one doc and one feedback item, every file ten days old, so a prune removes it whole. */
 function idleSession() {
   const ch = freshSession();
   store.saveDoc(ch, doc("old"));

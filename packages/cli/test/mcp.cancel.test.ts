@@ -48,7 +48,7 @@ class Server {
       }
     }
   }
-  /** Write the lines in one write, so the server reads them as one chunk. */
+  // One write, so the server reads the lines as one chunk.
   write(...msgs: object[]) {
     this.proc.stdin.write(msgs.map((m) => JSON.stringify(m) + "\n").join(""));
     this.proc.stdin.flush();
@@ -93,11 +93,9 @@ test("NoLossOnCancel open hole: a cancel that reaches the server after its take 
   const s = new Server(t.env);
   s.write(awaitFeedback(1));
   t.send("answer");
-  // The server took the item; the user pressed Esc and the client cancels while the answer is on its way.
   await until(() => t.pending().length === 0);
   s.write(cancel(1), ping(2));
   await s.reply(2);
-  // A client that cancelled ignores this answer, as MCP says it should, and the log no longer holds the item.
   expect(lines((await s.reply(1)).result!.content[0]!.text)).toEqual(["answer"]);
   expect(t.pending()).toEqual([]);
 });

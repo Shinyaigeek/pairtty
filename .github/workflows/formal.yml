@@ -1,8 +1,5 @@
 name: formal
 
-# Decision records under formal/: TLC models, Quint specs, and the tests that tie
-# them to the code. formal/check.ts fails when a record governs a path that is
-# not listed here, so a change to governed code always runs this.
 on:
   pull_request:
     paths:

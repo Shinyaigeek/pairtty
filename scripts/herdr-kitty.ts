@@ -1,7 +1,4 @@
-// Checks that herdr answers the viewer's kitty-graphics query and takes the image placeholders.
-// Runs a throwaway named herdr session inside a private tmux server, so the user's own herdr
-// session and workspaces are never touched, then stops and deletes it.
-// Usage: bun scripts/herdr-kitty.ts [--bin path/to/pairtty]   (defaults to dist/pairtty)
+// A throwaway herdr session inside a private tmux server keeps the user's own herdr session and workspaces untouched.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

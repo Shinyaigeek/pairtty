@@ -6,11 +6,9 @@ const viewers = () => join(process.env.PAIRTTY_HOME!, "viewers");
 
 test("NoHiddenViewer holds: a reader that found a dead viewer's file does not remove the file of a new viewer with the same pid", () => {
   const ch = freshSession();
-  // A viewer with this process's pid was killed and left its file. This process is the new viewer that got the pid.
   real.mkdirSync(viewers(), { recursive: true });
   real.writeFileSync(join(viewers(), `${process.pid}.json`), JSON.stringify({ pid: process.pid, session: "old" }));
   const kill = spyOn(process, "kill").mockImplementationOnce(() => {
-    // The reader has read the dead viewer's file and finds its pid dead. The new viewer starts before the reader removes the file.
     store.claimViewer(ch);
     throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
   });

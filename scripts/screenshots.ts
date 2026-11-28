@@ -1,5 +1,3 @@
-// README images: each doc drawn by the real viewer in a private tmux server, captured with its colours and written as SVG.
-// Usage: bun run build && bun run screenshots
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -15,7 +13,6 @@ const SOCK = `pairtty-screenshots-${process.pid}`;
 
 type Shot = { name: string; file: string; keys?: string[] };
 const SHOTS: Shot[] = [
-  // Shift-Tab focuses the last statement, the Choice; Down and space select its second option.
   { name: "hero", file: join(OUT, "hero.oui"), keys: ["BTab", "Down", "Space"] },
   ...readdirSync(join(ROOT, "examples"))
     .filter((f) => f.endsWith(".oui"))
@@ -43,7 +40,6 @@ async function settle(): Promise<string> {
   }
 }
 
-/** The pane rows that hold the header, the doc and one blank row, plus the footer. */
 function fittedRows(s: string): number {
   const lines = s.replace(/\n$/, "").split("\n");
   let last = lines.length - 2;
@@ -132,10 +128,7 @@ function applySgr(style: Style, params: number[]): Style {
   return s;
 }
 
-/**
- * One row of cells per line of `tmux capture-pane -e`, a wide character taking one cell of width 2.
- * tmux drops trailing spaces even when they have a background, so a row whose last style has one is padded back to the pane width.
- */
+// tmux drops trailing spaces even when they have a background, so a row whose last style has one is padded back to the pane width.
 function parse(ansi: string): Cell[][] {
   let style: Style = {};
   return ansi
@@ -169,14 +162,16 @@ function colours(style: Style): { fg: string; bg?: string } {
   return style.reverse ? { fg: style.bg ?? BG, bg: fg } : { fg, bg: style.bg };
 }
 
-/** Block elements as rectangles, so bars and sparklines fill their cells as in a terminal. Values are [x, y, w, h] in eighths of a cell, and an opacity. */
-const BLOCKS: Record<string, [number, number, number, number, number?]> = { "█": [0, 0, 8, 8], "░": [0, 0, 8, 8, 0.3] };
+const BLOCKS: Record<string, [xEighths: number, yEighths: number, wEighths: number, hEighths: number, opacity?: number]> = {
+  "█": [0, 0, 8, 8],
+  "░": [0, 0, 8, 8, 0.3],
+};
 for (let i = 1; i <= 7; i++) {
   BLOCKS[String.fromCharCode(0x2580 + i)] = [0, 8 - i, 8, i];
   BLOCKS[String.fromCharCode(0x2590 - i)] = [0, 0, i, 8];
 }
 
-/** Box drawing as strokes from the cell centre: arms up, right, down, left, `r` for a rounded corner, `h` heavy, `d` dashed. */
+// Strokes from the cell centre: arms up, right, down, left, `r` for a rounded corner, `h` heavy, `d` dashed.
 const BOX: Record<string, string> = {
   "─": "-r-l",
   "━": "-r-lh",
@@ -217,7 +212,6 @@ function boxPath(arms: string, x: number, y: number, fg: string): string {
 
 type Placed = Cell & { col: number };
 
-/** Consecutive cells that share a key, as [key, cells]. A null key ends a group and draws nothing. */
 function groups(cells: Placed[], key: (c: Placed) => string | null): [string, Placed[]][] {
   const out: [string, Placed[]][] = [];
   let prev: string | null = null;

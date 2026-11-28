@@ -63,7 +63,6 @@ const WIDE: [number, number][] = [
 
 const ZERO = /[\p{Mn}\p{Me}\u200B-\u200F\u2060]/u;
 
-/** Terminal cell width of one code point: 0, 1 or 2 (East Asian Wide/Fullwidth = 2). */
 export function charWidth(ch: string): number {
   const cp = ch.codePointAt(0)!;
   if (cp < 0x20 || (cp >= 0x7f && cp < 0xa0)) return 0;
@@ -87,7 +86,6 @@ export function strWidth(s: string): number {
   return w;
 }
 
-/** Cut `s` to at most `width` cells, appending `ellipsis` when something was dropped. */
 export function truncate(s: string, width: number, ellipsis = "…"): string {
   if (strWidth(s) <= width) return s;
   const room = width - strWidth(ellipsis);
@@ -103,7 +101,6 @@ export function truncate(s: string, width: number, ellipsis = "…"): string {
   return out + ellipsis;
 }
 
-/** The characters of `s` whose start cell lies in [from, to). A zero-width mark goes with the character before it. */
 export function sliceCells(s: string, from: number, to: number): string {
   let out = "";
   let w = 0;

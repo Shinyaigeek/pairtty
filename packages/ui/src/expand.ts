@@ -1,7 +1,5 @@
-/** One argument of a custom component, in call order. */
 export type Arg = { name: string; type: string; description?: string; optional: boolean };
 
-/** A custom component from the user's config: a macro whose body is OpenUI Lang over its argument names. */
 export type Define = { name: string; description: string; args: Arg[]; body: string; example: string };
 
 export type ExpandError = { line: number; message: string };
@@ -9,7 +7,6 @@ export type ExpandError = { line: number; message: string };
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT = /[\w$]/;
 
-/** Index just past the string that opens at `i`. */
 function skipString(src: string, i: number): number {
   const q = src[i];
   for (let j = i + 1; j < src.length; j++) {
@@ -25,7 +22,6 @@ const skipComment = (src: string, i: number) => {
   return nl < 0 ? src.length : nl;
 };
 
-/** Top-level comma-separated pieces of the call whose `(` is at `open`, and the index past its `)`. */
 function callArgs(src: string, open: number): { args: string[]; end: number } {
   const args: string[] = [];
   let depth = 0;
@@ -59,7 +55,6 @@ function callArgs(src: string, open: number): { args: string[]; end: number } {
   return { args, end: src.length };
 }
 
-/** Replace each identifier token in `body` (outside strings) that names an argument with that argument's text. */
 function substitute(body: string, values: Map<string, string>): string {
   let out = "";
   let i = 0;
@@ -81,10 +76,8 @@ function substitute(body: string, values: Map<string, string>): string {
   return out;
 }
 
-/**
- * Expand every call to a define in `src`. Arguments are expanded first, so a define seen again while
- * its own body is being expanded is a cycle. `line` pins errors inside a body to the call that started it.
- */
+// Arguments are expanded first, so a define seen again while its own body is being expanded is a cycle.
+// `line` pins errors inside a body to the call that started it.
 function expandIn(src: string, defines: ReadonlyMap<string, Define>, stack: string[], errors: ExpandError[], line?: number): string {
   let out = "";
   let at = 1;
@@ -140,7 +133,6 @@ function expandIn(src: string, defines: ReadonlyMap<string, Define>, stack: stri
   return out;
 }
 
-/** Expand the custom components in a program, or report each bad call on the line it is on. */
 export function expand(src: string, defines: ReadonlyMap<string, Define>): { ok: true; src: string } | { ok: false; errors: ExpandError[] } {
   if (!defines.size) return { ok: true, src };
   const errors: ExpandError[] = [];
@@ -148,7 +140,7 @@ export function expand(src: string, defines: ReadonlyMap<string, Define>): { ok:
   return errors.length ? { ok: false, errors } : { ok: true, src: out };
 }
 
-/** Expand a define's own body with its arguments left as names, so a cycle shows up at config load. */
+// Arguments stay as names, so a cycle shows up at config load.
 export function expandBody(def: Define, defines: ReadonlyMap<string, Define>): ExpandError[] {
   const errors: ExpandError[] = [];
   expandIn(def.body, defines, [def.name], errors, 1);

@@ -3,7 +3,6 @@ import { agentProcess, agentSessionName, PANE_VARS } from "../src/store.ts";
 
 type Env = Partial<Record<(typeof PANE_VARS)[number] | "PAIRTTY_SESSION", string>>;
 
-/** The session an agent's CLI and MCP server pick, given the variables their processes see. */
 function nameIn(env: Env, explicit?: string): string {
   const keys = [...PANE_VARS, "PAIRTTY_SESSION"] as const;
   const saved = keys.map((k) => process.env[k]);
@@ -37,7 +36,6 @@ test("Distinct holds: agents in two panes of one tmux server get different sessi
 });
 
 test("Distinct open hole: agents in the first pane of two tmux servers share a session", () => {
-  // `tmux -L a` and `tmux -L b` both number their first pane %0.
   expect(nameIn({ TMUX_PANE: "%0" })).toBe(nameIn({ TMUX_PANE: "%0" }));
 });
 
@@ -46,6 +44,5 @@ test("Distinct open hole: an agent in zellij pane 1 inside WezTerm pane 0 and an
 });
 
 test("Distinct open hole: agents in two tmux panes inside one herdr pane share the herdr pane's session", () => {
-  // A tmux server started in herdr pane h1 passes HERDR_PANE_ID on to every pane it opens.
   expect(nameIn({ HERDR_PANE_ID: "h1", TMUX_PANE: "%0" })).toBe(nameIn({ HERDR_PANE_ID: "h1", TMUX_PANE: "%1" }));
 });

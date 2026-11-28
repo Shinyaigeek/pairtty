@@ -9,7 +9,6 @@ export const WIDTHS = [40, 80, 160] as const;
 
 export const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
-/** Render to plain text the way a golden file stores it: no colour, no trailing spaces. */
 export function plainRender(src: string, width: number, opts: Partial<RenderOpts> = {}): string {
   return renderDoc(src, width, opts)
     .lines.map((l) => stripAnsi(l).replace(/ +$/, ""))

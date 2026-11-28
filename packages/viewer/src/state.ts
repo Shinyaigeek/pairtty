@@ -23,31 +23,23 @@ export type State = {
   ids: DocId[];
   index: number;
   doc: Doc | null;
-  /** Jump to each new doc as it arrives (true while looking at the latest one). */
   follow: boolean;
   cols: number;
   rows: number;
   scroll: number;
   focus: StatementId | null;
-  /** The block under the mouse pointer. */
   hover: StatementId | null;
-  /** Open comment and ask boxes, and Input fields with typed text, by field key. */
   drafts: Record<FieldKey, Draft>;
   draftsOfLeftDocs: Record<DocId, Record<FieldKey, Draft>>;
-  /** Per session, the doc to return to: the one on screen when the user left, if it held a draft. */
   draftDocOfSession: Record<string, DocId>;
-  /** The field that takes keystrokes; null while browsing. */
   active: FieldKey | null;
   local: Record<string, unknown>;
   commented: StatementId[];
   notice: string | null;
   images: CellPx | false;
-  /** The session on screen. Feedback goes back to it. */
   session: string;
-  /** True once the user (or --session) chose the session; until then the viewer adopts the latest one. */
   pinned: boolean;
   sessions: SessionInfo[];
-  /** Latest doc of each session when the viewer last looked; null until the first session list arrives. */
   seen: Record<string, DocId | null> | null;
   selection: Selection | null;
   mode: Mode;
@@ -108,7 +100,6 @@ function clampScroll(s: State): State {
   return { ...s, scroll: Math.max(0, Math.min(s.scroll, total - viewHeight(s))) };
 }
 
-/** Scroll so rows [top, bottom) are in view, keeping `must` visible when the range is taller than the screen. */
 function revealRows(s: State, top: number, bottom: number, must = top): State {
   const h = viewHeight(s);
   let scroll = s.scroll;
@@ -137,10 +128,6 @@ function keepDrafts(s: State): State {
   return { ...s, draftsOfLeftDocs: kept.length ? { ...draftsOfLeftDocs, [s.doc.id]: Object.fromEntries(kept) } : draftsOfLeftDocs };
 }
 
-/**
- * The drafts whose statement is still in `s.doc`: a comment box can go anywhere, an Input draft or a Choice's other text
- * needs its field, an ask box has no statement.
- */
 function liveDrafts(s: State, drafts: Record<FieldKey, Draft>): Record<FieldKey, Draft> {
   const anchors = view(s)?.layout.anchors ?? [];
   const keeps = (t: Target) => (t.kind === "ask" ? true : t.kind === "input" ? isField(s, t.id) || ownsField(s, t.id) : anchors.some((a) => a.id === t.id));
@@ -153,7 +140,7 @@ function enterDoc(s: State, doc: Doc): State {
   return { ...next, drafts: liveDrafts(next, parked) };
 }
 
-/** The probe render and a replace that keeps no answers share this object, so `view`'s memo renders the new doc once. */
+// The probe render and a replace that keeps no answers share this object, so `view`'s memo renders the new doc once.
 const NO_LOCAL: State["local"] = {};
 
 function replaceDoc(s: State, doc: Doc): State {
@@ -207,7 +194,6 @@ function switchTo(s0: State, name: string): Result {
   );
 }
 
-/** The next session after this one, newest-drawn first; unread ones come before read ones. */
 function nextSession(s: State): Result {
   const others = s.sessions.filter((x) => x.name !== s.session);
   if (!others.length) return done({ ...s, notice: "no other session has drawn anything" });
@@ -312,7 +298,6 @@ const multilineOf = (s: State, t: Target): boolean => {
   return !!a && !!registry[a.kind]?.field?.(a.props).multiline;
 };
 
-/** Give a field the keyboard, creating its draft from `text` if it has none. An answered Input starts from its answer. */
 function open(
   s: State,
   target: Target,
@@ -449,10 +434,6 @@ function paste(s: State, text: string): Result {
   return done(setEditor(t, t.active!, insert(draft.editor, text, multilineOf(t, draft.target))));
 }
 
-/**
- * A component's own reaction to a key or click: new local state, maybe feedback, and maybe its own field opened or
- * closed. Null when it does not handle it.
- */
 function interact(
   s: State,
   id: StatementId,
@@ -471,7 +452,6 @@ function interact(
   return done({ ...next, notice: `sent ${r.emit.value.join(", ")}` }, { type: "emit", feedback: { docId: s.doc.id, statementId: id, ...r.emit } });
 }
 
-/** Whether the statement is an interactive component whose text field it opens itself, like Choice's other option. */
 function ownsField(s: State, id: StatementId) {
   const a = view(s)?.focusables.find((f) => f.id === id);
   return !!a && !!registry[a.kind]?.interactive?.field;
@@ -563,7 +543,6 @@ function click(s0: State, hit: Hit, x: number): Result {
       return done(setEditor(t, hit.key, { ...editor, cursor: offsetAt(layout, hit.row, x - GUTTER - FIELD_LEFT) }));
     }
     case "component": {
-      // A click inside the component that owns the field being typed into leaves the keyboard on that field.
       const own = s.active === fieldKey({ kind: "input", id: hit.id });
       const blurred = { ...s, active: own ? s.active : null, focus: hit.id };
       if (hit.action === "edit" && isField(s, hit.id)) return done(open(blurred, { kind: "input", id: hit.id }));

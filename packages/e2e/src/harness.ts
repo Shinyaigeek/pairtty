@@ -108,7 +108,6 @@ export class Viewer extends Pane {
     const s = await this.until(/VIEWER-EXITED \d+/, ms);
     return Number(/VIEWER-EXITED (\d+)/.exec(s)![1]);
   }
-  /** Signal the sandbox's one running viewer. */
   signal(name: "SIGTERM" | "SIGHUP" | "SIGINT") {
     const all = this.box.viewers();
     if (all.length !== 1) throw new Error(`expected one viewer, found ${all.length}`);
@@ -301,7 +300,6 @@ export class Sandbox {
     this.tmux("new-session", "-d", "-s", name, "-x", String(cols), "-y", String(rows), cmd);
     return new Pane(this, name);
   }
-  /** `cmd` replaces the `pairtty mcp` argv, for a server started under a wrapper. */
   mcp(opts: { env?: Env; cmd?: string[] } = {}): McpClient {
     const proc = Bun.spawn(opts.cmd ?? [...PAIRTTY, "mcp"], { env: { ...this.env, ...opts.env }, cwd: ROOT, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
     this.procs.push(proc);
@@ -314,12 +312,6 @@ export class Sandbox {
     writeFileSync(p, content);
     return p;
   }
-  /**
-   * A stand-in for herdr, for HERDR_BIN_PATH. It logs each call's argv, answers `pane split` the way
-   * herdr 0.9.5 does, and runs `pane run`'s command in a new pane of this sandbox's tmux server with
-   * the split's `--env`, the way herdr types it into the new pane's shell. With `fail`, split fails as
-   * herdr does for a pane that does not exist. With `stall`, run starts nothing, like a viewer still starting.
-   */
   fakeHerdr(opts: { fail?: boolean; stall?: boolean } = {}): { bin: string; calls(): string[][]; pane(id: string): Pane } {
     const log = join(this.home, "herdr-calls.jsonl");
     const bin = this.file("fake-herdr.ts", FAKE_HERDR);
@@ -340,12 +332,6 @@ export class Sandbox {
       pane: (id: string) => new Pane(this, `herdr-${id.replace(/\W/g, "_")}`),
     };
   }
-  /**
-   * A stand-in for zellij, WezTerm's `wezterm` or kitty's `kitten`. It logs each call's argv and runs the
-   * argv after `--` in a new session `mux-<id>` of this sandbox's tmux server, ids counting from 8.
-   * With `printsId` it prints the id, as `wezterm cli split-pane` and `kitten @ launch` do.
-   * With `fail`, a call that opens a pane prints that to stderr and exits 1.
-   */
   fakeMultiplexer(opts: { printsId?: boolean; fail?: string } = {}): { bin: string; calls(): string[][]; pane(id: string): Pane } {
     const log = join(this.home, "mux-calls.jsonl");
     const bin = this.file("fake-mux.ts", FAKE_MUX);
@@ -366,7 +352,6 @@ export class Sandbox {
       pane: (id: string) => new Pane(this, `mux-${id}`),
     };
   }
-  /** The viewer files in `viewers/`, live or stale. */
   viewers(): { pid: number; session: string }[] {
     const dir = join(this.home, "viewers");
     return existsSync(dir)

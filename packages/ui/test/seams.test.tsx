@@ -5,11 +5,6 @@ import { z } from "zod";
 import { charWidth } from "../src/text/width.ts";
 import { exampleFiles, ROOT } from "./helpers.ts";
 
-// pairtty swaps three modules through tsconfig.json path aliases: react-lang's React Native build
-// with "react-native" pointing at an Ink shim (src/ink/native.tsx), and "string-width" pointing at
-// Bun.stringWidth (src/ink/string-width.ts). These tests fail if an alias stops applying, or if
-// react-lang changes in a way that makes the seam unnecessary or broken.
-
 const REACT_LANG = join(ROOT, "node_modules/@openuidev/react-lang/dist");
 const program = `root = Stack([a, b])\na = T("日本語 hello")\nb = T("second")`;
 

@@ -4,7 +4,6 @@ import { strWidth, truncate } from "./width.ts";
 
 const B = { fg: "border" };
 
-/** Shrink natural column widths until they fit `avail`, always taking from the widest column. */
 export function fitColumns(natural: number[], avail: number, floor = 3): number[] {
   const w = [...natural];
   let total = w.reduce((a, b) => a + b, 0);
@@ -36,7 +35,6 @@ export function kvLines(pairs: [string, string][], width: number): Line[] {
   return lines;
 }
 
-/** Bordered table whose columns shrink and cells wrap; very narrow panes get one record per row. */
 export function drawTable(props: { columns: string[]; rows: string[][]; title?: string }, width: number): Line[] {
   const { columns, rows, title } = props;
   const n = columns.length;
@@ -85,7 +83,6 @@ export function parseTree(text: string): TreeNode[] {
   return roots;
 }
 
-/** Tree with ├── └── guides from an indented outline. */
 export function drawTree(text: string, width: number): Line[] {
   const lines: Line[] = [];
   const walk = (nodes: TreeNode[], prefix: string, top: boolean) =>
