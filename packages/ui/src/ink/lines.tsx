@@ -44,7 +44,6 @@ const LIGHT: Record<keyof typeof DARK, string> = {
 export const THEMES = { dark: DARK, light: LIGHT };
 export type Theme = keyof typeof THEMES;
 
-// Dark until the viewer calls `setTheme` once at startup.
 export const PALETTE: Record<string, string> = { ...DARK };
 export const setTheme = (theme: Theme) => Object.assign(PALETTE, THEMES[theme]);
 export const color = (c: string | undefined) => (c ? (PALETTE[c] ?? c) : undefined);

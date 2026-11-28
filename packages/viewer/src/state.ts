@@ -469,7 +469,6 @@ function browseKey(s0: State, key: Key): Result {
     const r = interact(s, s.focus, (it, props, local, typed) => it.key(props, local, key, typed));
     if (r) return r;
     if (key.name === "enter" && isField(s, s.focus)) return done(open(s, { kind: "input", id: s.focus }));
-    // Enter is the key path of a component's [Send]; a component that declines it has nothing to send.
     if (key.name === "enter" && ownsField(s, s.focus)) return done({ ...s, notice: "nothing to send yet" });
   }
   const h = viewHeight(s);

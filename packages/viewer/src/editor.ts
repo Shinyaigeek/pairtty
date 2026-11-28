@@ -1,7 +1,6 @@
 import { strWidth } from "@pairtty/ui/text/width";
 import type { Key } from "@pairtty/ui/library";
 
-// `cursor` is a UTF-16 offset that always sits on a grapheme boundary.
 export type Editor = { text: string; cursor: number };
 
 export const emptyEditor: Editor = { text: "", cursor: 0 };
@@ -9,7 +8,6 @@ export const emptyEditor: Editor = { text: "", cursor: 0 };
 const segmenter = new Intl.Segmenter();
 const graphemes = (s: string) => [...segmenter.segment(s)].map((g) => g.segment);
 const cells = (g: string) => (g === "\n" ? 0 : Math.min(2, strWidth(g)));
-// Each grapheme is 1 or 2 cells, so a ZWJ emoji is one wide char.
 export const fieldWidth = (s: string) => graphemes(s).reduce((w, g) => w + cells(g), 0);
 
 const prevBoundary = (text: string, at: number) => {

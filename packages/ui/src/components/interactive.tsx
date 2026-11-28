@@ -16,7 +16,6 @@ const otherRow = (p: Props) => options(p).length;
 const rows = (p: Props) => otherRow(p) + (p.other ? 1 : 0);
 const closing = (typed: string | null) => (typed === null ? undefined : ("close" as const));
 
-// While a single Choice's other field is open it is the answer, so no listed pick counts; `selected` keeps them for when the field is cancelled.
 const picks = (props: Props, s: ChoiceState, open: boolean): number[] => (props.multi || !open ? s.selected : []);
 
 const pick = (props: Props, s: ChoiceState, i: number, typed: string | null): Step => {
@@ -32,7 +31,6 @@ const send = (props: Props, s: ChoiceState, typed: string | null): Step => {
   const text = typed ?? s.other;
   // A typed copy of a picked option would reach the agent twice.
   const other = props.multi && s.selected.some((i) => label(i) === text) ? "" : text;
-  // An open field is a single Choice's answer, so an empty one sends nothing rather than an older pick.
   const fieldIsAnswer = !props.multi && typed !== null;
   const listed = picks(props, s, typed !== null);
   const underCursor = !listed.length && !other && !fieldIsAnswer && s.cursor !== otherRow(props);

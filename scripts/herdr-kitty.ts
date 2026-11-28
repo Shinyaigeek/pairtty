@@ -1,4 +1,3 @@
-// A throwaway herdr session inside a private tmux server keeps the user's own herdr session and workspaces untouched.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

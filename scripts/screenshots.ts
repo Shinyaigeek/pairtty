@@ -6,7 +6,6 @@ const ROOT = join(import.meta.dir, "..");
 const BIN = join(ROOT, "dist/pairtty");
 const OUT = join(ROOT, "docs/screenshots");
 const COLS = 100;
-// Tall enough for the longest example, so the first frame shows the whole doc and the pane can shrink to fit it.
 const MEASURE_ROWS = 200;
 const HOME = join(tmpdir(), `pairtty-screenshots-${process.getuid!()}`);
 const SOCK = `pairtty-screenshots-${process.pid}`;
@@ -49,7 +48,6 @@ function fittedRows(s: string): number {
 
 async function capture(shot: Shot): Promise<string> {
   rmSync(HOME, { recursive: true, force: true });
-  // The header names the session after the agent's directory, so the doc is shown from a directory called pairtty.
   const cwd = join(HOME, "pairtty");
   mkdirSync(cwd, { recursive: true });
   const own = {
@@ -251,7 +249,6 @@ function svg(rows: Cell[][], name: string): string {
     let col = 0;
     const cells: Placed[] = row.map((c) => ({ ...c, col: (col += c.w) - c.w }));
     for (const [bg, run] of groups(cells, (c) => colours(c.style).bg ?? null)) back.push(rect(PAD + run[0]!.col * CW, y, run.length * CW, LH, bg));
-    // A full-width block run is one rectangle; a partial block stays in its own cell.
     const blockKey = (c: Placed) => (BLOCKS[c.ch] ? `${c.ch}${colours(c.style).fg}${BLOCKS[c.ch]![2] === 8 ? "" : c.col}` : null);
     for (const [, run] of groups(cells, blockKey)) {
       const [bx, by, bw, bh, opacity] = BLOCKS[run[0]!.ch]!;

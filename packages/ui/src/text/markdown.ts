@@ -2,7 +2,6 @@ import { scan } from "./scan.ts";
 
 export type ListItem = { depth: number; text: string; number?: number };
 
-// Every string except `code.text` already holds pairtty inline markup.
 export type Block =
   | { kind: "heading"; level: number; text: string }
   | { kind: "paragraph"; text: string }
@@ -171,7 +170,6 @@ export function parseMarkdown(src: string): Block[] {
 
 const guard = (text: string) => text.replace(/[*_]/g, "\\$&");
 
-// Nested emphasis keeps the outer style: pairtty cannot draw bold italic.
 export function inlineMarkdown(text: string): string {
   let out = "";
   let depth = 0;

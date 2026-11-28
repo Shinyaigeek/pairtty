@@ -135,7 +135,7 @@ export function openViewer(ch: Session, v: Exclude<ViewerOpen, { open: "never" }
   const env = process.env.PAIRTTY_HOME ? [`PAIRTTY_HOME=${process.env.PAIRTTY_HOME}`] : [];
   const r = TABLE[mux].split({ pane, place: v, env, command: [...self(), "view", "--session", ch.name], run: runner(TABLE[mux]) });
   if (r.ok) return { mux, opened: r.id };
-  // Not removed: a show that read the launch before this one would then claim its number again.
+  // Not removed: a show that read the launch before this one would then claim its number again (formal/decisions/0006).
   writeFileSync(claim, "0");
   return { mux, failed: r.why };
 }

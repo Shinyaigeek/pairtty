@@ -3,7 +3,6 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// Store calls are synchronous, so `between` runs a second process inside a hook on the first one's syscall.
 // The mock also replaces this file's own `node:fs` import, so the real functions are taken before it is installed.
 export const real = { ...fs };
 

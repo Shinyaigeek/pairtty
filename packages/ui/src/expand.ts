@@ -76,8 +76,6 @@ function substitute(body: string, values: Map<string, string>): string {
   return out;
 }
 
-// Arguments are expanded first, so a define seen again while its own body is being expanded is a cycle.
-// `line` pins errors inside a body to the call that started it.
 function expandIn(src: string, defines: ReadonlyMap<string, Define>, stack: string[], errors: ExpandError[], line?: number): string {
   let out = "";
   let at = 1;
@@ -140,7 +138,6 @@ export function expand(src: string, defines: ReadonlyMap<string, Define>): { ok:
   return errors.length ? { ok: false, errors } : { ok: true, src: out };
 }
 
-// Arguments stay as names, so a cycle shows up at config load.
 export function expandBody(def: Define, defines: ReadonlyMap<string, Define>): ExpandError[] {
   const errors: ExpandError[] = [];
   expandIn(def.body, defines, [def.name], errors, 1);

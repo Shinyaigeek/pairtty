@@ -108,13 +108,13 @@ function atomicWrite(path: string, data: string) {
 }
 
 let seq = 0;
-// The fixed-width counter makes ids one process makes within a millisecond sort in the order it made them; two processes in one millisecond sort at random.
+// The fixed-width counter makes ids one process makes within a millisecond sort in the order it made them; two processes in one millisecond sort at random (formal/decisions/0007).
 export function newDocId(): DocId {
   const ts = Date.now().toString(36).padStart(9, "0");
   return `${ts}-${(seq++).toString(36).padStart(6, "0")}${Math.random().toString(36).slice(2, 6)}` as DocId;
 }
 
-// Prune trusts a directory only when its meta.json has no key outside this list, so keep every key saveDoc has ever written.
+// Prune trusts a directory only when its meta.json has no key outside this list, so keep every key saveDoc has ever written (docs/adr/0024).
 const META_KEYS = ["cwd"] as const;
 type Meta = Record<(typeof META_KEYS)[number], string>;
 
@@ -196,7 +196,7 @@ export function appendFeedback(ch: Session, fb: Feedback) {
   }
 }
 
-// The cursor file is what a pairtty from before claims/ left.
+// The cursor file is what a pairtty from before claims/ left (formal/decisions/0001).
 function taken(ch: Session): number {
   let starts: number[] = [];
   try {
@@ -237,7 +237,7 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: n
     // The claim is read before the size: a claim another consumer makes in between ends past a size read first (formal/decisions/0008).
     const last = taken(ch);
     const size = fstatSync(fd).size;
-    // A log shorter than what was handed out was removed by a pairtty older than claims/, such as an MCP server still running from before an update.
+    // A log shorter than what was handed out was removed by a pairtty older than claims/, such as an MCP server still running from before an update (docs/adr/0034).
     restart = last > size;
     from = restart ? 0 : last;
     if (from >= size) return null;
@@ -257,7 +257,7 @@ function readNewFeedback(ch: Session, warn = true): { items: Feedback[]; from: n
   return { items, from, next: from + end + 1, restart };
 }
 
-// Claims are made with link(2), which fails when another consumer already claimed from there. A lock broken by its age let two consumers take the same lines (formal/decisions/0001).
+// Claims are made with link(2), which fails when another consumer already claimed from there (formal/decisions/0001).
 export function takeFeedback(ch: Session, consume = true): Feedback[] {
   return consume ? claimFeedback(ch, true) : (readNewFeedback(ch)?.items ?? []);
 }
@@ -291,7 +291,7 @@ export async function waitFeedback(ch: Session, timeoutMs: number, opts: { consu
     const seen = takeFeedback(ch, false);
     if (seen.length && opts.consume === false) return seen;
     if (seen.length && opts.signal) {
-      // A cancel may already be waiting to be read, and an item taken for a cancelled call is lost.
+      // A cancel may already be waiting to be read, and an item taken for a cancelled call is lost (formal/decisions/0009).
       await Bun.sleep(1);
       if (opts.signal.aborted) return [];
     }

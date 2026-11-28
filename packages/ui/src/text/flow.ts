@@ -361,7 +361,6 @@ function layout(g: Graph, dir: Dir, maxLabel: number): Layout {
 
 const mean = (xs: number[], fallback: number) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : fallback);
 
-// A hop that ends in the same column where another hop starts would draw one merged line.
 function dodgePorts(segs: Seg[]) {
   const taken = () => new Set(segs.flatMap((s) => [s.sFrom, s.sTo]));
   const inside = (v: V, x: number) => x >= v.s + 1 && x <= v.s + v.sExt - 2;

@@ -6,7 +6,6 @@ import type { Region } from "./frame.ts";
 import type { DocSummary, Mode, State } from "./state.ts";
 import { contentWidth, viewHeight } from "./view.ts";
 
-// A title is agent text headed for one terminal row, so control bytes and line breaks become spaces.
 const oneLine = (t: string) =>
   t
     .replace(/[\x00-\x1f\x7f-\x9f]+/g, " ")

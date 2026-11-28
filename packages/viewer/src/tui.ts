@@ -191,7 +191,6 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
   for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.on(sig, () => quit(0));
   process.on("uncaughtException", (e) => quit(1, e));
   process.on("unhandledRejection", (e) => quit(1, e));
-  // Last resort for any exit path that skipped quit(): never leave the pane reporting mouse moves.
   process.on("exit", () => {
     if (!quitting) process.stdout.write(RESTORE);
   });
@@ -220,7 +219,6 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
     if (fresh) dispatch({ type: "loaded", doc: fresh });
   };
   let watcher: ReturnType<typeof watch> | null = null;
-  // Only the session on screen is watched; the others are noticed by the one-second poll.
   function watchDocs() {
     watcher?.close();
     mkdirSync(ch.docs, { recursive: true });

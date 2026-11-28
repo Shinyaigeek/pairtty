@@ -23,7 +23,6 @@ describe("golden text renders of examples/", () => {
     for (const w of WIDTHS) test(`${name} @${w}`, () => golden(join(DIR, `${name}.${w}.txt`), plainRender(src, w, { baseDir: EXAMPLES }) + "\n"));
 });
 
-// One example keeps its truecolor SGR in the light theme, so a palette change shows up in review.
 test("code @80 in the light theme, with colour", () => {
   const level = chalk.level;
   chalk.level = 3;

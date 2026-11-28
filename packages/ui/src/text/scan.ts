@@ -43,7 +43,6 @@ const ESCAPABLE = "*_`\\";
 const SCHEMES = ["<https://", "<http://"];
 const escapeUrl = (url: string) => url.replace(/[\\`*_]/g, "\\$&");
 
-// A later walk that starts inside the last one reuses its end, which keeps the scan linear.
 const memo = (walk: (s: number) => number) => {
   let start = 1;
   let end = 0;
@@ -104,7 +103,6 @@ export function scan(text: string, dialect: Dialect): Piece[] {
     while (i < len && text[i] !== ">" && !space(text[i]!)) i++;
     return i;
   });
-  // Pairtty bodies are flat, so an opener opens only when its closer is on the same line; the walk stops at a closer, a newline or the end.
   const closerAfter = kinds.map((k) =>
     memo((s) => {
       for (let i = s; i < len; i++) {
@@ -127,7 +125,6 @@ export function scan(text: string, dialect: Dialect): Piece[] {
     for (const entry of stack.splice(depth)) open[kinds.indexOf(entry.kind)]!--;
   };
   let label: { close: number; tail: Piece[]; end: number } | null = null;
-  // An escape pair or a code span counts as punctuation for the emphasis rules, whatever it holds.
   let prevAt = -1;
   let prevChar = "";
   let plain = "";

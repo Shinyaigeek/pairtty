@@ -9,7 +9,6 @@ import { fieldWidth, layoutEditor, type Editor, type EditorLayout } from "./edit
 import type { State } from "./state.ts";
 
 export const GUTTER = 2;
-// A space, then the 2-cell comment marker.
 export const RAIL = 3;
 // herdr reports one column more than it draws, so the last column is never trusted.
 const RIGHT_MARGIN = 1;
@@ -109,7 +108,6 @@ function drawBox(
   return { lines: [top, ...rows, bottom], hits };
 }
 
-// Under the outermost enclosing block that is not a Stack, so a box never cuts through a Card's border or between the columns of a Row.
 function insertionLine(v: View, id: StatementId): number {
   const a = v.layout.anchors.find((x) => x.id === id);
   if (!a || id === "root") return v.layout.lines.length;
