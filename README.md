@@ -67,7 +67,7 @@ bun run build                  # writes dist/pairtty
 ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
 ```
 
-`bun packages/cli/src/cli.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
+`bun packages/cli/src/cli.command.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
 
 ## Use
 
@@ -216,10 +216,10 @@ Interactive, `examples/interactive.oui`:
 
 ## Adding a component
 
-Write one react-lang `defineComponent` whose renderer is an Ink component, wrap it with `pairtty()` for the guide group and an example, and add it to `COMPONENTS` in `packages/ui/src/registry.tsx`. This is `Progress`:
+Write one react-lang `defineComponent` whose renderer is an Ink component, wrap it with `pairtty()` for the guide group and an example, and add it to `COMPONENTS` in `packages/ui/src/registry.view.tsx`. This is `Progress`:
 
 ```tsx
-// packages/ui/src/components/progress.tsx
+// packages/ui/src/components/progress.view.tsx
 export const Progress = pairtty(
   defineComponent({
     name: "Progress",
@@ -262,18 +262,18 @@ export const Progress = pairtty(
 
 The zod schema is the single source. lang-core validates positional arguments against it, pairtty re-checks nested values with it, and `pairtty guide` prints it. The positional order is the key order of `z.object`. The tests then hold the component to the rest of the contract: its example must validate, some file in `examples/` must use it, and every example must render within 40, 80 and 160 cells with wide characters counted as 2. `bun run golden` writes the new golden text.
 
-What a component can use, all in `packages/ui/src/context.tsx` and `packages/ui/src/ink/`:
+What a component can use, all in `packages/ui/src/context.view.tsx` and `packages/ui/src/ink/`:
 
 - `useWidth()` is the cell width the component draws into. Ink only knows widths after layout, so containers that split space (`Row`, `Card`, `KV`) set it for their children with `<WithWidth width={n}>`.
 - `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup (a backslash before a marker writes it literally), breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
 - `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`packages/ui/src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
 - `useRenderOpts()` gives the doc's `baseDir`, whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
-- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action, typed)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
+- An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.view.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action, typed)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
 - A component that asks for free text passes `field: (props) => ({ placeholder, multiline })` instead. The viewer draws its text field under the statement and sends the answer as `input` feedback. The component reads `{ sent }` from `local` to show the answer. `Input` is the one example.
 - An interactive component can also open a one-line field of its own. Its `interactive.field(props)` gives the placeholder, a step returns `field: { open: text }` or `field: "close"`, and `key` and `click` get the field's text while it is open. The field's Send and Enter arrive as the click `send`. `Choice`'s other option works this way.
 - A `check(props, { baseDir })` in the metadata rejects what a schema cannot, at `show` time.
 
-Every statement is wrapped in an anchor (`packages/ui/src/registry.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
+Every statement is wrapped in an anchor (`packages/ui/src/registry.view.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
 
 ## Feedback
 
@@ -351,7 +351,7 @@ Other agents that read Agent Skills (Codex, Gemini CLI, opencode, pi) use the sa
 
 ## Images
 
-Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty, WezTerm) `Image` transmits the PNG once and draws it with unicode placeholders. The placeholders are ordinary characters inside an Ink `<Text>` whose truecolor foreground encodes the image id, so they take part in layout, scroll and clip like any text. The encoding is in `packages/ui/src/kitty.ts`. The viewer asks the terminal at startup and reads the cell size in pixels to keep the aspect ratio. Other terminals see a labelled box with the file name and size. `PAIRTTY_IMAGES=0` or `1` overrides the detection.
+Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty, WezTerm) `Image` transmits the PNG once and draws it with unicode placeholders. The placeholders are ordinary characters inside an Ink `<Text>` whose truecolor foreground encodes the image id, so they take part in layout, scroll and clip like any text. The encoding is in `packages/ui/src/kitty.model.ts`. The viewer asks the terminal at startup and reads the cell size in pixels to keep the aspect ratio. Other terminals see a labelled box with the file name and size. `PAIRTTY_IMAGES=0` or `1` overrides the detection.
 
 `bun scripts/herdr-kitty.ts` runs the viewer in a throwaway named herdr session and checks that herdr answers the query and the Image draws as placeholder cells. Whether the pixels reach your screen depends on the terminal herdr itself runs in, which this box cannot see.
 
@@ -359,20 +359,20 @@ Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty
 
 react-lang's web build wraps its output in `<div>`. Ink renders only its own host elements and silently drops the rest, so the screen stays blank. react-lang also ships a React Native build whose only host elements are `View`, `Text`, `Pressable` and `ActivityIndicator` from `react-native`. `tsconfig.json` points `@openuidev/react-lang` at that build and `react-native` at `packages/ui/src/ink/native.tsx`, where `View` is an Ink `Box`. Bun applies tsconfig paths at runtime, in `bun test` and in `bun build --compile`, so no bundler plugin is involved. There is one `tsconfig.json`, at the repo root, and no package has its own: Bun takes the nearest one above the importing file, so a package tsconfig would hide the aliases from that package. `bunfig.toml` keeps the install hoisted, so the aliases also reach Ink and react-lang in the root `node_modules`.
 
-Two more aliases live in the same block: `react-devtools-core`, which Ink imports, goes to a stub, and `string-width` goes to `packages/ui/src/ink/string-width.ts`, which calls `Bun.stringWidth` (see below). `packages/ui/test/seams.test.tsx` fails if any alias stops applying, if react-lang's web build stops emitting `<div>` (the seam may then be removable), or if the width table in `packages/ui/src/text/width.ts` and `Bun.stringWidth` disagree on any character pairtty draws.
+Two more aliases live in the same block: `react-devtools-core`, which Ink imports, goes to a stub, and `string-width` goes to `packages/ui/src/ink/string-width.ts`, which calls `Bun.stringWidth` (see below). `packages/ui/test/seams.test.tsx` fails if any alias stops applying, if react-lang's web build stops emitting `<div>` (the seam may then be removable), or if the width table in `packages/ui/src/text/width.model.ts` and `Bun.stringWidth` disagree on any character pairtty draws.
 
 ## Numbers
 
 Measured on a 16-core Linux box with `bun scripts/bench.ts`: 20 runs for `show` and `feedback`, 10 viewer starts in a 120x40 tmux pane rendering `examples/structured.oui`, images off.
 
-|                                                          | `dist/pairtty`              | `bun packages/cli/src/cli.ts` |
-| -------------------------------------------------------- | --------------------------- | ----------------------------- |
-| `show` cold start, spawn to exit                         | 57.8 ms median, 65.8 ms p90 | 118.9 ms median               |
-| `feedback` (loads no rendering code)                     | 30.9 ms median              | 20.2 ms median                |
-| `view` first paint, process start to first frame written | 80.9 ms median, 88.2 ms p90 | 161.0 ms median               |
-| `view` first paint seen by tmux                          | 98.0 ms median              | 180.6 ms median               |
-| Viewer RSS after first paint                             | 121.4 MB                    | 150.3 MB                      |
-| Viewer RSS after 7 docs and history browsing             | 113.5 MB                    | 141.8 MB                      |
+|                                                          | `dist/pairtty`              | `bun packages/cli/src/cli.command.ts` |
+| -------------------------------------------------------- | --------------------------- | ------------------------------------- |
+| `show` cold start, spawn to exit                         | 57.8 ms median, 65.8 ms p90 | 118.9 ms median                       |
+| `feedback` (loads no rendering code)                     | 30.9 ms median              | 20.2 ms median                        |
+| `view` first paint, process start to first frame written | 80.9 ms median, 88.2 ms p90 | 161.0 ms median                       |
+| `view` first paint seen by tmux                          | 98.0 ms median              | 180.6 ms median                       |
+| Viewer RSS after first paint                             | 121.4 MB                    | 150.3 MB                              |
+| Viewer RSS after 7 docs and history browsing             | 113.5 MB                    | 141.8 MB                              |
 
 For scale, `bun -e 1` takes about 10 ms and an idle Bun process holds 31 MB.
 

@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/store.ts
+  - packages/store/src/feedback/feedback.repository.ts
 checks:
   - tlc tla/FeedbackLines/FeedbackLines.tla tla/FeedbackLines/StatFirst.cfg violates AtMostOnce
   - tlc tla/FeedbackLines/FeedbackLines.tla tla/FeedbackLines/TakenFirst.cfg holds TypeOK WholeLines NoLoss AtMostOnce

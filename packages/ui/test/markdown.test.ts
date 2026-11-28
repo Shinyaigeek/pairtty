@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { inline } from "../src/text/inline.ts";
-import { inlineMarkdown, parseMarkdown } from "../src/text/markdown.ts";
-import { strWidth } from "../src/text/width.ts";
+import { inline } from "../src/text/inline.model.ts";
+import { inlineMarkdown, parseMarkdown } from "../src/text/markdown.model.ts";
+import { strWidth } from "../src/text/width.model.ts";
 import { plainRender } from "./helpers.ts";
 
 const item = (text: string, depth = 0) => ({ depth, text });

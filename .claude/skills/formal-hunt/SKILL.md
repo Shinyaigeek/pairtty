@@ -15,7 +15,7 @@ One pass finds one hole, proves it with a model, reproduces it on the real code,
 
 ## Pick a target
 
-pairtty has no database. Its shared state is files under `~/.pairtty/<session>/` and `~/.pairtty/viewers/`, written by separate processes: the viewer (`packages/viewer/src/tui.ts`), `pairtty show` and `pairtty feedback` (`packages/cli/src/cli.ts`), the MCP server (`packages/cli/src/mcp.ts`) and `pairtty prune`. All of them go through `packages/store/src`.
+pairtty has no database. Its shared state is files under `~/.pairtty/<session>/` and `~/.pairtty/viewers/`, written by separate processes: the viewer (`packages/viewer/src/tui.command.ts`), `pairtty show` and `pairtty feedback` (`packages/cli/src/cli.command.ts`), the MCP server (`packages/cli/src/mcp.command.ts`) and `pairtty prune`. All of them go through `packages/store/src`.
 
 List the writers of one file. For the feedback log: `grep -n "ch.feedback\|ch.claims" packages/store/src`. For each writer, write down which process calls it, what it reads first, and every syscall between that read and its write. A target is worth a pass when two processes can interleave, a process can be killed halfway (Ctrl-C, the agent's tool timeout, a closed terminal), or a call can be repeated.
 

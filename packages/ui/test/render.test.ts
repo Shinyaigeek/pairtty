@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { check, formatErrors } from "../src/lang.ts";
-import { COMPONENTS } from "../src/registry.tsx";
-import { renderDoc } from "../src/render.tsx";
-import { strWidth } from "../src/text/width.ts";
+import { check, formatErrors } from "../src/lang/lang.usecase.ts";
+import { COMPONENTS } from "../src/registry.view.tsx";
+import { renderDoc } from "../src/render/render.view.tsx";
+import { strWidth } from "../src/text/width.model.ts";
 import { EXAMPLES, exampleFiles, ROOT, stripAnsi, WIDTHS } from "./helpers.ts";
 
 const JA = "日本語のとても長いラベルが入っても枠からはみ出さないことを確認する";

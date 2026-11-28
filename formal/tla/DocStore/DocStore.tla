@@ -1,7 +1,7 @@
 ------------------------------- MODULE DocStore -------------------------------
 (*
   Docs in one session's docs/ against a clear and a reader
-  (packages/store/src/store.ts, packages/cli/src/show.ts).
+  (packages/store/src/feedback/feedback.repository.ts, packages/cli/src/show/show.usecase.ts).
 
   Two agents' calls run at once. "rep" replaces doc d1, which a show drew
   earlier: docToReplace loads it, then saveDoc rewrites it under the same id.

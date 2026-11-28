@@ -144,7 +144,7 @@ describe("link rewriting", () => {
     ["#from-source", "../../docs/install/#from-source"],
     ["#viewer-intro", "#viewer-intro"],
     ["examples/diagram.oui", "https://github.com/Shinyaigeek/pairtty/blob/main/examples/diagram.oui"],
-    ["packages/ui/src/registry.tsx", "https://github.com/Shinyaigeek/pairtty/blob/main/packages/ui/src/registry.tsx"],
+    ["packages/ui/src/registry.view.tsx", "https://github.com/Shinyaigeek/pairtty/blob/main/packages/ui/src/registry.view.tsx"],
     ["scripts/build.ts", "https://github.com/Shinyaigeek/pairtty/blob/main/scripts/build.ts"],
     ["skills/pairtty", "https://github.com/Shinyaigeek/pairtty/blob/main/skills/pairtty"],
     ["install.sh", "https://github.com/Shinyaigeek/pairtty/blob/main/install.sh"],

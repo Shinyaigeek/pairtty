@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clipboardTool } from "../src/tui.ts";
+import { clipboardTool } from "../src/tui.command.ts";
 
 const installed =
   (...bins: string[]) =>

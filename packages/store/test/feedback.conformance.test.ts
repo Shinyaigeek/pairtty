@@ -3,8 +3,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { quintTraces, type Step } from "./conformance/itf.ts";
-import { appendFeedback, clearSession, peekFeedbackQuietly, session, takeFeedback, type Session } from "../src/store.ts";
-import type { Feedback } from "../src/types.ts";
+import { appendFeedback, clearSession, peekFeedbackQuietly, session, takeFeedback, type Session } from "../src/feedback/feedback.repository.ts";
+import type { Feedback } from "../src/doc/doc.model.ts";
 
 const SPEC = "formal/quint/FeedbackLog/feedbackLog.qnt";
 

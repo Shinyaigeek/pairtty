@@ -5,8 +5,8 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/cli/src/panes.ts
-  - packages/store/src/prune.ts
+  - packages/cli/src/panes/panes.repository.ts
+  - packages/store/src/prune/prune.repository.ts
 checks:
   - tlc tla/LaunchMarker/LaunchMarker.tla tla/LaunchMarker/Write.cfg violates AtMostOneLaunch
   - tlc tla/LaunchMarker/LaunchMarker.tla tla/LaunchMarker/Age.cfg violates AtMostOneLaunch

@@ -5,7 +5,7 @@ status: proposed
 date: YYYY-MM-DD
 supersedes:
 governs:
-  - packages/store/src/store.ts
+  - packages/store/src/feedback/feedback.repository.ts
 checks:
   - tlc tla/Xxx/Xxx.tla tla/Xxx/Holds.cfg holds TypeOK SomeInvariant
   - tlc tla/Xxx/Xxx.tla tla/Xxx/Rejected.cfg violates SomeInvariant

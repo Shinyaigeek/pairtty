@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { editKey, emptyEditor, insert, layoutEditor, offsetAt, type Editor } from "../src/editor.ts";
-import type { Key } from "@pairtty/ui/library";
+import { editKey, emptyEditor, insert, layoutEditor, offsetAt, type Editor } from "../src/editor.model.ts";
+import type { Key } from "@pairtty/ui/library.model";
 
 const type = (e: Editor, ...ks: (Key | string)[]) =>
   ks.reduce((acc, k) => (typeof k === "string" ? insert(acc, k, true) : (editKey(acc, k, true, 10) ?? acc)), e);

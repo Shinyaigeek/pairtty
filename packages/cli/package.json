@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": "github:Shinyaigeek/pairtty",
   "bin": {
-    "pairtty": "./src/cli.ts"
+    "pairtty": "./src/cli.command.ts"
   },
   "type": "module",
   "dependencies": {

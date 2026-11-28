@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { themeFromReply, themeSetting } from "../src/theme.ts";
+import { themeFromReply, themeSetting } from "../src/theme.model.ts";
 
 test.each([
   ["\x1b]11;rgb:ffff/ffff/ffff\x07", "light"],

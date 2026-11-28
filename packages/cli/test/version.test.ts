@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compareVersions, isVersion, pluginVersion, staleNotice } from "../src/version.ts";
+import { compareVersions, isVersion, pluginVersion, staleNotice } from "../src/version/version.model.ts";
 
 test.each([
   ["0.1.0", "0.1.0", 0],

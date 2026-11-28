@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Doc, DocId } from "@pairtty/store/types";
-import { summarize } from "../src/history.ts";
+import type { Doc, DocId } from "@pairtty/store/doc/doc.model";
+import { summarize } from "../src/history.view.ts";
 
 const doc = (source: string, title?: string): Doc => ({ id: "d" as DocId, session: "t", source, baseDir: "/", createdAt: "2026-01-02T03:04:05.000Z", title });
 

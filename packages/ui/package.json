@@ -5,17 +5,17 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./config": "./src/config.ts",
-    "./context": "./src/context.tsx",
-    "./guide": "./src/guide.ts",
-    "./ink/lines": "./src/ink/lines.tsx",
-    "./kitty": "./src/kitty.ts",
-    "./lang": "./src/lang.ts",
-    "./library": "./src/library.ts",
-    "./registry": "./src/registry.tsx",
-    "./render": "./src/render.tsx",
-    "./text/span": "./src/text/span.ts",
-    "./text/width": "./src/text/width.ts"
+    "./config/config.usecase": "./src/config/config.usecase.ts",
+    "./context.view": "./src/context.view.tsx",
+    "./guide.view": "./src/guide.view.ts",
+    "./ink/lines.view": "./src/ink/lines.view.tsx",
+    "./kitty.model": "./src/kitty.model.ts",
+    "./lang/lang.usecase": "./src/lang/lang.usecase.ts",
+    "./library.model": "./src/library.model.ts",
+    "./registry.view": "./src/registry.view.tsx",
+    "./render/render.view": "./src/render/render.view.tsx",
+    "./text/span.model": "./src/text/span.model.ts",
+    "./text/width.model": "./src/text/width.model.ts"
   },
   "dependencies": {
     "@openuidev/lang-core": "1.0.2",

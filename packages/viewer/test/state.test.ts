@@ -1,11 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
-import type { Doc, DocId } from "@pairtty/store/types";
-import * as render from "@pairtty/ui/render";
-import type { Key } from "@pairtty/ui/library";
-import { frame, hitAt } from "../src/frame.ts";
-import { initial, reduce, view, type Effect, type Event, type State } from "../src/state.ts";
+import type { Doc, DocId } from "@pairtty/store/doc/doc.model";
+import * as render from "@pairtty/ui/render/render.view";
+import type { Key } from "@pairtty/ui/library.model";
+import { frame, hitAt } from "../src/frame.view.ts";
+import { initial, reduce, view, type Effect, type Event, type State } from "../src/state/state.usecase.ts";
 const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
-import { sliceCells, strWidth } from "@pairtty/ui/text/width";
+import { sliceCells, strWidth } from "@pairtty/ui/text/width.model";
 
 const doc = (id: string, src: string): Doc => ({ id: id as DocId, session: "t", source: src, baseDir: "/", createdAt: "" });
 const SRC = `root = Stack([intro, pick, notes])

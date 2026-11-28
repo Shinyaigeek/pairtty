@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 export const ROOT = join(import.meta.dir, "../../..");
 export const example = (name: string) => join(ROOT, "examples", `${name}.oui`);
 
-export const PAIRTTY = process.env.PAIRTTY_BIN ? [process.env.PAIRTTY_BIN] : ["bun", join(ROOT, "packages/cli/src/cli.ts")];
+export const PAIRTTY = process.env.PAIRTTY_BIN ? [process.env.PAIRTTY_BIN] : ["bun", join(ROOT, "packages/cli/src/cli.command.ts")];
 
 setDefaultTimeout(30_000);
 const WAIT_MS = 15_000;

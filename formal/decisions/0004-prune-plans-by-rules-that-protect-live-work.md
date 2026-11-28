@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/prune.ts
+  - packages/store/src/prune/prune.repository.ts
 checks:
   - quint test quint/PrunePlan/prunePlan.qnt prunePlan
   - quint verify quint/PrunePlan/prunePlan.qnt prunePlan holds ViewedUntouched RunningClaudeKept CallerWithUnreadKept UnreadDocKept OnlyOld WellFormed IdleGoes

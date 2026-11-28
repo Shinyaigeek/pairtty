@@ -6,8 +6,8 @@
   "type": "module",
   "exports": {
     "./conformance": "./test/conformance/itf.ts",
-    "./prune": "./src/prune.ts",
-    "./store": "./src/store.ts",
-    "./types": "./src/types.ts"
+    "./doc/doc.model": "./src/doc/doc.model.ts",
+    "./feedback/feedback.repository": "./src/feedback/feedback.repository.ts",
+    "./prune/prune.repository": "./src/prune/prune.repository.ts"
   }
 }

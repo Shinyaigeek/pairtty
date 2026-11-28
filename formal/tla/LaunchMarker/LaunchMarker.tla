@@ -1,7 +1,7 @@
 ---------------------------- MODULE LaunchMarker ----------------------------
 (*
   `pairtty show` opening a viewer pane for a session no viewer shows
-  (openViewer in packages/cli/src/panes.ts). A marker in the session records
+  (openViewer in packages/cli/src/panes/panes.repository.ts). A marker in the session records
   that a pane was opened a moment ago, so a show within LAUNCH_GRACE_MS of it
   reports the viewer as starting instead of opening another. Two shows run at
   once: an agent's parallel tool calls, or the CLI beside the MCP server.

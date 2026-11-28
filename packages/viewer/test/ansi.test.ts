@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { invert } from "../src/ansi.ts";
+import { invert } from "../src/ansi.view.ts";
 
 const REV = "\x1b[7m";
 const OFF = "\x1b[27m";

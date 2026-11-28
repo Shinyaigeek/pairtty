@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { renderDoc } from "../src/render.tsx";
-import type { RenderOpts } from "../src/context.tsx";
+import { renderDoc } from "../src/render/render.view.tsx";
+import type { RenderOpts } from "../src/context.view.tsx";
 
 export const ROOT = join(import.meta.dir, "../../..");
 export const EXAMPLES = join(ROOT, "examples");

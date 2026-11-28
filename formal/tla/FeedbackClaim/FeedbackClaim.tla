@@ -2,7 +2,7 @@
 (*
   Consumers taking feedback from one session's append-only log.
 
-  `takeFeedback` in packages/store/src/store.ts: the viewer appends lines to
+  `takeFeedback` in packages/store/src/feedback/feedback.repository.ts: the viewer appends lines to
   feedback.jsonl, and every consumer (`pairtty feedback`, the MCP server's
   await_feedback) claims the lines past the cursor and hands them to its agent.
   Offsets are counted in items, not bytes.

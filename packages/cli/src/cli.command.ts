@@ -1,0 +1,175 @@
+#!/usr/bin/env bun
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { agentSessionName, clearSession, session, takeFeedback, waitFeedback, type Session } from "@pairtty/store/feedback/feedback.repository";
+import { version } from "../package.json" with { type: "json" };
+
+const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang drawn in the terminal
+
+  pairtty show [file|-] [--title T] [--replace ID]
+                                    validate and store a doc (shown in a running viewer),
+                                    or with --replace redraw doc ID in place instead of adding one
+  pairtty view                        open the viewer in this terminal (s switches session)
+  pairtty feedback [--wait] [--timeout S] [--peek]
+                                    print unconsumed feedback as JSON lines
+  pairtty guide                       print the OpenUI Lang guide for the components
+  pairtty clear                       remove all docs and feedback for this session
+  pairtty prune [--older-than 7d] [--dry-run]
+                                    remove sessions and docs idle for longer than that (30m, 12h, 7d)
+  pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
+  pairtty config                      check the config file and print what it turns on and off
+  pairtty update [--version vX.Y.Z]   replace this binary with the latest release, or the one named
+
+  Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID, TMUX_PANE,
+  ZELLIJ_PANE_ID, WEZTERM_PANE or KITTY_WINDOW_ID), else after the Claude Code process it runs
+  under (claude-<pid>), else default.
+  --session NAME or PAIRTTY_SESSION overrides it. \`pairtty view\` opens on the
+  session drawn most recently unless --session pins one.
+
+  The config file ($PAIRTTY_CONFIG, else $XDG_CONFIG_HOME/pairtty/config.toml) can turn
+  components off, add your own, pick the viewer's theme, and have show open a viewer in a new pane
+  of herdr, tmux, zellij, WezTerm or kitty when none shows its session.`;
+
+function fail(message: string): never {
+  console.error(`pairtty: ${message}`);
+  process.exit(1);
+}
+
+type Flags = { positional: string[]; flags: Map<string, string | true> };
+function parseArgs(argv: string[]): Flags {
+  const positional: string[] = [];
+  const flags = new Map<string, string | true>();
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (a.startsWith("--")) {
+      const [k, v] = a.slice(2).split("=", 2) as [string, string?];
+      if (v !== undefined) flags.set(k, v);
+      else if (["session", "title", "timeout", "version", "older-than", "replace"].includes(k) && argv[i + 1] !== undefined) flags.set(k, argv[++i]!);
+      else flags.set(k, true);
+    } else positional.push(a);
+  }
+  return { positional, flags };
+}
+
+async function config() {
+  const { formatConfigErrors, loadConfig } = await import("./config/config.model.ts");
+  const r = loadConfig();
+  if (!r.ok) {
+    console.error(formatConfigErrors(r).replace(/^/gm, "pairtty: "));
+    process.exit(1);
+  }
+  return r.config;
+}
+
+// Commands that render or validate load React, Ink and react-lang; feedback and clear do not.
+const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
+  async show(f, ch) {
+    const { docToReplace, showLine, showSource } = await import("./show/show.usecase.ts");
+    const { formatErrors } = await import("@pairtty/ui/lang/lang.usecase");
+    const id = f.flags.get("replace");
+    if (id === true) fail("--replace needs a doc id");
+    const found = id === undefined ? undefined : docToReplace(ch, id);
+    if (found && "error" in found) fail(found.error);
+    const replace = found?.doc;
+    const file = f.positional[0] ?? "-";
+    const name = file === "-" ? "<stdin>" : file;
+    let source: string;
+    try {
+      source = readFileSync(file === "-" ? 0 : file, "utf8");
+    } catch (e) {
+      fail(`cannot read ${name}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
+    }
+    const title = f.flags.get("title");
+    const r = showSource(
+      ch,
+      source,
+      { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined, replace },
+      await config(),
+    );
+    if (!r.ok) {
+      console.error(formatErrors(r.errors).replace(/^/gm, `${name}:`));
+      process.exit(1);
+    }
+    for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
+    console.log(showLine(ch, r.doc.id, r.viewer, r.replaced));
+  },
+  async view(f) {
+    const { runViewer } = await import("@pairtty/viewer/tui.command");
+    const { themeSetting } = await import("@pairtty/viewer/theme.model");
+    const pin = f.flags.get("session");
+    const name = (typeof pin === "string" && pin) || process.env.PAIRTTY_SESSION;
+    const theme = themeSetting(process.env.PAIRTTY_THEME, (await config()).theme);
+    if (!theme.ok) fail(theme.error);
+    await runViewer(name ? agentSessionName(name) : null, theme.theme);
+  },
+  async feedback(f, ch) {
+    const consume = !f.flags.has("peek");
+    const seconds = Number(f.flags.get("timeout") ?? 600);
+    if (f.flags.get("timeout") === true || !Number.isFinite(seconds) || seconds < 0) fail(`--timeout needs a number of seconds, got ${f.flags.get("timeout")}`);
+    const items = f.flags.has("wait") ? await waitFeedback(ch, seconds * 1000, { consume }) : takeFeedback(ch, consume);
+    for (const it of items) console.log(JSON.stringify(it));
+    if (f.flags.has("wait") && !items.length) process.exit(2);
+  },
+  async guide() {
+    const { guide } = await import("@pairtty/ui/guide.view");
+    process.stdout.write(guide((await config()).components));
+  },
+  async config() {
+    const c = await config();
+    const { configSummary } = await import("./config/config.model.ts");
+    console.log(`${c.path}\nok: ${configSummary(c)}`);
+  },
+  clear(_f, ch) {
+    clearSession(ch);
+    console.log(`cleared session ${ch.name}`);
+  },
+  async update(f) {
+    const pin = f.flags.get("version");
+    const { isVersion, pluginVersion } = await import("./version/version.model.ts");
+    if (pin !== undefined && (pin === true || !isVersion(pin))) fail(`--version needs a release like v0.2.0, got ${pin === true ? "nothing" : pin}`);
+    const { runUpdate } = await import("./update/update.repository.ts");
+    process.exit(await runUpdate(version, pin, pluginVersion()));
+  },
+  async prune(f, ch) {
+    const { formatDuration, parseDuration, prune } = await import("@pairtty/store/prune/prune.repository");
+    const given = f.flags.get("older-than");
+    const ms = given === undefined ? (await config()).store.olderThanMs : parseDuration(String(given));
+    if (ms === null) fail(`--older-than needs a duration like 30m, 12h or 7d${given === true ? "" : `, got ${given}`}`);
+    const dryRun = f.flags.has("dry-run");
+    const pruned = prune({ olderThanMs: ms, callerSession: ch.name, dryRun });
+    const verb = dryRun ? "would remove" : "removed";
+    const docs = (n: number) => `${n} doc${n === 1 ? "" : "s"}`;
+    for (const p of pruned)
+      console.log(p.whole ? `${verb} session ${p.session} (${docs(p.docs.length)})` : `${verb} ${docs(p.docs.length)} from session ${p.session}`);
+    if (!pruned.length) console.log(`no session or doc is idle for longer than ${formatDuration(ms)}`);
+  },
+  async mcp(_f, ch) {
+    const { runMcp } = await import("./mcp.command.ts");
+    await runMcp(ch);
+  },
+};
+
+if (import.meta.main) {
+  const [cmd, ...rest] = process.argv.slice(2);
+  if (cmd === "--version" || cmd === "-v") {
+    const { compareVersions, pluginVersion } = await import("./version/version.model.ts");
+    const plugin = pluginVersion();
+    console.log(version);
+    if (plugin) console.log((compareVersions(version, plugin) ?? 0) < 0 ? `plugin ${plugin} (newer; run pairtty update)` : `plugin ${plugin}`);
+    process.exit(0);
+  }
+  const run = cmd ? commands[cmd] : undefined;
+  if (!run) {
+    console.log(USAGE);
+    process.exit(cmd && !["help", "--help", "-h"].includes(cmd) ? 1 : 0);
+  }
+  const f = parseArgs(rest);
+  const name = f.flags.get("session");
+  let ch: Session;
+  try {
+    ch = session(agentSessionName(typeof name === "string" ? name : undefined));
+  } catch (e) {
+    fail((e as Error).message);
+  }
+  await run(f, ch);
+}

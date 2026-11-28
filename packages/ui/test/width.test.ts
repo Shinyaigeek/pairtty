@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { sliceCells } from "../src/text/width.ts";
+import { sliceCells } from "../src/text/width.model.ts";
 
 test("sliceCells takes the characters that start inside a cell range, a wide one by its first cell", () => {
   expect(sliceCells("日本語ab", 0, 2)).toBe("日");

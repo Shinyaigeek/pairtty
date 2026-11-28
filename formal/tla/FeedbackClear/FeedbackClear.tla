@@ -1,6 +1,6 @@
 ---------------------------- MODULE FeedbackClear ----------------------------
 (*
-  clearSession against a consumer taking feedback (packages/store/src/store.ts).
+  clearSession against a consumer taking feedback (packages/store/src/feedback/feedback.repository.ts).
 
   Consumers claim as decided in record 0001: read the last claim's end and the
   lines after it, mkdir claims/, then link claims/<start>. The viewer appends

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToString } from "ink";
 import { join } from "node:path";
 import { z } from "zod";
-import { charWidth } from "../src/text/width.ts";
+import { charWidth } from "../src/text/width.model.ts";
 import { exampleFiles, ROOT } from "./helpers.ts";
 
 const REACT_LANG = join(ROOT, "node_modules/@openuidev/react-lang/dist");

@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { between, freshSession, item, real, store, texts } from "./hold.ts";
-import type { Doc, DocId } from "../src/types.ts";
+import type { Doc, DocId } from "../src/doc/doc.model.ts";
 
-const { prune } = await import("../src/prune.ts");
+const { prune } = await import("../src/prune/prune.repository.ts");
 
 const DAY = 86_400_000;
 const pruneIdle = () => prune({ olderThanMs: 7 * DAY, callerSession: "elsewhere" });

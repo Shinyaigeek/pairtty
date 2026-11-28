@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { managedBy } from "../src/update.ts";
+import { managedBy } from "../src/update/update.repository.ts";
 
 test("pairtty update hands an npm or Homebrew install back to that package manager", () => {
   expect(managedBy("/usr/local/lib/node_modules/pairtty/node_modules/pairtty-linux-x64/bin/pairtty")).toEqual({
