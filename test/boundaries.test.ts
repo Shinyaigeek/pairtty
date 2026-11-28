@@ -11,6 +11,8 @@ const ALLOWED_INTERNAL: Record<string, string[]> = {
   cli: ["@pairtty/store", "@pairtty/ui", "@pairtty/viewer"],
   e2e: [],
 };
+// The binary embeds the generated notices, which live at the repository root next to LICENSE.
+const ROOT_FILES: Record<string, string[]> = { cli: ["THIRD_PARTY_LICENSES.md"] };
 const SPECIFIER = /(?:^|\s)(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|(?:import|require)\(\s*["']([^"']+)["']\s*\)|^\s*import\s+["']([^"']+)["']/gm;
 
 const packageNames = Object.keys(ALLOWED_INTERNAL);
@@ -48,8 +50,9 @@ for (const pkg of packageNames) {
       const where = relative(ROOT, file);
       for (const spec of imports(file)) {
         if (spec.startsWith(".")) {
-          const inside = relative(join(ROOT, "packages", pkg), resolve(dirname(file), spec));
-          if (inside.startsWith("..")) violations.push(`${where}: ${spec} leaves the package`);
+          const target = resolve(dirname(file), spec);
+          const inside = relative(join(ROOT, "packages", pkg), target);
+          if (inside.startsWith("..") && !ROOT_FILES[pkg]?.includes(relative(ROOT, target))) violations.push(`${where}: ${spec} leaves the package`);
         } else if (!spec.startsWith("node:") && !spec.startsWith("bun:") && spec !== "bun") {
           const name = bareName(spec);
           if (name.startsWith("@pairtty/") && !ALLOWED_INTERNAL[pkg]!.includes(name))

@@ -21,6 +21,7 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   pairtty mcp                         stdio MCP server (render_ui, get_ui_guide, await_feedback, clear_ui)
   pairtty config                      check the config file and print what it turns on and off
   pairtty update [--version vX.Y.Z]   replace this binary with the latest release, or the one named
+  pairtty licenses                    print the licenses of pairtty, Bun and the npm packages in this binary
 
   Each agent draws in its own session, named after its terminal pane (HERDR_PANE_ID, TMUX_PANE,
   ZELLIJ_PANE_ID, WEZTERM_PANE or KITTY_WINDOW_ID), else after the Claude Code process it runs
@@ -148,6 +149,10 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     for (const p of pruned)
       console.log(p.whole ? `${verb} session ${p.session} (${docs(p.docs.length)})` : `${verb} ${docs(p.docs.length)} from session ${p.session}`);
     if (!pruned.length) console.log(`no session or doc is idle for longer than ${formatDuration(ms)}`);
+  },
+  async licenses() {
+    const { default: notices } = await import("../../../THIRD_PARTY_LICENSES.md", { with: { type: "text" } });
+    process.stdout.write(notices);
   },
   async mcp(_f, ch) {
     const { runMcp } = await import("./mcp.command.ts");
