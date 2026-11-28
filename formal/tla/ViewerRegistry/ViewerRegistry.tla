@@ -1,7 +1,7 @@
 ---------------------------- MODULE ViewerRegistry ----------------------------
 (*
   The registry of running viewers under ~/.pairtty/viewers/
-  (packages/store/src/feedback/feedback.repository.ts: claimViewer, releaseViewer, liveViewers).
+  (packages/store/src/viewers.repository.ts: claimViewer, releaseViewer, liveViewers).
 
   A viewer writes its file with atomicWrite when it starts and on every session
   switch, and removes it when it quits. A killed viewer leaves its file. A

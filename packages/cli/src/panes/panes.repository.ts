@@ -1,6 +1,6 @@
 import { linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PANE_VARS, type PaneVar, type Session } from "@pairtty/store/feedback/feedback.repository";
+import { PANE_VARS, type PaneVar, type Session } from "@pairtty/store/session/session.model";
 import { MULTIPLEXERS, type Multiplexer, type Placement, type ViewerOpen } from "../config/config.model.ts";
 
 export type Launch = { mux: Multiplexer } & ({ opened: string | null } | { starting: true } | { failed: string });

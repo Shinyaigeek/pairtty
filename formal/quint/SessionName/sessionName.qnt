@@ -1,4 +1,4 @@
-// Which session two agents write to: agentSessionName in packages/store/src/feedback/feedback.repository.ts.
+// Which session two agents write to: agentSessionName in packages/store/src/session/session.repository.ts.
 // An agent's CLI and its MCP server both run with the agent's environment, so they
 // agree on the name. Two agents in different panes should get different names.
 //

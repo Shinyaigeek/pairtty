@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration } from "@pairtty/store/prune/prune.repository";
+import { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration } from "@pairtty/store/prune/prune.model";
 import { configErrors, DEFAULTS, parseComponents, type Components, type ConfigError } from "@pairtty/ui/config/config.usecase";
 import { THEME_SETTINGS, type ThemeSetting } from "@pairtty/viewer/theme.model";
 

@@ -2,7 +2,8 @@ import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { formatDuration, parseDuration, planPrune, prune, type PruneContext, type SessionListing } from "../src/prune/prune.repository.ts";
+import { formatDuration, parseDuration, planPrune, type PruneContext, type SessionListing } from "../src/prune/prune.model.ts";
+import { prune } from "../src/prune/prune.usecase.ts";
 import type { DocId } from "../src/doc/doc.model.ts";
 
 const DAY = 86_400_000;

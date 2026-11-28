@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { quintTraces } from "./conformance/itf.ts";
-import { planPrune, type Removal, type SessionListing } from "../src/prune/prune.repository.ts";
+import { planPrune, type Removal, type SessionListing } from "../src/prune/prune.model.ts";
 import type { DocId } from "../src/doc/doc.model.ts";
 
 const SPEC = "formal/quint/PrunePlan/prunePlan.qnt";

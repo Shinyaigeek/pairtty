@@ -1,8 +1,9 @@
 import type { CellPx } from "@pairtty/ui/context.view";
 import type { FieldState, Interactive, Step } from "@pairtty/ui/library.model";
 import { registry } from "@pairtty/ui/registry.view";
-import type { Doc, DocId, FeedbackDraft, StatementId } from "@pairtty/store/doc/doc.model";
-import type { SessionInfo } from "@pairtty/store/feedback/feedback.repository";
+import type { Doc, DocId, StatementId } from "@pairtty/store/doc/doc.model";
+import type { FeedbackDraft } from "@pairtty/store/feedback/feedback.model";
+import type { SessionInfo } from "@pairtty/store/session/session.model";
 import { editKey, emptyEditor, insert, layoutEditor, offsetAt, type Editor } from "../editor.model.ts";
 import { blockOf, frame, hitAt, type Hit } from "../frame.view.ts";
 import { listRow, summarize } from "../history.view.ts";

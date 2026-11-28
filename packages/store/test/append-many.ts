@@ -1,4 +1,5 @@
-import { appendFeedback, session } from "../src/feedback/feedback.repository.ts";
+import { appendFeedback } from "../src/feedback/feedback.repository.ts";
+import { session } from "../src/session/session.repository.ts";
 
 const [who, count, width] = process.argv.slice(2);
 const ch = session("s");

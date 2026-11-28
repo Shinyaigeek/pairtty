@@ -1,7 +1,7 @@
 ---------------------------- MODULE DailyPrune ----------------------------
 (*
-  The daily prune `pairtty show` starts (claimDailyPrune and prune in
-  packages/store/src/prune/prune.repository.ts, pruneDaily in packages/cli/src/show/show.usecase.ts).
+  The daily prune `pairtty show` starts (claimDailyPrune in
+  packages/store/src/prune/prune.repository.ts, prune in prune.usecase.ts, pruneDaily in packages/cli/src/show/show.usecase.ts).
 
   A show stats ~/.pairtty/last-prune. If it is younger than a day, the show
   skips; otherwise it writes the marker and spawns `pairtty prune`. A prune

@@ -1,53 +1,11 @@
 import { lstatSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isMeta, liveViewers, peekFeedbackQuietly, pidAlive, root, session, type Session } from "../feedback/feedback.repository.ts";
 import type { DocId } from "../doc/doc.model.ts";
-
-export type SessionListing = {
-  name: string;
-  docs: { id: DocId; mtimeMs: number }[];
-  feedbackOrMetaMs: number | null;
-  unreadFeedbackDocs: DocId[];
-};
-
-export type PruneContext = {
-  now: number;
-  olderThanMs: number;
-  callerSession: string;
-  viewedSessions: ReadonlySet<string>;
-  alive: (pid: number) => boolean;
-};
-
-export type Removal = { session: string; whole: boolean; docs: DocId[] };
-
-export const lastActivity = (s: SessionListing) => Math.max(s.feedbackOrMetaMs ?? -Infinity, ...s.docs.map((d) => d.mtimeMs));
-
-export function planPrune(sessions: SessionListing[], ctx: PruneContext): Removal[] {
-  const cutoff = ctx.now - ctx.olderThanMs;
-  return sessions.flatMap((s): Removal[] => {
-    if (ctx.viewedSessions.has(s.name)) return [];
-    const claudePid = /^claude-(\d+)$/.exec(s.name)?.[1];
-    const claudeStillRuns = claudePid !== undefined && ctx.alive(Number(claudePid));
-    const callerHasUnreadFeedback = s.name === ctx.callerSession && s.unreadFeedbackDocs.length > 0;
-    if (!claudeStillRuns && !callerHasUnreadFeedback && lastActivity(s) < cutoff) return [{ session: s.name, whole: true, docs: s.docs.map((d) => d.id) }];
-    const old = s.docs.filter((d) => d.mtimeMs < cutoff && !s.unreadFeedbackDocs.includes(d.id)).map((d) => d.id);
-    return old.length ? [{ session: s.name, whole: false, docs: old }] : [];
-  });
-}
-
-const UNITS = { d: 86_400_000, h: 3_600_000, m: 60_000 } as const;
-
-export function parseDuration(text: string): number | null {
-  const m = /^(\d+)([mhd])$/.exec(text);
-  return m && Number(m[1]) > 0 ? Number(m[1]) * UNITS[m[2] as keyof typeof UNITS] : null;
-}
-
-export function formatDuration(ms: number): string {
-  const [unit, size] = Object.entries(UNITS).find(([, size]) => ms % size === 0)!;
-  return `${ms / size}${unit}`;
-}
-
-export const DEFAULT_OLDER_THAN_MS = 7 * UNITS.d;
+import { peekFeedbackQuietly } from "../feedback/feedback.repository.ts";
+import { root } from "../home.repository.ts";
+import { isMeta, type Session } from "../session/session.model.ts";
+import { session } from "../session/session.repository.ts";
+import { lastActivity, PRUNE_EVERY_MS, type Removal, type SessionListing } from "./prune.model.ts";
 
 const mtime = (path: string) => {
   try {
@@ -95,7 +53,7 @@ function listing(ch: Session): SessionListing | null {
   return { name: ch.name, docs, feedbackOrMetaMs: times.length ? Math.max(...times) : null, unreadFeedbackDocs };
 }
 
-function listSessionsWithFiles(): SessionListing[] {
+export function listSessionsWithFiles(): SessionListing[] {
   let names: string[];
   try {
     names = readdirSync(root(), { withFileTypes: true }).flatMap((d) => (d.isDirectory() && d.name !== "viewers" ? [d.name] : []));
@@ -114,7 +72,7 @@ function listSessionsWithFiles(): SessionListing[] {
 }
 
 // An agent can draw in an idle session while the listing runs, so the session is listed again just before its files go (formal/decisions/0003).
-function removeOwnFiles(r: Removal, cutoff: number): boolean {
+export function removeOwnFiles(r: Removal, cutoff: number): boolean {
   const ch = session(r.session);
   const current = listing(ch);
   if (!current || (r.whole && lastActivity(current) >= cutoff)) return false;
@@ -130,28 +88,6 @@ function removeOwnFiles(r: Removal, cutoff: number): boolean {
     } catch {}
   return true;
 }
-
-export function prune(opts: { olderThanMs: number; callerSession: string; dryRun?: boolean }): Removal[] {
-  const now = Date.now();
-  const plan = planPrune(listSessionsWithFiles(), {
-    now,
-    olderThanMs: opts.olderThanMs,
-    callerSession: opts.callerSession,
-    viewedSessions: new Set(liveViewers(!opts.dryRun).map((v) => v.session)),
-    alive: pidAlive,
-  });
-  if (opts.dryRun) return plan;
-  return plan.filter((r) => {
-    try {
-      return removeOwnFiles(r, now - opts.olderThanMs);
-    } catch (e) {
-      console.error(`pairtty: could not prune session ${r.session}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
-      return false;
-    }
-  });
-}
-
-const PRUNE_EVERY_MS = UNITS.d;
 
 // Written before the prune starts, so later shows skip it. Two shows in the same instant can both claim it (formal/decisions/0006).
 export function claimDailyPrune(): boolean {
