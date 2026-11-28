@@ -257,7 +257,7 @@ export const Progress = pairtty(
       );
     },
   }),
-  { group: "charts", example: `root = Progress([["tables migrated", 2, 5], ["rollout", 40], ["テスト", 212, 212]])` },
+  { group: "charts", example: `root = Progress([["tables migrated", 2, 5], ["rollout", 40], ["ｔｅｓｔｓ", 212, 212]])` },
 );
 ```
 
@@ -266,7 +266,7 @@ The zod schema is the single source. lang-core validates positional arguments ag
 What a component can use, all in `packages/ui/src/context.view.tsx` and `packages/ui/src/ink/`. A component is a view, so it imports only models and other views:
 
 - `useWidth()` is the cell width the component draws into. Ink only knows widths after layout, so containers that split space (`Row`, `Card`, `KV`) set it for their children with `<WithWidth width={n}>`.
-- `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup (a backslash before a marker writes it literally), breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
+- `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup (a backslash before a marker writes it literally), breaking wide text (CJK, fullwidth forms, emoji) between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
 - `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`packages/ui/src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
 - `useRenderOpts()` gives the doc's `baseDir`, `files` (the only way a component reads a file: `files.exists(path)` and `files.pngSize(path)`), whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
 - An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.view.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action, typed)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
@@ -450,7 +450,7 @@ A model, a view and a usecase import no `node:fs`, `node:os`, `node:child_proces
 - A process that dies holding a session's cursor lock blocks its readers for 2 seconds, then a reader removes the lock. Checking its age and removing it are two steps, so if a second reader takes the lock between them, one item can reach two readers. It takes a crash inside a few milliseconds of work plus concurrent readers.
 - Every key or click that changes interactive state re-renders the whole doc through React and Yoga, 10 to 13 ms in the binary. Scrolling, hover and typing in a field do not; the rendered lines are memoized.
 - A comment box goes under the statement's outermost enclosing block that is not a Stack, so a comment on a Text inside a Card or a Row opens under the whole Card or Row.
-- The e2e types Japanese with `tmux send-keys`, including one character split across two reads. A macOS IME over SSH and herdr was only checked by hand.
+- The e2e types wide characters (fullwidth forms) with `tmux send-keys`, including one character split across two reads. A macOS IME over SSH and herdr was only checked by hand.
 - `show` loads Ink, because the zod schemas live next to the Ink renderers. Splitting schemas from renderers would likely cut `show` by the 11 ms Ink import (an estimate from the breakdown, not measured), at the price of two files per component instead of one.
 - The aliases in `tsconfig.json` depend on react-lang shipping a React Native build with that small set of host elements. `packages/ui/test/seams.test.tsx` is the tripwire.
 - `Flow` uses a simple layered layout. Up to about 8 nodes it reads well.

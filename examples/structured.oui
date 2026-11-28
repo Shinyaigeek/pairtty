@@ -6,7 +6,7 @@ latency = Table(
   [
     ["api", "38ms", "120ms", "platform", "steady"],
     ["worker", "1.1s", "2.4s", "data", "**slow** during nightly import"],
-    ["認証サービス", "12ms", "40ms", "identity", "キャッシュ有効"]
+    ["ｓｉｇｎｉｎ", "12ms", "40ms", "identity", "ｃａｃｈｉｎｇ"]
   ],
   "Latency by service"
 )
@@ -25,7 +25,7 @@ facts = KV(
     ["branch", "master"],
     ["commit", "a1b2c3d"],
     ["tests", "**212 passed**, 0 failed"],
-    ["担当者", "ops"],
+    ["ｏｗｎｅｒ", "ops"],
     ["deploy window", "Thu 10:00-11:00 JST, after the db maintenance"]
   ]
 )
@@ -33,7 +33,7 @@ progress = Steps(
   [
     ["Parse the DSL", "done"],
     ["Render every component", "done"],
-    ["Golden tests at 40/80/160", "doing", "Japanese text measured as 2 cells per char"],
+    ["Golden tests at 40/80/160", "doing", "Wide text measured as 2 cells per char"],
     ["Package a single binary", "todo"],
     ["Kitty images over SSH", "failed", "needs checking from the Mac"]
   ]

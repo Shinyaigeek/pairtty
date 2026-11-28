@@ -4,7 +4,7 @@ src/render.ts · ts
  3 │   const component = registry[node.kind];
  4 │   const block = component.render(node, { width, child: (n, w) => render(n,
    ┆ w) });
- 5 │   return anchorAll(block, node.id); // 各ブロックにアンカーを付ける
+ 5 │   return anchorAll(block, node.id); // ａｎｃｈｏｒ ｅｖｅｒｙ ｂｌｏｃｋ
  6 │ }
 
 atomic writes

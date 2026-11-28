@@ -2,7 +2,7 @@
 title = "Charts"
 root = Stack([bars, sparks, line, rollout])
 bars = BarChart(
-  [["Mon", 3200], ["Tue", 4100], ["Wed", 3800], ["Thu", 4600], ["Fri", 5200], ["土曜日", 1900]],
+  [["Mon", 3200], ["Tue", 4100], ["Wed", 3800], ["Thu", 4600], ["Fri", 5200], ["Ｓａｔ", 1900]],
   "Sessions per day"
 )
 sparks = Stack([s1, s2], 0)
@@ -17,4 +17,4 @@ line = LineChart(
   8,
   ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 )
-rollout = Progress([["tables migrated", 2, 5], ["canary traffic", 40], ["テスト", 212, 212]])
+rollout = Progress([["tables migrated", 2, 5], ["canary traffic", 40], ["ｔｅｓｔｓ", 212, 212]])

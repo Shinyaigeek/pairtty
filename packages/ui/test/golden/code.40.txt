@@ -9,7 +9,8 @@ src/render.ts · ts
    ┆ de, { width, child: (n, w) => rende
    ┆ r(n, w) });
  5 │   return anchorAll(block, node.id);
-   ┆  // 各ブロックにアンカーを付ける
+   ┆  // ａｎｃｈｏｒ ｅｖｅｒｙ ｂｌｏ
+   ┆ ｃｋ
  6 │ }
 
 atomic writes

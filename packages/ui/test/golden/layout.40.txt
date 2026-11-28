@@ -3,8 +3,8 @@ Weekly status
 
 Everything below is plain text cells.
 Bold, code and emphasis render inline,
-and 日本語の文章もセル幅で正しく折り返さ
-れます。
+and ＷＩＤＥ ｔｅｘｔ ｗｒａｐｓ ｂｙ ｃ
+ｅｌｌ ｗｉｄｔｈ．
 
 ╭─ Shipped ────────────────────────────╮
 │ Billing v2 is live for all           │
@@ -14,8 +14,8 @@ and 日本語の文章もセル幅で正しく折り返さ
 
 ╭─ Risks ──────────────────────────────╮
 │ The queue backlog grows during the   │
-│ nightly import. 夜間バッチの遅延に注 │
-│ 意。                                 │
+│ nightly import. Ｗａｔｃｈ ｔｈｅ ｄ │
+│ ｅｌａｙ．                           │
 ╰──────────────────────────────────────╯
 
 ──────────────── notes ─────────────────
