@@ -26,7 +26,8 @@ The [Development](README.md#development) section of the README explains each scr
 5. Name a new source file after its role (`x.model.ts`, `x.repository.ts`, `x.view.tsx`, `x.usecase.ts`, `x.command.ts`). `bun run lint` fails on an import against the direction in the README's [Roles](README.md#roles) table, and its message names the fix.
 6. If the change is visible to users, add a CHANGELOG entry under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 7. If the change alters what a component draws, run `bun run golden` and commit the updated files under `packages/ui/test/golden`.
-8. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
+8. If the change adds, removes or bumps a dependency the binary bundles, run `bun run licenses` and commit the updated `THIRD_PARTY_LICENSES.md`. `bun run test` fails until you do.
+9. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
 
 Pull requests are rebase-merged, so keep the history clean and write commit messages that say what changed and why.
 

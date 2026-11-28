@@ -90,6 +90,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | `pairtty mcp`                                      | Stdio MCP server for agents.                                                                                                       |
 | `pairtty config`                                   | Check the [config file](#config). Prints its path and what it turns on, or its errors (exit 1).                                    |
 | `pairtty update [--version vX.Y.Z]`                | Replace this binary with the latest release, or the one named, or say which package manager command does. See [Install](#install). |
+| `pairtty licenses`                                 | Print the licenses of pairtty, Bun and the npm packages in the binary. See [License](#license).                                    |
 | `pairtty --version`                                | Print the version, and the Claude Code plugin's version when it finds the plugin.                                                  |
 
 `show` prints one line, and its second word is the doc's id. A new doc prints `shown <docId> in the open viewer`, or `stored <docId> and ...` when no viewer shows the session. `pairtty show --replace <docId>` validates a program the same way and overwrites that doc. The id and its place in history stay, the source and the title are the new ones, and an id that is missing, empty or longer than 64 characters is an error. With a viewer open, a replace of the session's newest doc prints `replaced <docId> in the open viewer (redrawn now if the user is on it, or when they go back to it)`, because the user may be reading an older doc. A replace of an older doc prints `replaced <docId> in the open viewer as an older doc (redrawn now if the user is on it, or when they go back to it)`. A viewer that shows the doc redraws it in place. It keeps the scroll position, keeps the focused statement while a statement with that id exists, and keeps an answer already sent while its statement is unchanged. A replaced doc elsewhere in the history is not a newer doc. An agent that reports progress therefore replaces its one doc instead of adding ten, and feedback on it keeps the same `docId`.
@@ -463,4 +464,6 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the
 
 ## License
 
-[MIT](LICENSE).
+pairtty is under the [MIT license](LICENSE).
+
+The binary also contains the Bun runtime and the npm packages pairtty is built with. Their licenses are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), which ships with each GitHub Release and each npm package. `pairtty licenses` prints the same file from the binary.
