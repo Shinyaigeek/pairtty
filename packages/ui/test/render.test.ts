@@ -7,16 +7,16 @@ import { renderDoc } from "../src/render/render.view.tsx";
 import { strWidth } from "../src/text/width.model.ts";
 import { EXAMPLES, exampleFiles, ROOT, stripAnsi, WIDTHS } from "./helpers.ts";
 
-const JA = "日本語のとても長いラベルが入っても枠からはみ出さないことを確認する";
+const WIDE = "ＡＬＯＮＧＷＩＤＥＬＡＢＥＬＭＵＳＴＳＴＡＹＩＮＳＩＤＥＩＴＳＢＯＸ";
 
 const STRESS: Record<string, string> = {
-  layout: `root = Stack([Heading("${JA}"), Heading("${JA}", 2), Text("${JA}${JA}"), Row([Card([Text("${JA}")], "${JA}"), Card([Text("x")], "見出し")]), Separator("${JA}"), Separator(), Callout("${JA}", "warn", "${JA}"), Callout("${JA}${JA}")])`,
-  structured: `root = Stack([Table(["名前", "説明", "状態"], [["サービス${JA}", "${JA}", "ok"], ["a", "b", "c"]], "${JA}"), Table(["a","b","c","d","e","f","g","h","i","j","k","l"], [["1","2","3","4","5","6","7","8","9","10","11","12"]]), List(["${JA}", "    ${JA}"], true), KV([["${JA}", "${JA}"], ["短い", "値"]]), Steps([["${JA}", "doing", "${JA}"], ["b", "todo"]]), Tree("ルート/\n  ${JA}/\n    ${JA}.ts"), Compare([["案A${JA}", ["${JA}"], ["${JA}"]], ["案B", ["速い"]]])])`,
-  diagram: `root = Stack([Flow([["入力", "${JA}", "${JA}"], ["${JA}", "出力"], ["入力", "出力", "直接"]]), Flow([["a", "b", "とても長い矢印ラベル"], ["b", "c"], ["c", "a", "戻り"]], null, "LR")])`,
-  charts: `root = Stack([BarChart([["${JA}", 10], ["b", 0.5]], "${JA}", "件"), Sparkline([1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9], "${JA}"), LineChart([["系列${JA}", [1, 2, 3]], ["b", [3, 1, 2]]], "${JA}", null, ["${JA}", "${JA}"])])`,
-  code: `root = Stack([Code("ts", "const s = '${JA}${JA}'; // ${JA}", "${JA}"), Diff("+${JA}${JA}\\n-${JA}", "${JA}")])`,
-  interactive: `root = Stack([pick])\npick = Choice("${JA}", ["${JA}", "短い"], true)`,
-  media: `root = Image("examples/assets/pairtty.png", "${JA}")`,
+  layout: `root = Stack([Heading("${WIDE}"), Heading("${WIDE}", 2), Text("${WIDE}${WIDE}"), Row([Card([Text("${WIDE}")], "${WIDE}"), Card([Text("x")], "ＴＩＴＬＥ")]), Separator("${WIDE}"), Separator(), Callout("${WIDE}", "warn", "${WIDE}"), Callout("${WIDE}${WIDE}")])`,
+  structured: `root = Stack([Table(["ＮＡＭＥ", "ＮＯＴＥ", "ＳＴＡＴＥ"], [["ＳＥＲＶＩＣＥ${WIDE}", "${WIDE}", "ok"], ["a", "b", "c"]], "${WIDE}"), Table(["a","b","c","d","e","f","g","h","i","j","k","l"], [["1","2","3","4","5","6","7","8","9","10","11","12"]]), List(["${WIDE}", "    ${WIDE}"], true), KV([["${WIDE}", "${WIDE}"], ["ＳＨＯＲＴ", "ＶＡＬ"]]), Steps([["${WIDE}", "doing", "${WIDE}"], ["b", "todo"]]), Tree("ＲＯＯＴ/\n  ${WIDE}/\n    ${WIDE}.ts"), Compare([["ＰＬＡＮA${WIDE}", ["${WIDE}"], ["${WIDE}"]], ["ＰＬＡＮB", ["ＦＡＳＴ"]]])])`,
+  diagram: `root = Stack([Flow([["ＩＮ", "${WIDE}", "${WIDE}"], ["${WIDE}", "ＯＵＴ"], ["ＩＮ", "ＯＵＴ", "ＤＩＲＥＣＴ"]]), Flow([["a", "b", "ＡＶＥＲＹＬＯＮＧＥＤＧＥＬＡＢＥＬ"], ["b", "c"], ["c", "a", "ＢＡＣＫ"]], null, "LR")])`,
+  charts: `root = Stack([BarChart([["${WIDE}", 10], ["b", 0.5]], "${WIDE}", "ＰＣＳ"), Sparkline([1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9, 1, 5, 2, 8, 3, 9], "${WIDE}"), LineChart([["ＳＥＲＩＥＳ${WIDE}", [1, 2, 3]], ["b", [3, 1, 2]]], "${WIDE}", null, ["${WIDE}", "${WIDE}"])])`,
+  code: `root = Stack([Code("ts", "const s = '${WIDE}${WIDE}'; // ${WIDE}", "${WIDE}"), Diff("+${WIDE}${WIDE}\\n-${WIDE}", "${WIDE}")])`,
+  interactive: `root = Stack([pick])\npick = Choice("${WIDE}", ["${WIDE}", "ＳＨＯＲＴ"], true)`,
+  media: `root = Image("examples/assets/pairtty.png", "${WIDE}")`,
 };
 
 function assertFits(src: string, baseDir: string, label: string) {
@@ -43,7 +43,7 @@ function assertFits(src: string, baseDir: string, label: string) {
 describe("no line exceeds the width (wide chars count as 2 cells)", () => {
   for (const c of COMPONENTS) test(`component example: ${c.name}`, () => assertFits(c.example, ROOT, c.name));
   for (const { name, src } of exampleFiles()) test(`examples/${name}.oui`, () => assertFits(src, EXAMPLES, name));
-  for (const [name, src] of Object.entries(STRESS)) test(`japanese stress: ${name}`, () => assertFits(src, ROOT, name));
+  for (const [name, src] of Object.entries(STRESS)) test(`wide stress: ${name}`, () => assertFits(src, ROOT, name));
 });
 
 test("every component is used by some example file, and every group has one", () => {
@@ -79,7 +79,7 @@ test("an image in kitty mode reports its placement and draws placeholder cells",
 });
 
 test("Choice reports a click target per option and one for its send button", () => {
-  const out = renderDoc(`root = Stack([t, p])\nt = Text("above")\np = Choice("Q?", ["日本語の長い選択肢がここで折り返す", "B"], true)`, 20, {
+  const out = renderDoc(`root = Stack([t, p])\nt = Text("above")\np = Choice("Q?", ["ＬＯＮＧＥＲＯＰＴＩＯＮＷＲＡＰＳ", "B"], true)`, 20, {
     baseDir: ROOT,
     files: imageFiles,
   });

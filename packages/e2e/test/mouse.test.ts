@@ -47,7 +47,7 @@ root = Stack([plain, pick, many, ttl])
 plain = Text("Plain words")
 pick = Choice("Which store?", ["Redis", "Postgres"])
 many = Choice("Also set up:", ["metrics", "alerts", "runbook"], true)
-ttl = Input("TTL はどれくらい?", "e.g. 24h")`;
+ttl = Input("Ｗｈｉｃｈ TTL?", "e.g. 24h")`;
 
 test("one wheel notch scrolls three lines down, and one notch up brings them back", async () => {
   const { v } = await open(LONG, "row 01");
@@ -93,13 +93,13 @@ inner = Text("Inner words")`,
 test("hovering a block shows 💬 at the right edge of its first row, and only there", async () => {
   const { v } = await open(
     `root = Stack([note, items])
-note = Text("クリックでコメントできるか確かめる")
+note = Text("ＣＬＩＣＫＴＯＣＯＭＭＥＮＴ")
 items = List(["alpha", "beta", "gamma"])`,
     "gamma",
   );
-  v.hover(v.locate("クリックで"));
+  v.hover(v.locate("ＣＬＩＣＫ"));
   let s = await v.until("💬");
-  expect(markers(s)).toEqual([rowOf(s, "クリックで")]);
+  expect(markers(s)).toEqual([rowOf(s, "ＣＬＩＣＫ")]);
   const marker = v.locate("💬");
   expect(marker.x).toBeGreaterThanOrEqual(COLS - 4);
   expect(marker.x + 1).toBeLessThanOrEqual(COLS);
@@ -130,11 +130,11 @@ test("clicking a hovered block's 💬 opens a comment box under the block, and S
   expect(lines(s)[buttons]).toMatch(/\[Send\] \[Cancel\]/);
   expect(buttons).toBeGreaterThan(rowOf(s, "Target words"));
   expect(buttons).toBeLessThan(rowOf(s, "Below words"));
-  v.type("直してほしい");
-  await v.until("直してほしい");
+  v.type("ＦＩＸＴＨＩＳ");
+  await v.until("ＦＩＸＴＨＩＳ");
   expect(v.modes().cursor).toBe(true);
   v.click("[Send]");
-  expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "直してほしい" }]);
+  expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "ＦＩＸＴＨＩＳ" }]);
   await v.until((x) => !x.includes("[Cancel]"));
 });
 
@@ -185,16 +185,16 @@ test("Cancel closes the box, throws its text away and sends nothing", async () =
 test("a click inside the text moves the caret there, counting wide characters as two cells", async () => {
   const { t, v } = await open(THREE, "Target words");
   await commentOn(v, "Target words");
-  v.type("ここは日本語");
-  await v.until("ここは日本語");
-  const typed = v.locate("ここは日本語");
+  v.type("ＯＮＥＴＷＯ");
+  await v.until("ＯＮＥＴＷＯ");
+  const typed = v.locate("ＯＮＥＴＷＯ");
   await v.until(() => v.caret().x === typed.x - 1 + 12);
   v.press({ x: typed.x + 6, y: typed.y });
   await v.until(() => v.caret().x === typed.x - 1 + 6 && v.caret().y === typed.y - 1);
   v.type("!");
-  await v.until("ここは!日本語");
+  await v.until("ＯＮＥ!ＴＷＯ");
   v.click("[Send]");
-  expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "ここは!日本語" }]);
+  expect(await t.pollFeedback()).toMatchObject([{ kind: "comment", statementId: "target", text: "ＯＮＥ!ＴＷＯ" }]);
 });
 
 test("clicking a single Choice option only picks it, and Send sends the last pick", async () => {
@@ -232,13 +232,13 @@ test("clicking a Choice's other option opens a field, and the typed text is sent
   );
   v.click("( ) something else");
   await v.until(() => v.modes().cursor);
-  v.type("Valkey 日本");
-  await v.until("Valkey 日本");
+  v.type("Valkey ＯＫ");
+  await v.until("Valkey ＯＫ");
   expect(t.feedback()).toEqual([]);
   v.click("[Send]", { below: "Which store?" });
-  const s = await v.until("✓ sent: Valkey 日本");
-  expect(s).toContain("(•) Valkey 日本");
-  expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "pick", value: ["Valkey 日本"] }]);
+  const s = await v.until("✓ sent: Valkey ＯＫ");
+  expect(s).toContain("(•) Valkey ＯＫ");
+  expect(await t.pollFeedback()).toMatchObject([{ kind: "choice", statementId: "pick", value: ["Valkey ＯＫ"] }]);
 
   v.click("[ ] alerts");
   await v.until("[x] alerts");
@@ -255,12 +255,12 @@ test("clicking an Input field takes a paste, and Enter sends it on one line", as
   const { t, v } = await open(PICKS, "e.g. 24h");
   v.click("e.g. 24h");
   await v.until(() => v.modes().cursor);
-  v.paste("二日\nくらい");
-  await v.until("二日 くらい");
+  v.paste("ＴＷＯ\nＤＡＹＳ");
+  await v.until("ＴＷＯ ＤＡＹＳ");
   v.keys("Enter");
-  const s = await v.until("✓ sent: 二日 くらい");
+  const s = await v.until("✓ sent: ＴＷＯ ＤＡＹＳ");
   expect(s).not.toContain("e.g. 24h");
-  expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "二日 くらい" }]);
+  expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "ＴＷＯ ＤＡＹＳ" }]);
 });
 
 test("clicking the ✓ sent line of an Input reopens the answer to change and resend", async () => {
@@ -277,7 +277,7 @@ test("clicking the ✓ sent line of an Input reopens the answer to change and re
   await v.until("[Cancel]");
   v.type(" or so");
   await v.until("48h or so");
-  v.click("[Send]", { below: "TTL はどれくらい?" });
+  v.click("[Send]", { below: "Ｗｈｉｃｈ TTL?" });
   await v.until("✓ sent: 48h or so");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "48h or so" }]);
 });
@@ -300,13 +300,13 @@ test("footer Ask opens a box whose Send asks the agent", async () => {
   const { t, v } = await open(THREE, "Target words");
   v.click("[Ask]");
   await v.until("[Cancel]");
-  v.type("なぜ?");
-  await v.until("なぜ?");
+  v.type("ＷＨＹ?");
+  await v.until("ＷＨＹ?");
   v.click("[Send]");
   const [ask, ...rest] = await t.pollFeedback();
   expect(rest).toEqual([]);
   expect(ask.kind).toBe("ask");
-  expect(ask.text).toBe("なぜ?");
+  expect(ask.text).toBe("ＷＨＹ?");
   expect(ask.statementId).toBeUndefined();
 });
 
@@ -353,7 +353,7 @@ test("clicking elsewhere leaves an Input field open with its text", async () => 
   const s = await v.until((x) => focusedRows(x).includes(rowOf(x, "Plain words")));
   expect(s).toContain("a week");
   expect(t.feedback()).toEqual([]);
-  v.click("[Send]", { below: "TTL はどれくらい?" });
+  v.click("[Send]", { below: "Ｗｈｉｃｈ TTL?" });
   await v.until("✓ sent: a week");
   expect(await t.pollFeedback()).toMatchObject([{ kind: "input", statementId: "ttl", text: "a week" }]);
 });

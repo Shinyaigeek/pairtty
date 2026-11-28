@@ -220,7 +220,7 @@ for (const cols of [40, 41]) {
   test(`wide characters count as two cells when wrapping in a ${cols}-column pane`, async () => {
     const t = box.current;
     const v = await commentBox(t, { cols });
-    const text = "日本語".repeat(20);
+    const text = "ＷＩＤＥ".repeat(15);
     v.type(text);
     const s = await v.until((x) => rows(x).join("") === text);
     const r = rows(s);
@@ -239,9 +239,9 @@ for (const cols of [40, 41]) {
 test("the terminal caret sits after typed wide characters, two cells each", async () => {
   const t = box.current;
   const v = await commentBox(t);
-  v.type("ここは日本語");
-  await v.until("ここは日本語");
-  const at = v.locate("ここは日本語");
+  v.type("ＯＮＥＴＷＯ");
+  await v.until("ＯＮＥＴＷＯ");
+  const at = v.locate("ＯＮＥＴＷＯ");
   expect(v.modes().cursor).toBe(true);
   expect(v.caret()).toEqual({ x: at.x - 1 + 12, y: at.y - 1 });
 });
@@ -249,9 +249,9 @@ test("the terminal caret sits after typed wide characters, two cells each", asyn
 test("the caret counts narrow and wide characters by their own widths", async () => {
   const t = box.current;
   const v = await commentBox(t);
-  v.type("a日b");
-  await v.until("a日b");
-  const at = v.locate("a日b");
+  v.type("aＷb");
+  await v.until("aＷb");
+  const at = v.locate("aＷb");
   const y = at.y - 1;
   const start = at.x - 1;
   expect(v.caret()).toEqual({ x: start + 4, y });
@@ -267,8 +267,8 @@ test("the caret counts narrow and wide characters by their own widths", async ()
 
 for (const [cols, what, text] of [
   [60, "a row exactly full of narrow characters", "x".repeat(50)],
-  [60, "a row exactly full of wide characters", "日".repeat(25)],
-  [61, "a row one cell short of full of wide characters", "日".repeat(25)],
+  [60, "a row exactly full of wide characters", "Ｗ".repeat(25)],
+  [61, "a row one cell short of full of wide characters", "Ｗ".repeat(25)],
 ] as const) {
   test(`after ${what} the caret is where the next character lands`, async () => {
     const t = box.current;
@@ -307,7 +307,7 @@ const LEFT6 = K("Left", "Left", "Left", "Left", "Left", "Left");
 const EDITS: [string, Step[], string][] = [
   ["Left moves back one character", [T("hello"), K("Left", "Left"), T("X")], "helXlo"],
   ["Right moves forward one character", [T("hello"), K("Left", "Left", "Left", "Right"), T("X")], "helXlo"],
-  ["Left and Right step over a wide character whole", [T("日本語"), K("Left", "Left", "Right"), T("X")], "日本X語"],
+  ["Left and Right step over a wide character whole", [T("ＡＢＣ"), K("Left", "Left", "Right"), T("X")], "ＡＢXＣ"],
   ["Home moves to the start of the line", [T("hello"), K("Home"), T("X")], "Xhello"],
   ["End moves to the end of the line", [T("hello"), K("Home", "End"), T("X")], "helloX"],
   ["Ctrl-A moves to the start of the line", [T("hello"), K("C-a"), T("X")], "Xhello"],
@@ -316,10 +316,10 @@ const EDITS: [string, Step[], string][] = [
   ["End stays on the current line of several", [T("ab"), K("C-j"), T("cd"), K("Left", "Left", "Left", "Left", "End"), T("X")], "abX\ncd"],
   ["Backspace deletes the character before the caret", [T("hello"), K("BSpace", "BSpace"), T("X")], "helX"],
   ["Backspace works mid-text", [T("hello"), K("Left", "BSpace")], "helo"],
-  ["Backspace deletes a wide character whole", [T("日本語"), K("BSpace"), T("X")], "日本X"],
+  ["Backspace deletes a wide character whole", [T("ＡＢＣ"), K("BSpace"), T("X")], "ＡＢX"],
   ["Backspace deletes an emoji whole", [T("a😀"), K("BSpace"), T("X")], "aX"],
   ["Delete deletes the character after the caret", [T("hello"), K("Home", "DC"), T("X")], "Xello"],
-  ["Delete deletes a wide character whole", [T("日本語"), K("Home", "DC"), T("X")], "X本語"],
+  ["Delete deletes a wide character whole", [T("ＡＢＣ"), K("Home", "DC"), T("X")], "XＢＣ"],
   ["Ctrl-W deletes the word before the caret", [T("one two three"), K("C-w"), T("X")], "one two X"],
   ["Ctrl-W takes the spaces after that word with it", [T("one two  "), K("C-w"), T("X")], "one X"],
   ["Ctrl-W deletes only up to the caret inside a word", [T("one two"), K("Left", "Left", "C-w"), T("X")], "one Xwo"],
@@ -367,24 +367,24 @@ test("Up and Down move between wrapped rows, keeping the column", async () => {
   expect((await t.onlyFeedback()).text).toBe(text.slice(0, at) + "X" + text.slice(at));
 });
 
-test("a typed Japanese comment survives a character split across two reads", async () => {
+test("a typed wide-character comment survives a character split across two reads", async () => {
   const t = box.current;
   const v = await commentBox(t);
-  v.type("ここは");
-  await v.until("ここは");
-  v.bytes("e6", "97");
+  v.type("ＯＮＥ");
+  await v.until("ＯＮＥ");
+  v.bytes("ef", "bc");
   await Bun.sleep(SEPARATE_READS_MS);
   expect(v.screen()).not.toContain("�");
-  v.bytes("a5");
-  v.type("本語");
-  await v.until("ここは日本語");
+  v.bytes("b4");
+  v.type("ＷＯ");
+  await v.until("ＯＮＥＴＷＯ");
   const s = v.screen();
   expect(s).not.toContain("�");
-  const at = v.locate("ここは日本語");
+  const at = v.locate("ＯＮＥＴＷＯ");
   expect(v.caret()).toEqual({ x: at.x - 1 + 12, y: at.y - 1 });
-  expect(s).toContain("ここは日本語");
+  expect(s).toContain("ＯＮＥＴＷＯ");
   v.keys("Enter");
-  expect((await t.onlyFeedback()).text).toBe("ここは日本語");
+  expect((await t.onlyFeedback()).text).toBe("ＯＮＥＴＷＯ");
 });
 
 test("a paste with line breaks and command keys arrives in one piece and sends nothing until Enter", async () => {
@@ -436,7 +436,7 @@ test("a paste goes in at the caret", async () => {
 test("a large multi-line paste of wide characters, split by the terminal into many reads, arrives whole and unsent", async () => {
   const t = box.current;
   const v = await commentBox(t, { cols: 80 });
-  const text = Array.from({ length: 500 }, (_, i) => `日本語のテキスト${i}`).join("\n");
+  const text = Array.from({ length: 500 }, (_, i) => `ＷＩＤＥＬＩＮＥ${i}`).join("\n");
   v.paste(text);
   v.keys("Enter");
   expect((await t.onlyFeedback()).text).toBe(text);
@@ -445,15 +445,15 @@ test("a large multi-line paste of wide characters, split by the terminal into ma
 test("a paste with a line break into a single-line Input stays on one line and sends once", async () => {
   const t = box.current;
   const v = await inputBox(t, false);
-  v.paste("二日\nくらい");
-  await v.until("くらい");
+  v.paste("ＴＷＯ\nＤＡＹＳ");
+  await v.until("ＤＡＹＳ");
   expect(t.feedback()).toEqual([]);
   v.keys("Enter");
   const { text, kind } = await t.onlyFeedback();
   expect(kind).toBe("input");
   expect(text).not.toContain("\n");
-  expect(text.startsWith("二日")).toBe(true);
-  expect(text.endsWith("くらい")).toBe(true);
+  expect(text.startsWith("ＴＷＯ")).toBe(true);
+  expect(text.endsWith("ＤＡＹＳ")).toBe(true);
 });
 
 test("Tab moves on from a box and leaves it open with its text; coming back continues it", async () => {

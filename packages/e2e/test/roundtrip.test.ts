@@ -117,11 +117,11 @@ test("MCP: an Input answered with the mouse comes back as input feedback", async
   const reply = m.tool("await_feedback", { timeout_s: 15 });
   v.click("e.g. 24h");
   await v.until("[Send]");
-  v.type("二日");
-  await v.until("二日");
+  v.type("ＴＷＯ");
+  await v.until("ＴＷＯ");
   v.click("[Send]", { below: "What TTL?" });
   expect(jsonLines((await reply).text)).toEqual([
-    { docId: doc, statementId: "ttl", statement: 'ttl = Input("What TTL?", "e.g. 24h")', kind: "input", text: "二日", at: expect.any(String) },
+    { docId: doc, statementId: "ttl", statement: 'ttl = Input("What TTL?", "e.g. 24h")', kind: "input", text: "ＴＷＯ", at: expect.any(String) },
   ]);
 });
 
@@ -135,10 +135,10 @@ test("MCP: a comment on a statement, typed with keys, carries that statement's i
   const reply = m.tool("await_feedback", { timeout_s: 15 });
   v.keys("Tab", "c");
   await v.until("Enter send");
-  v.type("ここは 5k です");
+  v.type("ｈｅｒｅ ｉｔ ｉｓ 5k");
   v.keys("Enter");
   expect(jsonLines((await reply).text)).toEqual([
-    { docId: doc, statementId: "context", statement: 'context = Text("~2k writes/s")', kind: "comment", text: "ここは 5k です", at: expect.any(String) },
+    { docId: doc, statementId: "context", statement: 'context = Text("~2k writes/s")', kind: "comment", text: "ｈｅｒｅ ｉｔ ｉｓ 5k", at: expect.any(String) },
   ]);
 });
 

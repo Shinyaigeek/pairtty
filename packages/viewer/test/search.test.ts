@@ -15,11 +15,11 @@ test("matches ignore case, do not overlap, and name their line and content cells
 });
 
 test("a match on wide characters covers two cells each", () => {
-  expect(findMatches(["x 日本語 y"], "日本語")).toEqual([{ line: 0, from: 2, to: 8 }]);
+  expect(findMatches(["x １２３ y"], "１２３")).toEqual([{ line: 0, from: 2, to: 8 }]);
 });
 
 test("a word split by an SGR sequence still matches, at the cells it is drawn on", () => {
-  expect(findMatches(["\x1b[1m日\x1b[31mne\x1b[0medle"], "NEEDLE")).toEqual([{ line: 0, from: 2, to: 8 }]);
+  expect(findMatches(["\x1b[1m１\x1b[31mne\x1b[0medle"], "NEEDLE")).toEqual([{ line: 0, from: 2, to: 8 }]);
 });
 
 test("adjacent matches are both drawn in reverse video, and the current one in bold as well", () => {

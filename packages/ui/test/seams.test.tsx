@@ -6,7 +6,7 @@ import { charWidth } from "../src/text/width.model.ts";
 import { exampleFiles, ROOT } from "./helpers.ts";
 
 const REACT_LANG = join(ROOT, "node_modules/@openuidev/react-lang/dist");
-const program = `root = Stack([a, b])\na = T("日本語 hello")\nb = T("second")`;
+const program = `root = Stack([a, b])\na = T("ＷＩＤＥ hello")\nb = T("second")`;
 
 async function renderWith(mod: typeof import("@openuidev/react-lang")) {
   const { Box, Text } = await import("ink");
@@ -31,7 +31,7 @@ test("react-native, imported from inside react-lang, resolves to the Ink shim", 
 
 test("react-lang's Renderer draws statements through the shim", async () => {
   const out = await renderWith(await import("@openuidev/react-lang"));
-  expect(out).toBe("日本語 hello\nsecond");
+  expect(out).toBe("ＷＩＤＥ hello\nsecond");
 });
 
 test("the web build still wraps output in <div>, which Ink drops (why the seam exists)", async () => {

@@ -132,7 +132,7 @@ tail = Text("tail text")`,
   expect(stops).toEqual(order);
 });
 
-test("c comments on the focused statement, Japanese text intact", async () => {
+test("c comments on the focused statement, wide text intact", async () => {
   const t = box.current;
   const id = draw(t, { file: example("interactive") });
   const v = t.viewer();
@@ -142,14 +142,14 @@ test("c comments on the focused statement, Japanese text intact", async () => {
   expect(marked(s).join(" ")).toContain("session data");
   v.keys("c");
   await caretShown(v);
-  v.type("ここは 2k writes/s じゃなくて 5k です");
+  v.type("ｈｅｒｅ 2k writes/s ｉｓ ａｃｔｕａｌｌｙ 5k");
   v.keys("Enter");
   expect(await t.onlyFeedback()).toEqual({
     docId: id,
     statementId: "context",
     statement: 'context = Text("I need a store for **session data**: ~2k writes/s, 24h TTL, losing a few seconds on crash is fine.")',
     kind: "comment",
-    text: "ここは 2k writes/s じゃなくて 5k です",
+    text: "ｈｅｒｅ 2k writes/s ｉｓ ａｃｔｕａｌｌｙ 5k",
     title: "Pick a database",
     at: FEEDBACK_AT,
   });
