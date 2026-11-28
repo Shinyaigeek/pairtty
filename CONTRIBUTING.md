@@ -23,9 +23,10 @@ The [Development](README.md#development) section of the README explains each scr
 2. Keep the pull request to one change. A fix and an unrelated cleanup go in two pull requests.
 3. If the change touches code, add an ADR in `docs/adr`. [docs/adr/README.md](docs/adr/README.md) has the template. One paragraph is often enough.
 4. Write a comment only for a reason the code cannot show: a constraint from outside the code, or a trap that looks like a bug but is deliberate. Say everything else with names, types and tests ([ADR 0042](docs/adr/0042-a-comment-holds-only-a-reason-the-code-cannot-show.md)).
-5. If the change is visible to users, add a CHANGELOG entry under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
-6. If the change alters what a component draws, run `bun run golden` and commit the updated files under `packages/ui/test/golden`.
-7. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
+5. Name a new source file after its role (`x.model.ts`, `x.repository.ts`, `x.view.tsx`, `x.usecase.ts`, `x.command.ts`). `bun run lint` fails on an import against the direction in the README's [Roles](README.md#roles) table, and its message names the fix.
+6. If the change is visible to users, add a CHANGELOG entry under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+7. If the change alters what a component draws, run `bun run golden` and commit the updated files under `packages/ui/test/golden`.
+8. Run `bun run lint`, `bun run fmt:check`, `bun run typecheck` and `bun run test` before you push. CI runs the same, plus the e2e suite against the compiled binary.
 
 Pull requests are rebase-merged, so keep the history clean and write commit messages that say what changed and why.
 

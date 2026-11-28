@@ -53,17 +53,17 @@ Known hole, kept as `SleepLate.cfg` (violates `NoLossOnCancel`, 8 states): the v
 
 ## Model and code
 
-| Model action | Code                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| `Send`       | `appendFeedback` from the viewer                                                                  |
-| `CliTake`    | `pairtty feedback --wait` in `cli.ts`: `waitFeedback` with no signal peeks and claims in one task |
-| `SendCall`   | the client writes a `tools/call` of `await_feedback`                                              |
-| `SendCancel` | the client writes `notifications/cancelled` for it                                                |
-| `ReadLine`   | one line of a stdin chunk in `runMcp`; a call runs `waitFeedback` up to its first `await`         |
-| `WakeSleep`  | the `Bun.sleep(1)` timer: `signal.aborted`, then `takeFeedback(ch)`                               |
-| `WakePoll`   | the `Bun.sleep(100)` poll timer: `signal.aborted`, the peek, and the deadline                     |
-| `Respond`    | the promise callbacks after the call settles: `send` unless `cancelled.signal.aborted`            |
-| `Receive`    | the client reads the answer, and ignores it if it cancelled the request                           |
+| Model action | Code                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `Send`       | `appendFeedback` from the viewer                                                                          |
+| `CliTake`    | `pairtty feedback --wait` in `cli.command.ts`: `waitFeedback` with no signal peeks and claims in one task |
+| `SendCall`   | the client writes a `tools/call` of `await_feedback`                                                      |
+| `SendCancel` | the client writes `notifications/cancelled` for it                                                        |
+| `ReadLine`   | one line of a stdin chunk in `runMcp`; a call runs `waitFeedback` up to its first `await`                 |
+| `WakeSleep`  | the `Bun.sleep(1)` timer: `signal.aborted`, then `takeFeedback(ch)`                                       |
+| `WakePoll`   | the `Bun.sleep(100)` poll timer: `signal.aborted`, the peek, and the deadline                             |
+| `Respond`    | the promise callbacks after the call settles: `send` unless `cancelled.signal.aborted`                    |
+| `Receive`    | the client reads the answer, and ignores it if it cancelled the request                                   |
 
 `WakeSleep` waits until a cancel that was on stdin when the sleep began has been read. That is an assumption about Bun's event loop: it polls for input before it runs a timer armed after the input arrived. Without it, `Sleep.cfg` fails in 7 states, with the cancel on stdin unread while the 1 ms timer fires. The pipe test checks the assumption on Bun 1.4: a child process writes to a pipe while the test blocks its thread, then the test starts the wait in the same task, and the wait returns no items.
 

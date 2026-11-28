@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
@@ -60,3 +61,64 @@ for (const pkg of packageNames) {
     expect(violations).toEqual([]);
   });
 }
+
+const ROLES = ["model", "repository", "view", "usecase", "command"] as const;
+type Role = (typeof ROLES)[number];
+const MAY_IMPORT: Record<Role, readonly Role[]> = {
+  model: ["model"],
+  repository: ["model", "repository"],
+  view: ["model", "view"],
+  usecase: ["model", "repository", "view", "usecase"],
+  command: ROLES,
+};
+const TOUCHES_THE_WORLD: readonly Role[] = ["repository", "command"];
+const ROLE_PACKAGES = ["store", "ui", "viewer", "cli"];
+// A bundler shim stands in for another package under the file name tsconfig.json gives it, so it carries no role.
+const shims = () =>
+  Object.values(JSON.parse(readFileSync(join(ROOT, "tsconfig.json"), "utf8")).compilerOptions.paths as Record<string, string[]>)
+    .flat()
+    .filter((p) => p.startsWith("./packages/"))
+    .map((p) => p.slice(2));
+
+test("every source file is named after one role, except the bundler shims tsconfig.json points at", () => {
+  expect(shims().sort()).toEqual(["packages/ui/src/ink/devtools-stub.ts", "packages/ui/src/ink/native.tsx", "packages/ui/src/ink/string-width.ts"]);
+  const named = new RegExp(`^[^.]+\\.(${ROLES.join("|")})\\.tsx?$`);
+  const unnamed = ROLE_PACKAGES.flatMap((pkg) => [...new Bun.Glob(`packages/${pkg}/src/**/*`).scanSync(ROOT)])
+    .filter((f) => !shims().includes(f) && !named.test(f.split("/").at(-1)!))
+    .sort();
+  expect(unnamed).toEqual([]);
+});
+
+test("oxlint reports each import against the role direction, and each use of the world outside a repository or a command", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pairtty-roles-"));
+  try {
+    const src = join(dir, "packages/fixture/src");
+    mkdirSync(src, { recursive: true });
+    copyFileSync(join(ROOT, ".oxlintrc.json"), join(dir, ".oxlintrc.json"));
+    const expected: string[] = [];
+    const write = (name: string, source: string, rules: string[]) => {
+      writeFileSync(join(src, name), source);
+      expected.push(...rules.map((rule) => `${name} ${rule}`));
+    };
+    for (const from of ROLES) {
+      for (const to of ROLES)
+        write(`${from}-imports-${to}.${from}.ts`, `import "./other.${to}.ts";\n`, MAY_IMPORT[from].includes(to) ? [] : ["eslint(no-restricted-imports)"]);
+      const pure = !TOUCHES_THE_WORLD.includes(from);
+      write(`${from}-reads-a-file.${from}.ts`, `import "node:fs";\n`, pure ? ["eslint(no-restricted-imports)"] : []);
+      write(`${from}-reads-the-process.${from}.ts`, `export const cwd = process.cwd();\n`, pure ? ["eslint(no-restricted-globals)"] : []);
+      write(`${from}-calls-bun.${from}.ts`, `export const bun = Bun.version;\n`, pure ? ["eslint(no-restricted-globals)"] : []);
+    }
+    write("subpath.model.ts", `import "@pairtty/store/doc/doc.repository";\n`, ["eslint(no-restricted-imports)"]);
+    write("type-only.model.ts", `import type { Doc } from "./other.repository.ts";\nexport type D = Doc;\n`, ["eslint(no-restricted-imports)"]);
+    write("dynamic.model.ts", `export const later = () => import("./other.repository.ts");\n`, ["eslint(no-restricted-imports)"]);
+    write("component.view.tsx", `import "./other.usecase.ts";\n`, ["eslint(no-restricted-imports)"]);
+
+    const run = Bun.spawnSync([join(ROOT, "node_modules/.bin/oxlint"), "-c", ".oxlintrc.json", "--format", "json", "."], { cwd: dir });
+    const { diagnostics } = JSON.parse(run.stdout.toString()) as { diagnostics: { filename: string; code: string; message: string; help: string }[] };
+    expect(diagnostics.map((d) => `${d.filename.split("/").at(-1)} ${d.code}`).sort()).toEqual(expected.sort());
+    const fix = (d: { code: string; message: string; help: string }) => (d.code === "eslint(no-restricted-globals)" ? d.message : d.help);
+    expect(diagnostics.filter((d) => !/\b(Move|Take|Read|Call) /.test(fix(d))).map(fix)).toEqual([]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
