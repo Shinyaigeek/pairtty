@@ -14,6 +14,9 @@ export const TARGETS = [
 ] as const;
 export type Target = (typeof TARGETS)[number];
 
+const NOTICES = ["LICENSE", "THIRD_PARTY_LICENSES.md"];
+const copyNotices = (dir: string) => NOTICES.forEach((f) => copyFileSync(join(ROOT, f), join(dir, f)));
+
 export const platformPackageName = (t: Target) => assetName(t.os, t.arch)!;
 
 export function platformManifest(t: Target, version: string) {
@@ -26,7 +29,7 @@ export function platformManifest(t: Target, version: string) {
     homepage: HOMEPAGE,
     os: [t.os],
     cpu: [t.arch],
-    files: ["bin"],
+    files: ["bin", ...NOTICES],
   };
 }
 
@@ -43,7 +46,7 @@ export function wrapperManifest(version: string) {
     bin: { pairtty: "bin/pairtty.js" },
     engines: { node: ">=18" },
     optionalDependencies: Object.fromEntries(TARGETS.map((t) => [platformPackageName(t), version])),
-    files: ["bin"],
+    files: ["bin", ...NOTICES],
   };
 }
 
@@ -66,6 +69,7 @@ export function writePackages(assets: string, out: string, version: string): str
     mkdirSync(join(dir, "bin"), { recursive: true });
     copyFileSync(bin, join(dir, "bin", "pairtty"));
     chmodSync(join(dir, "bin", "pairtty"), 0o755);
+    copyNotices(dir);
     writeFileSync(join(dir, "package.json"), JSON.stringify(platformManifest(t, version), null, 2) + "\n");
     dirs.push(dir);
   }
@@ -73,7 +77,7 @@ export function writePackages(assets: string, out: string, version: string): str
   mkdirSync(join(wrapper, "bin"), { recursive: true });
   copyFileSync(join(ROOT, "packages/npm/launcher.js"), join(wrapper, "bin", "pairtty.js"));
   chmodSync(join(wrapper, "bin", "pairtty.js"), 0o755);
-  copyFileSync(join(ROOT, "LICENSE"), join(wrapper, "LICENSE"));
+  copyNotices(wrapper);
   writeFileSync(join(wrapper, "README.md"), WRAPPER_README);
   writeFileSync(join(wrapper, "package.json"), JSON.stringify(wrapperManifest(version), null, 2) + "\n");
   dirs.push(wrapper);

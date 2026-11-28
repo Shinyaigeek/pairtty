@@ -9,6 +9,8 @@ on:
       - install.sh
       - scripts/build.ts
       - scripts/npm-pack.ts
+      - scripts/licenses.ts
+      - THIRD_PARTY_LICENSES.md
       - packages/npm/**
       - .claude-plugin/**
 
@@ -82,7 +84,7 @@ jobs:
           merge-multiple: true
       - name: Pack the npm tarballs from the four binaries, so the release carries them too
         run: bun scripts/npm-pack.ts out out/npm
-      - run: gh release create "$GITHUB_REF_NAME" out/pairtty-* out/npm/*.tgz --repo "$GITHUB_REPOSITORY" --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" out/pairtty-* out/npm/*.tgz THIRD_PARTY_LICENSES.md --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
 
