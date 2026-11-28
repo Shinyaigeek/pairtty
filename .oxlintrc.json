@@ -2,5 +2,98 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
     "no-control-regex": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["packages/*/src/**/*.model.ts", "packages/*/src/**/*.model.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "\\.(repository|view|usecase|command)(\\.tsx?)?$",
+                "message": "A model imports only models. Move the shared type or pure function into a .model.ts file, or pass the value in from the caller."
+              },
+              {
+                "regex": "^(node:)?(fs|os|child_process|net)(/.*)?$|^bun$",
+                "message": "A model does not touch the world. Move this call into a .repository.ts file and pass its result in."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "process", "message": "A model does not touch the world. Read `process` in a .repository.ts file and pass the value in." },
+          { "name": "Bun", "message": "A model does not touch the world. Call `Bun` in a .repository.ts file and pass the value in." }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/**/*.view.ts", "packages/*/src/**/*.view.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "\\.(repository|usecase|command)(\\.tsx?)?$",
+                "message": "A view imports only models and views. Take the value as an argument or a prop from the usecase or command that draws this view."
+              },
+              {
+                "regex": "^(node:)?(fs|os|child_process|net)(/.*)?$|^bun$",
+                "message": "A view does not touch the world. Move this call into a .repository.ts file and pass its result in."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "process", "message": "A view does not touch the world. Read `process` in a .repository.ts file and pass the value in." },
+          { "name": "Bun", "message": "A view does not touch the world. Call `Bun` in a .repository.ts file and pass the value in." }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/**/*.repository.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "\\.(view|usecase|command)(\\.tsx?)?$",
+                "message": "A repository imports only models and repositories. Move the logic that needs this import into a .usecase.ts file that calls the repository."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/**/*.usecase.ts", "packages/*/src/**/*.usecase.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "\\.command(\\.tsx?)?$",
+                "message": "Only a command imports a command. Move what this usecase needs out of the command into a model, a repository or a usecase."
+              },
+              {
+                "regex": "^(node:)?(fs|os|child_process|net)(/.*)?$|^bun$",
+                "message": "A usecase reaches the world only through a repository. Move this call into a .repository.ts file and call that."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "process", "message": "A usecase reaches the world only through a repository. Read `process` in a .repository.ts file and call that." },
+          { "name": "Bun", "message": "A usecase reaches the world only through a repository. Call `Bun` in a .repository.ts file and call that." }
+        ]
+      }
+    }
+  ]
 }

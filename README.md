@@ -262,16 +262,16 @@ export const Progress = pairtty(
 
 The zod schema is the single source. lang-core validates positional arguments against it, pairtty re-checks nested values with it, and `pairtty guide` prints it. The positional order is the key order of `z.object`. The tests then hold the component to the rest of the contract: its example must validate, some file in `examples/` must use it, and every example must render within 40, 80 and 160 cells with wide characters counted as 2. `bun run golden` writes the new golden text.
 
-What a component can use, all in `packages/ui/src/context.view.tsx` and `packages/ui/src/ink/`:
+What a component can use, all in `packages/ui/src/context.view.tsx` and `packages/ui/src/ink/`. A component is a view, so it imports only models and other views:
 
 - `useWidth()` is the cell width the component draws into. Ink only knows widths after layout, so containers that split space (`Row`, `Card`, `KV`) set it for their children with `<WithWidth width={n}>`.
 - `<Para text prefix indent>` wraps a paragraph with **bold**, `code` and _em_ markup (a backslash before a marker writes it literally), breaking Japanese between any two characters. Ink's own `<Text>` wrapping only breaks at spaces and keeps a leading space on wrapped lines.
 - `<Lines lines>` draws pre-laid-out styled lines. Flow, the charts, Table, Tree, Code and Diff are pure text renderers (`packages/ui/src/text/`) wrapped this way, because a layered graph layout or a braille plot is not something Ink's flexbox helps with.
-- `useRenderOpts()` gives the doc's `baseDir`, whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
+- `useRenderOpts()` gives the doc's `baseDir`, `files` (the only way a component reads a file: `files.exists(path)` and `files.pngSize(path)`), whether the terminal shows kitty images (and its cell size), and `local(statementId)`, the viewer's interactive state for that statement.
 - An interactive component also passes `interactive: { init, key, click, hint }` in its `pairtty()` metadata. The viewer routes keys to the focused statement through `key`. For the mouse, the component wraps each clickable part in `<Hit id={statementId} action="...">` (`packages/ui/src/context.view.tsx`). Hit reports its cells from the layout, and a click there calls `click(props, state, action, typed)`. `Choice` is the example: its options are `option:<i>` and its button is `send`.
 - A component that asks for free text passes `field: (props) => ({ placeholder, multiline })` instead. The viewer draws its text field under the statement and sends the answer as `input` feedback. The component reads `{ sent }` from `local` to show the answer. `Input` is the one example.
 - An interactive component can also open a one-line field of its own. Its `interactive.field(props)` gives the placeholder, a step returns `field: { open: text }` or `field: "close"`, and `key` and `click` get the field's text while it is open. The field's Send and Enter arrive as the click `send`. `Choice`'s other option works this way.
-- A `check(props, { baseDir })` in the metadata rejects what a schema cannot, at `show` time.
+- A `check(props, { baseDir, files })` in the metadata rejects what a schema cannot, at `show` time.
 
 Every statement is wrapped in an anchor (`packages/ui/src/registry.view.tsx`) that reads its row range from Ink's Yoga layout. The viewer uses those boxes for Tab focus, clicks, hover, the focus gutter and comments, so a component author does nothing for them.
 
@@ -403,7 +403,7 @@ PAIRTTY_BIN=$PWD/dist/pairtty bun run e2e   # the same suite against the compile
 bun run herdr-kitty                  # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
 bun run bench                        # the numbers above (run `bun run build` first)
 bun run typecheck
-bun run lint                         # oxlint; warnings fail it
+bun run lint                         # oxlint; warnings fail it, and so does an import against the role direction below
 bun run fmt                          # oxfmt rewrites code and JSON in place (`bun run fmt:check` only checks, as CI does)
 ```
 
@@ -421,13 +421,27 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 @pairtty/store  <-  @pairtty/ui  <-  @pairtty/viewer  <-  pairtty (packages/cli)
 ```
 
-- `packages/store` is the filesystem bus and the `Doc` and `Feedback` types. `prune.ts` decides what `pairtty prune` removes, as a pure function over a listing of the sessions.
-- `packages/ui` is the language and the components. `registry.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang.ts` is validation: lang-core, zod, component checks, line numbers and hints. `config.ts` parses the `[components]` config section into the components an agent may call, and `expand.ts` expands custom components. `render.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers, the Markdown block parser and the width table. `kitty.ts` is the kitty placeholder encoding.
-- `packages/viewer` is the viewer. `state.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.ts` is the text field, `keys.ts` parses raw input, and `tui.ts` is the only part that touches the terminal.
-- `packages/cli` is the `pairtty` command: `cli.ts`, `mcp.ts` the MCP server, and `show.ts`, which both use to validate and store a doc. `config.ts` finds and reads the config file, and `panes.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update.ts` is `pairtty update`, and `version.ts` compares versions and finds the plugin's.
+- `packages/store` is the filesystem bus. `session/`, `doc/` and `feedback/` each hold a model (the types and what is pure) and a repository (the files under `~/.pairtty`), `viewers.repository.ts` is the registry of running viewers, and `home.repository.ts` is where the files live and how one is written whole. `prune/` decides what `pairtty prune` removes as a pure function over a listing of the sessions (`prune.model.ts`), lists and removes the files (`prune.repository.ts`), and joins the two (`prune.usecase.ts`).
+- `packages/ui` is the language and the components. `registry.view.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang/` is validation: `lang.model.ts` scans a program for line numbers and hints, and `lang.usecase.ts` runs lang-core, zod and the component checks. `config/` parses the `[components]` config section into the components an agent may call, and `expand.model.ts` expands custom components. `render/render.view.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers, the Markdown block parser and the width table. `kitty.model.ts` is the kitty placeholder encoding, `palette.model.ts` the two themes, and `image.repository.ts` the only file in the package that opens a file.
+- `packages/viewer` is the viewer. `state/state.model.ts` is the state, and `state/state.usecase.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `doc.view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.view.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.model.ts` is the text field and `keys.model.ts` parses raw input. `tui.command.ts` is the loop, and with `terminal.repository.ts` the only part that touches the terminal.
+- `packages/cli` is the `pairtty` command: `cli.command.ts`, `mcp.command.ts` the MCP server, and `show/show.usecase.ts`, which both use to validate and store a doc. `config/` finds, reads and checks the config file, and `panes/panes.repository.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update/` is `pairtty update`, and `version/` compares versions and finds the plugin's.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
 
-A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module.
+A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module, and its subpath keeps the role suffix (`@pairtty/store/doc/doc.repository`) so the lint below can read it.
+
+### Roles
+
+Every source file in the four packages above `e2e` ends in the role it plays, and a role imports only the roles in its row ([ADR 0043](docs/adr/0043-a-file-name-ends-in-its-role-and-roles-import-one-way.md)). `bun run lint` fails on an import against the table, with a message that names the fix.
+
+| Role       | File              | Holds                                                                                                    | May import                             |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| model      | `x.model.ts`      | types and pure functions                                                                                 | model                                  |
+| repository | `x.repository.ts` | the only code that touches the world: files, the environment, the network, child processes, the terminal | model, repository                      |
+| view       | `x.view.ts(x)`    | what is drawn: Ink components, frames, ANSI, text for the user                                           | model, view                            |
+| usecase    | `x.usecase.ts`    | one operation, or the logic of one actor; it calls repositories, models and views                        | model, repository, view, usecase       |
+| command    | `x.command.ts`    | a process entry point and its wiring: the CLI, the MCP server, the viewer loop                           | every role; only a command imports one |
+
+A model, a view and a usecase import no `node:fs`, `node:os`, `node:child_process`, `node:net` or `bun`, and use no `process` or `Bun` global. A view that needs a file gets it passed in, as `Image` gets `files` from the render options. A noun with files of more than one role has a directory (`doc/doc.model.ts`, `doc/doc.repository.ts`); a noun with one file stays flat. The three shims under `packages/ui/src/ink` that `tsconfig.json` points at keep the names of the packages they stand in for.
 
 ## Limits
 

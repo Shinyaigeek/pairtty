@@ -24,7 +24,7 @@ checks:
 
 ## Context
 
-Every pairtty process of one agent has to write to the same directory under `~/.pairtty`. `render_ui` from the MCP server writes docs there, and `pairtty feedback` or `await_feedback` takes the user's answers from there. The CLI and the MCP server are separate processes. Claude Code starts the MCP server once, and starts the CLI from its Bash tool for each command. Both pick the session with `agentSessionName` in `cli.ts`, at start. The name is `--session`, else `PAIRTTY_SESSION`, else the first of `PANE_VARS` that is set (`HERDR_PANE_ID`, `TMUX_PANE`, `ZELLIJ_PANE_ID`, `WEZTERM_PANE`, `KITTY_WINDOW_ID`), else `claude-<pid>` of the nearest `claude` ancestor, else `default`. Characters other than letters, digits, `.`, `_` and `-` become `_`. Both processes inherit the agent's environment and descend from the same Claude Code process, so they get the same name.
+Every pairtty process of one agent has to write to the same directory under `~/.pairtty`. `render_ui` from the MCP server writes docs there, and `pairtty feedback` or `await_feedback` takes the user's answers from there. The CLI and the MCP server are separate processes. Claude Code starts the MCP server once, and starts the CLI from its Bash tool for each command. Both pick the session with `agentSessionName` in `cli.command.ts`, at start. The name is `--session`, else `PAIRTTY_SESSION`, else the first of `PANE_VARS` that is set (`HERDR_PANE_ID`, `TMUX_PANE`, `ZELLIJ_PANE_ID`, `WEZTERM_PANE`, `KITTY_WINDOW_ID`), else `claude-<pid>` of the nearest `claude` ancestor, else `default`. Characters other than letters, digits, `.`, `_` and `-` become `_`. Both processes inherit the agent's environment and descend from the same Claude Code process, so they get the same name.
 
 Two agents in different panes should get different names. Otherwise one agent's docs appear in the other's viewer, and the user's answer to one agent can reach the other.
 
@@ -38,10 +38,10 @@ Two agents in different panes should get different names. Otherwise one agent's 
 
 The name stays as it is. The collisions above are an open hole.
 
-| Property   | Where it is guaranteed                                                        | Result                                    |
-| ---------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
-| Agreement  | `cli.ts` calls `agentSessionName` for every command, `pairtty mcp` among them | Holds while both see the same environment |
-| `Distinct` | The pane id of the first pane variable set                                    | Holds within one server; see Context      |
+| Property   | Where it is guaranteed                                                                | Result                                    |
+| ---------- | ------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Agreement  | `cli.command.ts` calls `agentSessionName` for every command, `pairtty mcp` among them | Holds while both see the same environment |
+| `Distinct` | The pane id of the first pane variable set                                            | Holds within one server; see Context      |
 
 ## Rejected designs
 

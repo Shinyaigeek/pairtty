@@ -80,7 +80,7 @@ The model leaves out `meta.json`, which `saveDoc` writes before the doc, in the 
 
 `quint/DocSession` is written at the granularity of whole calls: `show` is `showSource`, `replace` is `docToReplace` and, when it finds the doc, `showSource` with it, `clear` is `clearSession`, and `list` is `listDocs`. Docs are numbered in the order they were shown, and each holds its title and the show that created it. Its conformance test replays 200 traces of 15 steps through the real functions, and after each step compares every doc `listDocs` returns, in order, with its title and `createdAt`, and whether the replace was refused.
 
-Reverting each rule in `show.ts` line by line fails the conformance test: a replace that takes a new id, a replace that takes a new `createdAt`, and a `docToReplace` that does not refuse a missing id. The fixed-width counter is not reached by the conformance test, which never makes 37 ids in one millisecond; the `NewestLast` test guards it.
+Reverting each rule in `show.usecase.ts` line by line fails the conformance test: a replace that takes a new id, a replace that takes a new `createdAt`, and a `docToReplace` that does not refuse a missing id. The fixed-width counter is not reached by the conformance test, which never makes 37 ids in one millisecond; the `NewestLast` test guards it.
 
 Before the fix, the two `NoFailure` tests threw ENOENT, and the `NewestLast` test failed at the 36th id. The `NoTornRead` test, the conformance test and the `ClearIsFinal` test passed: they tie rules the code already kept, and the open hole.
 

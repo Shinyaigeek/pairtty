@@ -12,6 +12,7 @@ export function useRenderOpts(): RenderOpts {
   if (!opts) throw new Error("a pairtty component is drawn through renderDoc, which provides its render options");
   return opts;
 }
+
 export const useWidth = () => useContext(Width);
 
 export function Provide({ opts, collector, width, children }: { opts: RenderOpts; collector: Collector; width: number; children: ReactNode }) {
