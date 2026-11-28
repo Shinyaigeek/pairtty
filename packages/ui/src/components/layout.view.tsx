@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { useWidth, WithWidth } from "../context.view.tsx";
 import { Para } from "../ink/inline.view.tsx";
-import { color } from "../ink/lines.view.tsx";
+import { color } from "../palette.model.ts";
 import { pairtty } from "../library.model.ts";
 import { strWidth, truncate } from "../text/width.model.ts";
 

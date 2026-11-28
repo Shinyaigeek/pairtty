@@ -1,4 +1,5 @@
-import { check, type LangError } from "@pairtty/ui/lang/lang.usecase";
+import { check } from "@pairtty/ui/lang/lang.usecase";
+import type { LangError } from "@pairtty/ui/lang/lang.model";
 import { claimDailyPrune } from "@pairtty/store/prune/prune.repository";
 import { formatDuration } from "@pairtty/store/prune/prune.model";
 import { listDocs, loadDoc, newDocId, saveDoc } from "@pairtty/store/doc/doc.repository";

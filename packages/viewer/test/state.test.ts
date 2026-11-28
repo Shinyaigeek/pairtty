@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import type { Doc, DocId } from "@pairtty/store/doc/doc.model";
+import { imageFiles } from "@pairtty/ui/image.repository";
 import * as render from "@pairtty/ui/render/render.view";
 import type { Key } from "@pairtty/ui/library.model";
 import { frame, hitAt } from "../src/frame.view.ts";
@@ -26,7 +27,7 @@ const keys = (...ks: Key[]): Event[] => ks.map((key) => ({ type: "key", key }));
 const ch = (c: string): Key => ({ name: "char", ch: c });
 
 function loaded(): State {
-  const s0 = initial({ cols: 60, rows: 10, images: false, session: "t", pinned: true });
+  const s0 = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "t", pinned: true });
   const a = reduce(s0, { type: "docs", ids: ["d1" as DocId] });
   expect(a.effects).toEqual([{ type: "load", id: "d1" as DocId }]);
   return reduce(a.state, { type: "loaded", doc: doc("d1", SRC) }).state;
@@ -97,7 +98,7 @@ many = Choice("Also?", ["x", "y", "z"], true)
 ttl = Input("How long?", "e.g. 24h")`;
 
 function mouseDoc(src = MOUSE_SRC, cols = 60, rows = 40): State {
-  const s0 = initial({ cols, rows, images: false, session: "t", pinned: true });
+  const s0 = initial({ cols, rows, images: false, files: imageFiles, session: "t", pinned: true });
   const a = reduce(s0, { type: "docs", ids: ["d0", "d1"] as DocId[] }).state;
   return reduce(a, { type: "loaded", doc: doc("d1", src) }).state;
 }
@@ -517,7 +518,7 @@ test("a rewrite that pushes the open field box down keeps its caret on screen", 
 const info = (name: string, latest: string, viewer = false) => ({ name, label: `proj · ${name}`, latest: latest as DocId, viewer });
 
 test("an unpinned viewer adopts the latest session once, then stays put and badges others", () => {
-  const s0 = initial({ cols: 60, rows: 10, images: false, session: "default", pinned: false });
+  const s0 = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "default", pinned: false });
   const a = reduce(s0, { type: "sessions", list: [info("p2", "d2"), info("p1", "d1")] });
   expect(a.effects).toEqual([{ type: "switch", session: "p2" }]);
   expect(a.state.session).toBe("p2");
@@ -528,7 +529,7 @@ test("an unpinned viewer adopts the latest session once, then stays put and badg
 });
 
 test("s jumps to a session with new docs and clears the badge", () => {
-  let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
+  let s = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "p1", pinned: true });
   s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2"), info("p3", "d0")] }).state;
   s = reduce(s, { type: "sessions", list: [info("p3", "d4"), info("p1", "d1"), info("p2", "d2")] }).state;
   const r = reduce(s, { type: "key", key: ch("s") });
@@ -538,7 +539,7 @@ test("s jumps to a session with new docs and clears the badge", () => {
 });
 
 test("a session another viewer shows does not badge, and s goes to a fresh session first", () => {
-  let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
+  let s = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "p1", pinned: true });
   s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2", true), info("p3", "d0")] }).state;
   s = reduce(s, { type: "sessions", list: [info("p2", "d5", true), info("p1", "d1"), info("p3", "d0")] }).state;
   expect(stripAnsi(frame(s).lines[0]!)).not.toContain("●");
@@ -603,7 +604,7 @@ test("y copies the focused statement, or the whole doc with nothing focused; in 
 });
 
 test("clicking the session button in the header switches session", () => {
-  let s = initial({ cols: 60, rows: 10, images: false, session: "p1", pinned: true });
+  let s = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "p1", pinned: true });
   s = reduce(s, { type: "sessions", list: [info("p1", "d1"), info("p2", "d2")] }).state;
   const header = stripAnsi(frame(s).lines[0]!);
   const x = header.indexOf("⇄");
@@ -619,7 +620,7 @@ const HISTORY: Doc[] = [
   { ...doc("d3", SRC), createdAt: clockAt(23, 59) },
 ];
 function threeDocs(): State {
-  const s0 = initial({ cols: 80, rows: 10, images: false, session: "t", pinned: true });
+  const s0 = initial({ cols: 80, rows: 10, images: false, files: imageFiles, session: "t", pinned: true });
   const a = reduce(s0, { type: "docs", ids: ["d1", "d2", "d3"] as DocId[] }).state;
   return reduce(a, { type: "loaded", doc: HISTORY[2]! }).state;
 }
@@ -635,7 +636,7 @@ test("h lists the docs newest first with ● on the one on screen, and fills tim
   expect(listRows(filled)).toEqual(["▌ ● 23:59  hello", "    10:30  Second one", "    09:05  untitled"]);
   const again = drive(filled, keys({ name: "escape" }, ch("h")));
   expect(again.effects).toEqual([]);
-  const empty = initial({ cols: 60, rows: 10, images: false, session: "t", pinned: true });
+  const empty = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "t", pinned: true });
   expect(footerText(reduce(empty, { type: "key", key: ch("h") }).state)).toContain("no docs yet");
 });
 
@@ -872,7 +873,7 @@ const cursorRow = (s: State) => screenText(s).find((l) => l.startsWith("▌"));
 
 test("a long history list keeps the cursor on screen through page keys, g/G, and a resize", () => {
   const docs = manyDocs(30);
-  let s = initial({ cols: 60, rows: 10, images: false, session: "t", pinned: true });
+  let s = initial({ cols: 60, rows: 10, images: false, files: imageFiles, session: "t", pinned: true });
   s = reduce(s, { type: "docs", ids: docs.map((d) => d.id) }).state;
   s = drive(s, [{ type: "loaded", doc: docs[29]! }, ...keys(ch("h")), { type: "summaries", docs }]).state;
   const seen = (keys_: Key[]) => {

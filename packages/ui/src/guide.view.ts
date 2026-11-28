@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import type { Components, Define } from "./config/config.usecase.ts";
+import type { Components } from "./config/config.model.ts";
+import type { Define } from "./expand.model.ts";
 import { COMPONENTS } from "./registry.view.tsx";
 
 type Def = { type: string; [k: string]: any };

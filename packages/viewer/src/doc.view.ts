@@ -1,7 +1,8 @@
-import type { Anchor } from "@pairtty/ui/context.view";
+import type { Anchor } from "@pairtty/ui/render/render.model";
 import type { FieldState } from "@pairtty/ui/library.model";
 import { registry } from "@pairtty/ui/registry.view";
-import { renderDoc, type Layout } from "@pairtty/ui/render/render.view";
+import { renderDoc } from "@pairtty/ui/render/render.view";
+import type { Layout } from "@pairtty/ui/render/render.model";
 import { span, type Line } from "@pairtty/ui/text/span.model";
 import { strWidth, truncate } from "@pairtty/ui/text/width.model";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
@@ -33,6 +34,7 @@ export function view(s: State): View | null {
   const local = s.local;
   const layout = renderDoc(s.doc.source, contentWidth(s), {
     baseDir: s.doc.baseDir,
+    files: s.files,
     images: s.images,
     local: (id) => local[id],
     typing: (id) => typing.has(id),

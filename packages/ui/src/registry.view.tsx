@@ -10,6 +10,7 @@ import { Markdown } from "./components/markdown.view.tsx";
 import { Image } from "./components/media.view.tsx";
 import { Progress } from "./components/progress.view.tsx";
 import { Compare, KV, List, Steps, Table, Tree } from "./components/structured.view.tsx";
+import type { Components } from "./config/config.model.ts";
 import type { PairttyComponent } from "./library.model.ts";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
 
@@ -41,6 +42,8 @@ export const COMPONENTS: PairttyComponent[] = [
 ];
 
 export const registry: Record<string, PairttyComponent> = Object.fromEntries(COMPONENTS.map((c) => [c.name, c]));
+
+export const DEFAULTS: Components = { from: "the defaults", enabled: new Set(COMPONENTS.map((c) => c.name)), defines: new Map() };
 
 const anchored = (name: string, Inner: ComponentRenderer<any>): ComponentRenderer<any> =>
   function Statement(p) {

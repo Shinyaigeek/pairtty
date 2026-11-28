@@ -1,4 +1,4 @@
-import type { Theme } from "@pairtty/ui/ink/lines.view";
+import type { Theme } from "@pairtty/ui/palette.model";
 
 export const THEME_SETTINGS = ["auto", "dark", "light"] as const;
 export type ThemeSetting = (typeof THEME_SETTINGS)[number];

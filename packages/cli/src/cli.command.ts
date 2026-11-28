@@ -67,7 +67,7 @@ async function config() {
 const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
   async show(f, ch) {
     const { docToReplace, showLine, showSource } = await import("./show/show.usecase.ts");
-    const { formatErrors } = await import("@pairtty/ui/lang/lang.usecase");
+    const { formatErrors } = await import("@pairtty/ui/lang/lang.model");
     const id = f.flags.get("replace");
     if (id === true) fail("--replace needs a doc id");
     const found = id === undefined ? undefined : docToReplace(ch, id);

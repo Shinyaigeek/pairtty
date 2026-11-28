@@ -1,7 +1,7 @@
 import { formatConfigErrors, loadConfig, type Config } from "./config/config.model.ts";
 import { docToReplace, showSource, whereText } from "./show/show.usecase.ts";
 import { guide } from "@pairtty/ui/guide.view";
-import { formatErrors } from "@pairtty/ui/lang/lang.usecase";
+import { formatErrors } from "@pairtty/ui/lang/lang.model";
 import { clearSession } from "@pairtty/store/session/session.repository";
 import { waitFeedback } from "@pairtty/store/feedback/feedback.repository";
 import type { Session } from "@pairtty/store/session/session.model";

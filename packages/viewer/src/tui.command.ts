@@ -6,13 +6,14 @@ import { listDocs, loadDoc } from "@pairtty/store/doc/doc.repository";
 import { listSessions, session } from "@pairtty/store/session/session.repository";
 import type { Session } from "@pairtty/store/session/session.model";
 import { frame } from "./frame.view.ts";
+import { imageBase64, imageFiles } from "@pairtty/ui/image.repository";
 import { answersQuery, deleteImage, QUERY, transmit } from "@pairtty/ui/kitty.model";
 import { inputReader } from "./keys.model.ts";
-import type { CellPx } from "@pairtty/ui/context.view";
-import { statementSource } from "@pairtty/ui/lang/lang.usecase";
+import type { CellPx } from "@pairtty/ui/render/render.model";
+import { statementSource } from "@pairtty/ui/lang/lang.model";
 import type { Doc } from "@pairtty/store/doc/doc.model";
 import type { FeedbackDraft } from "@pairtty/store/feedback/feedback.model";
-import { setTheme, type Theme } from "@pairtty/ui/ink/lines.view";
+import { setTheme, type Theme } from "@pairtty/ui/palette.model";
 import { BACKGROUND_QUERY, themeFromReply, type ThemeSetting } from "./theme.model.ts";
 import { initial, reduce, type Effect, type Event, type State } from "./state/state.usecase.ts";
 
@@ -114,6 +115,7 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
     cols: process.stdout.columns || 80,
     rows: process.stdout.rows || 24,
     images,
+    files: imageFiles,
     session: ch.name,
     pinned: pin !== null || listSessions().length > 0,
   });
@@ -127,7 +129,7 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
     for (const im of f.images) {
       if (sent.has(im.id)) continue;
       try {
-        pre += transmit(im.id, im.path, im.cols, im.rows);
+        pre += transmit(im.id, imageBase64(im.path), im.cols, im.rows);
         sent.add(im.id);
       } catch {}
     }

@@ -1,4 +1,4 @@
-import type { CellPx } from "@pairtty/ui/context.view";
+import type { CellPx, ImageFiles } from "@pairtty/ui/render/render.model";
 import type { FieldState, Interactive, Step } from "@pairtty/ui/library.model";
 import { registry } from "@pairtty/ui/registry.view";
 import type { Doc, DocId, StatementId } from "@pairtty/store/doc/doc.model";
@@ -51,6 +51,7 @@ export type State = {
   commented: StatementId[];
   notice: string | null;
   images: CellPx | false;
+  files: ImageFiles;
   session: string;
   pinned: boolean;
   sessions: SessionInfo[];
@@ -76,7 +77,7 @@ export type Effect =
   | { type: "summarize"; ids: DocId[] }
   | { type: "quit" };
 
-export function initial(opts: { cols: number; rows: number; images: CellPx | false; session: string; pinned: boolean }): State {
+export function initial(opts: { cols: number; rows: number; images: CellPx | false; files: ImageFiles; session: string; pinned: boolean }): State {
   return {
     ids: [],
     index: -1,

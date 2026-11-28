@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { parseComponents, type Components, type ConfigError } from "../src/config/config.usecase.ts";
+import { parseComponents } from "../src/config/config.usecase.ts";
+import type { Components, ConfigError } from "../src/config/config.model.ts";
 import { guide } from "../src/guide.view.ts";
-import { check, formatErrors } from "../src/lang/lang.usecase.ts";
+import { check } from "../src/lang/lang.usecase.ts";
+import { formatErrors } from "../src/lang/lang.model.ts";
 import { ROOT } from "./helpers.ts";
 
 const FROM = "/home/u/.config/pairtty/config.toml";

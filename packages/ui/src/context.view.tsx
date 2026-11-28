@@ -1,28 +1,17 @@
 import { Box, type DOMElement } from "ink";
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
+import type { Collector, RenderOpts } from "./render/render.model.ts";
 
-export type CellPx = { w: number; h: number };
-
-export type Anchor = { id: StatementId; kind: string; props: Record<string, unknown>; start: number; end: number; left: number; right: number };
-export type Region = { id: StatementId; action: string; start: number; end: number; left: number; right: number };
-export type ImagePlacement = { id: number; path: string; line: number; col: number; cols: number; rows: number };
-
-export type RenderOpts = {
-  baseDir: string;
-  images: CellPx | false;
-  local: (id: StatementId) => unknown;
-  typing: (id: StatementId) => boolean;
-  onOverflow?: (line: string, width: number) => void;
-};
-
-export type Collector = { anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
-
-const Opts = createContext<RenderOpts>({ baseDir: process.cwd(), images: false, local: () => undefined, typing: () => false });
+const Opts = createContext<RenderOpts | null>(null);
 const Collect = createContext<Collector>({ anchors: [], images: [], regions: [] });
 const Width = createContext(80);
 
-export const useRenderOpts = () => useContext(Opts);
+export function useRenderOpts(): RenderOpts {
+  const opts = useContext(Opts);
+  if (!opts) throw new Error("a pairtty component is drawn through renderDoc, which provides its render options");
+  return opts;
+}
 export const useWidth = () => useContext(Width);
 
 export function Provide({ opts, collector, width, children }: { opts: RenderOpts; collector: Collector; width: number; children: ReactNode }) {

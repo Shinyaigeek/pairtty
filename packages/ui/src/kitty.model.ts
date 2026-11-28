@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 // From the kitty graphics protocol spec (rowcolumn-diacritics.txt): index i encodes row or column i of a placeholder cell.
 const DIACRITICS = [
   0x0305, 0x030d, 0x030e, 0x0310, 0x0312, 0x033d, 0x033e, 0x033f, 0x0346, 0x034a, 0x034b, 0x034c, 0x0350, 0x0351, 0x0352, 0x0357, 0x035b, 0x0363, 0x0364,
@@ -19,8 +17,7 @@ export function imageId(path: string, cols: number, rows: number): number {
 
 const apc = (ctrl: string, payload = "") => `\x1b_G${ctrl}${payload ? ";" + payload : ""}\x1b\\`;
 
-export function transmit(id: number, path: string, cols: number, rows: number): string {
-  const data = readFileSync(path).toString("base64");
+export function transmit(id: number, data: string, cols: number, rows: number): string {
   const chunks: string[] = [];
   for (let i = 0; i < data.length; i += 4096) chunks.push(data.slice(i, i + 4096));
   return chunks

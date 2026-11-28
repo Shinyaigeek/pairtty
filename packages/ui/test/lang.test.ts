@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { check, formatErrors, statementSource } from "../src/lang/lang.usecase.ts";
+import { check } from "../src/lang/lang.usecase.ts";
+import { formatErrors, statementSource } from "../src/lang/lang.model.ts";
 import { guide } from "../src/guide.view.ts";
 import { COMPONENTS } from "../src/registry.view.tsx";
 import { plainRender, ROOT } from "./helpers.ts";

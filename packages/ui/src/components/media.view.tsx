@@ -1,26 +1,14 @@
 import { defineComponent } from "@openuidev/react-lang";
 import { Box, Text } from "ink";
-import { closeSync, existsSync, openSync, readSync } from "node:fs";
 import { basename, isAbsolute, resolve } from "node:path";
 import { z } from "zod";
-import { useImagePlacement, useRenderOpts, useWidth, type CellPx } from "../context.view.tsx";
+import { useImagePlacement, useRenderOpts, useWidth } from "../context.view.tsx";
+import type { CellPx } from "../render/render.model.ts";
 import { Para } from "../ink/inline.view.tsx";
-import { color } from "../ink/lines.view.tsx";
+import { color } from "../palette.model.ts";
 import { pairtty } from "../library.model.ts";
 import { strWidth, truncate } from "../text/width.model.ts";
 import { idColor, imageId, MAX_IMAGE_ROWS, placeholderText } from "../kitty.model.ts";
-
-export function pngSize(path: string): [number, number] | null {
-  const fd = openSync(path, "r");
-  try {
-    const buf = Buffer.alloc(24);
-    readSync(fd, buf, 0, 24, 0);
-    if (buf.readUInt32BE(0) !== 0x89504e47 || buf.toString("ascii", 12, 16) !== "IHDR") return null;
-    return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
-  } finally {
-    closeSync(fd);
-  }
-}
 
 export function imageBox(px: [number, number], width: number, cell: CellPx, maxCols?: number): { cols: number; rows: number } {
   const cols = Math.max(1, Math.min(width, maxCols ?? width, Math.ceil(px[0] / cell.w)));
@@ -75,9 +63,9 @@ export const Image = pairtty(
     }),
     component: function Image({ props }) {
       const width = useWidth();
-      const { baseDir, images } = useRenderOpts();
+      const { baseDir, files, images } = useRenderOpts();
       const path = resolvePath(props.path, baseDir);
-      const px = (existsSync(path) && pngSize(path)) || null;
+      const px = (files.exists(path) && files.pngSize(path)) || null;
       const caption = props.alt ? <Para text={props.alt} style={{ fg: "muted", italic: true }} /> : null;
       if (images && px) {
         const { cols, rows } = imageBox(px, width, images, props.width);
@@ -99,10 +87,10 @@ export const Image = pairtty(
   {
     group: "media",
     example: `root = Image("examples/assets/pairtty.png", "pairtty logo", 30)`,
-    check(props, { baseDir }) {
+    check(props, { baseDir, files }) {
       const path = resolvePath(props.path, baseDir);
-      if (!existsSync(path)) return `image not found: ${path}`;
-      if (!pngSize(path)) return `not a PNG file: ${path} (only PNG is supported)`;
+      if (!files.exists(path)) return `image not found: ${path}`;
+      if (!files.pngSize(path)) return `not a PNG file: ${path} (only PNG is supported)`;
       return undefined;
     },
   },

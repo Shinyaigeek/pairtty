@@ -1,4 +1,4 @@
-import { PALETTE } from "@pairtty/ui/ink/lines.view";
+import { PALETTE } from "@pairtty/ui/palette.model";
 import type { Line } from "@pairtty/ui/text/span.model";
 import { charWidth } from "@pairtty/ui/text/width.model";
 
