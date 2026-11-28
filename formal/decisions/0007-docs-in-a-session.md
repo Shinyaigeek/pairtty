@@ -5,7 +5,9 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/feedback/feedback.repository.ts
+  - packages/store/src/doc/doc.repository.ts
+  - packages/store/src/session/session.repository.ts
+  - packages/store/src/home.repository.ts
   - packages/cli/src/show/show.usecase.ts
 checks:
   - tlc tla/DocStore/DocStore.tla tla/DocStore/InPlace.cfg violates NoTornRead

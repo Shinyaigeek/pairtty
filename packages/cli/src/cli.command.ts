@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { agentSessionName, clearSession, session, takeFeedback, waitFeedback, type Session } from "@pairtty/store/feedback/feedback.repository";
+import { agentSessionName, clearSession, session } from "@pairtty/store/session/session.repository";
+import { takeFeedback, waitFeedback } from "@pairtty/store/feedback/feedback.repository";
+import type { Session } from "@pairtty/store/session/session.model";
 import { version } from "../package.json" with { type: "json" };
 
 const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang drawn in the terminal
@@ -131,7 +133,8 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     process.exit(await runUpdate(version, pin, pluginVersion()));
   },
   async prune(f, ch) {
-    const { formatDuration, parseDuration, prune } = await import("@pairtty/store/prune/prune.repository");
+    const { formatDuration, parseDuration } = await import("@pairtty/store/prune/prune.model");
+    const { prune } = await import("@pairtty/store/prune/prune.usecase");
     const given = f.flags.get("older-than");
     const ms = given === undefined ? (await config()).store.olderThanMs : parseDuration(String(given));
     if (ms === null) fail(`--older-than needs a duration like 30m, 12h or 7d${given === true ? "" : `, got ${given}`}`);

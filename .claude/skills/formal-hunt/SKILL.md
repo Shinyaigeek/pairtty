@@ -17,7 +17,7 @@ One pass finds one hole, proves it with a model, reproduces it on the real code,
 
 pairtty has no database. Its shared state is files under `~/.pairtty/<session>/` and `~/.pairtty/viewers/`, written by separate processes: the viewer (`packages/viewer/src/tui.command.ts`), `pairtty show` and `pairtty feedback` (`packages/cli/src/cli.command.ts`), the MCP server (`packages/cli/src/mcp.command.ts`) and `pairtty prune`. All of them go through `packages/store/src`.
 
-List the writers of one file. For the feedback log: `grep -n "ch.feedback\|ch.claims" packages/store/src`. For each writer, write down which process calls it, what it reads first, and every syscall between that read and its write. A target is worth a pass when two processes can interleave, a process can be killed halfway (Ctrl-C, the agent's tool timeout, a closed terminal), or a call can be repeated.
+List the writers of one file. For the feedback log: `grep -rn "ch.feedback\|ch.claims" packages/store/src`. For each writer, write down which process calls it, what it reads first, and every syscall between that read and its write. A target is worth a pass when two processes can interleave, a process can be killed halfway (Ctrl-C, the agent's tool timeout, a closed terminal), or a call can be repeated.
 
 Check what is already covered: `formal/INDEX.md`, the Consequences of each record (they name the holes left open), and `bun run formal which <file>` for each file you will touch. If a record governs it, extend or supersede that record instead of starting a new one.
 

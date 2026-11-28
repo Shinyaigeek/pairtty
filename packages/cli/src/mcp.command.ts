@@ -2,7 +2,9 @@ import { formatConfigErrors, loadConfig, type Config } from "./config/config.mod
 import { docToReplace, showSource, whereText } from "./show/show.usecase.ts";
 import { guide } from "@pairtty/ui/guide.view";
 import { formatErrors } from "@pairtty/ui/lang/lang.usecase";
-import { clearSession, waitFeedback, type Session } from "@pairtty/store/feedback/feedback.repository";
+import { clearSession } from "@pairtty/store/session/session.repository";
+import { waitFeedback } from "@pairtty/store/feedback/feedback.repository";
+import type { Session } from "@pairtty/store/session/session.model";
 import { version } from "../package.json" with { type: "json" };
 import { pluginRootVersion, staleNotice } from "./version/version.model.ts";
 

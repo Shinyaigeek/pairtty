@@ -5,7 +5,8 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/feedback/feedback.repository.ts
+  - packages/store/src/session/session.repository.ts
+  - packages/store/src/session/session.model.ts
   - packages/cli/src/cli.command.ts
 checks:
   - quint verify quint/SessionName/sessionName.qnt today violates Distinct

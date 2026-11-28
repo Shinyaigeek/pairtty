@@ -7,7 +7,14 @@
   "exports": {
     "./conformance": "./test/conformance/itf.ts",
     "./doc/doc.model": "./src/doc/doc.model.ts",
+    "./doc/doc.repository": "./src/doc/doc.repository.ts",
+    "./feedback/feedback.model": "./src/feedback/feedback.model.ts",
     "./feedback/feedback.repository": "./src/feedback/feedback.repository.ts",
-    "./prune/prune.repository": "./src/prune/prune.repository.ts"
+    "./prune/prune.model": "./src/prune/prune.model.ts",
+    "./prune/prune.repository": "./src/prune/prune.repository.ts",
+    "./prune/prune.usecase": "./src/prune/prune.usecase.ts",
+    "./session/session.model": "./src/session/session.model.ts",
+    "./session/session.repository": "./src/session/session.repository.ts",
+    "./viewers.repository": "./src/viewers.repository.ts"
   }
 }

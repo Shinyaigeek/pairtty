@@ -1,21 +1,17 @@
 import chalk from "chalk";
 import { appendFileSync, mkdirSync, watch } from "node:fs";
-import {
-  appendFeedback,
-  claimViewer,
-  listDocs,
-  listSessions,
-  loadDoc,
-  releaseViewer,
-  session,
-  type Session,
-} from "@pairtty/store/feedback/feedback.repository";
+import { appendFeedback } from "@pairtty/store/feedback/feedback.repository";
+import { claimViewer, releaseViewer } from "@pairtty/store/viewers.repository";
+import { listDocs, loadDoc } from "@pairtty/store/doc/doc.repository";
+import { listSessions, session } from "@pairtty/store/session/session.repository";
+import type { Session } from "@pairtty/store/session/session.model";
 import { frame } from "./frame.view.ts";
 import { answersQuery, deleteImage, QUERY, transmit } from "@pairtty/ui/kitty.model";
 import { inputReader } from "./keys.model.ts";
 import type { CellPx } from "@pairtty/ui/context.view";
 import { statementSource } from "@pairtty/ui/lang/lang.usecase";
-import type { Doc, FeedbackDraft } from "@pairtty/store/doc/doc.model";
+import type { Doc } from "@pairtty/store/doc/doc.model";
+import type { FeedbackDraft } from "@pairtty/store/feedback/feedback.model";
 import { setTheme, type Theme } from "@pairtty/ui/ink/lines.view";
 import { BACKGROUND_QUERY, themeFromReply, type ThemeSetting } from "./theme.model.ts";
 import { initial, reduce, type Effect, type Event, type State } from "./state/state.usecase.ts";

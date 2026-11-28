@@ -23,8 +23,13 @@ const held =
 
 mock.module("node:fs", () => ({ ...real, ...Object.fromEntries(HELD.map((name) => [name, held(name, real[name] as never)])) }));
 
-export const store = await import("../src/feedback/feedback.repository.ts");
-export const pruning = await import("../src/prune/prune.repository.ts");
+export const store = {
+  ...(await import("../src/session/session.repository.ts")),
+  ...(await import("../src/doc/doc.repository.ts")),
+  ...(await import("../src/feedback/feedback.repository.ts")),
+  ...(await import("../src/viewers.repository.ts")),
+};
+export const pruning = { ...(await import("../src/prune/prune.usecase.ts")), ...(await import("../src/prune/prune.repository.ts")) };
 
 export function between(name: Held, match: (path: string) => boolean, run: () => void) {
   hooks.set(name, { match, run });

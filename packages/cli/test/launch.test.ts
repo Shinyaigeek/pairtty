@@ -18,7 +18,7 @@ mock.module("node:fs", () => ({
   },
 }));
 const { openViewer } = await import("../src/panes/panes.repository.ts");
-const { session } = await import("@pairtty/store/feedback/feedback.repository");
+const { session } = await import("@pairtty/store/session/session.repository");
 
 const envBefore = { PAIRTTY_HOME: process.env.PAIRTTY_HOME, PAIRTTY_TMUX_BIN: process.env.PAIRTTY_TMUX_BIN, TMUX_PANE: process.env.TMUX_PANE };
 afterAll(() => {
