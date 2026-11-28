@@ -51,9 +51,9 @@ To run pairtty on a changed Bun, take pairtty's source from <https://github.com/
 | Package | Version | License |
 | --- | --- | --- |
 | @alcalzone/ansi-tokenize | 0.3.1 | MIT |
-| @openuidev/lang-core | 1.0.2 | MIT |
+| @openuidev/lang-core | 1.2.0 | MIT |
 | @openuidev/observability | 0.0.4 | MIT |
-| @openuidev/react-lang | 1.0.2 | MIT |
+| @openuidev/react-lang | 1.2.0 | MIT |
 | ansi-escapes | 7.3.0 | MIT |
 | ansi-styles | 6.2.3 | MIT |
 | ansi-styles | 7.0.0 | MIT |
@@ -119,7 +119,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @openuidev/lang-core 1.0.2
+### @openuidev/lang-core 1.2.0
 
 License: MIT
 
@@ -183,7 +183,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### @openuidev/react-lang 1.0.2
+### @openuidev/react-lang 1.2.0
 
 License: MIT
 
