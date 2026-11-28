@@ -127,7 +127,10 @@ const LINK_RULES: { match: RegExp; to: (m: RegExpExecArray, prefix: string) => s
   { match: /^docs\/adr\/README\.md$/, to: (_, prefix) => pageHref("adr", prefix) },
   { match: /^docs\/adr\/([^/]+)\.md$/, to: (m, prefix) => pageHref(`adr/${m[1]}`, prefix) },
   { match: /^CHANGELOG\.md$/, to: (_, prefix) => pageHref("changelog", prefix) },
-  { match: /^(?:(?:examples|packages|scripts|skills)\/.+|install\.sh|LICENSE|CONTRIBUTING\.md|SECURITY\.md)$/, to: (m) => BLOB + m[0] },
+  {
+    match: /^(?:(?:examples|packages|scripts|skills)\/.+|install\.sh|LICENSE|THIRD_PARTY_LICENSES\.md|CONTRIBUTING\.md|SECURITY\.md)$/,
+    to: (m) => BLOB + m[0],
+  },
 ];
 
 export function rewriteLink(url: string, { prefix, ownIds, anchors }: LinkContext): string {
