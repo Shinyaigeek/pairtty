@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     timeout-minutes: 15
     env:
       # tmux draws wide characters and the viewer's glyphs only in a UTF-8 locale.
