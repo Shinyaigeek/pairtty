@@ -117,7 +117,7 @@ export function parseInput(input: string, final = false): { events: Input[]; res
 
 export const parseKeys = (input: string): Key[] => parseInput(input, true).events.flatMap((e) => (e.type === "key" ? [e.key] : []));
 
-// Multi-byte UTF-8 (the Mac IME sends Japanese this way) and escape sequences may be split across reads.
+// Multi-byte UTF-8 (the Mac IME sends CJK text this way) and escape sequences may be split across reads.
 export function inputReader() {
   const decoder = new TextDecoder("utf-8");
   let rest = "";

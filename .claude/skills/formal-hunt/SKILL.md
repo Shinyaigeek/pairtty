@@ -1,6 +1,6 @@
 ---
 name: formal-hunt
-description: Hunt for concurrency and state bugs in pairtty with TLA+ and Quint, then fix them with a decision record under formal/. Use when the user says "formal-hunt", "仕様で穴を探して", "TLA+ / Quint で検査して", "バグを潰して", when a change touches a file under ~/.pairtty that more than one process writes (feedback.jsonl, claims/, docs/, meta.json, viewers/), or before changing a file that `bun run formal which <path>` reports as governed.
+description: Hunt for concurrency and state bugs in pairtty with TLA+ and Quint, then fix them with a decision record under formal/. Use when the user says "formal-hunt", when a change touches a file under ~/.pairtty that more than one process writes (feedback.jsonl, claims/, docs/, meta.json, viewers/), or before changing a file that `bun run formal which <path>` reports as governed.
 ---
 
 # formal-hunt
