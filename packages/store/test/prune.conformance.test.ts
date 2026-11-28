@@ -12,7 +12,7 @@ const DAY = 86_400_000;
 const NOW = 100 * DAY;
 const OLDER_THAN = 7 * DAY;
 const CUTOFF = NOW - OLDER_THAN;
-// The spec's time 0 is older than the cutoff; its time 1 is the cutoff itself, which is not older.
+// The spec's time 0 is older than the cutoff; its time 1 is the cutoff itself, which is not older (formal/decisions/0004).
 const ms = (t: number) => (t === 0 ? CUTOFF - DAY : CUTOFF);
 
 const normal = (removals: { session: string; whole: boolean; docs: Iterable<string> }[]) =>

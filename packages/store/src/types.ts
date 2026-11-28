@@ -10,7 +10,6 @@ export type Doc = {
   createdAt: string;
 };
 
-// `statement` and `title` let an agent whose context lost the doc still tell what an item is about. Lines from an older pairtty lack them.
 export type Feedback = (
   | { docId: DocId; statementId: StatementId; statement?: string; kind: "choice"; value: string[]; at: string }
   | { docId: DocId; statementId: StatementId; statement?: string; kind: "comment"; text: string; at: string }

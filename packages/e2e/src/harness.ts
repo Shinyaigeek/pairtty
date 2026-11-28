@@ -9,7 +9,6 @@ export const example = (name: string) => join(ROOT, "examples", `${name}.oui`);
 export const PAIRTTY = process.env.PAIRTTY_BIN ? [process.env.PAIRTTY_BIN] : ["bun", join(ROOT, "packages/cli/src/cli.ts")];
 
 setDefaultTimeout(30_000);
-// Waiting long costs only a failing test, and a shared 2-core CI runner can take seconds to paint.
 const WAIT_MS = 15_000;
 // A command that hangs must fail its test, not block the whole run inside spawnSync.
 const SYNC_LIMIT_MS = 20_000;
@@ -22,7 +21,6 @@ export type Cell = { x: number; y: number };
 const matches = (screen: string, m: Matcher) => (typeof m === "string" ? screen.includes(m) : m instanceof RegExp ? m.test(screen) : m(screen));
 
 function cleanEnv(home: string): Env {
-  // The user's own config must not reach a test; a test writes `config.toml` into the sandbox to use one.
   const env: Env = {
     ...process.env,
     PAIRTTY_HOME: home,

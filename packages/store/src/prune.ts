@@ -113,7 +113,7 @@ function listSessionsWithFiles(): SessionListing[] {
   });
 }
 
-// An agent can draw in an idle session while the listing runs, so the session is listed again just before its files go.
+// An agent can draw in an idle session while the listing runs, so the session is listed again just before its files go (formal/decisions/0003).
 function removeOwnFiles(r: Removal, cutoff: number): boolean {
   const ch = session(r.session);
   const current = listing(ch);
@@ -153,7 +153,7 @@ export function prune(opts: { olderThanMs: number; callerSession: string; dryRun
 
 const PRUNE_EVERY_MS = UNITS.d;
 
-// Written before the prune starts, so later shows skip it. Two shows in the same instant can both claim it.
+// Written before the prune starts, so later shows skip it. Two shows in the same instant can both claim it (formal/decisions/0006).
 export function claimDailyPrune(): boolean {
   const marker = join(root(), "last-prune");
   const last = mtime(marker);

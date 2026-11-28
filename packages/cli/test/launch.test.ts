@@ -3,7 +3,6 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// openViewer is synchronous, so a second `pairtty show` runs inside a hook on the first one's next write instead.
 // The real functions are taken before the mock replaces them.
 const real = { ...fs };
 let hook: { match: (path: string) => boolean; run: () => void } | null = null;

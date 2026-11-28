@@ -32,7 +32,6 @@ const schema = z.strictObject({
   define: z.array(define).default([]),
 });
 
-// One error per unknown key, so each names its own path.
 export const configErrors = (issues: z.core.$ZodIssue[], prefix: PropertyKey[] = []): ConfigError[] =>
   issues.flatMap((i) =>
     i.code === "unrecognized_keys"

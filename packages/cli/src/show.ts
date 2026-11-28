@@ -58,7 +58,6 @@ function where(ch: Session): Viewer {
   return shown.size ? { other: [...shown].sort() } : "none";
 }
 
-// Worded so it claims a pane was opened only when pairtty opened one.
 export function whereText(ch: Session, v: Viewer, replaced: Replaced): string {
   if (v === "here" && replaced === "older")
     return "A viewer shows this session. This doc is not its newest, so it redrew in place only if the user is on it, and they see the new version when they go back to it.";

@@ -11,7 +11,6 @@ const contrast = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-// The extremes of the backgrounds each theme is meant for: black and Tokyo Night, white and Tokyo Night Day.
 const CANVAS: Record<Theme, string[]> = { dark: ["#000000", "#1a1b26"], light: ["#ffffff", "#e1e2e7"] };
 const TEXT = ["accent", "muted", "code", "edge", "label", "green", "red", "yellow", "blue", "cyan", "magenta", "fg"] as const;
 const ON_BG = [

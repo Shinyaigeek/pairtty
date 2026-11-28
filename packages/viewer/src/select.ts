@@ -21,7 +21,6 @@ export function range(sel: Selection): { from: Point; to: Point } {
   return a.row < h.row || (a.row === h.row && a.col <= h.col) ? { from: a, to: h } : { from: h, to: a };
 }
 
-// The end cell is inclusive, as in a terminal.
 export function cellsOf(sel: Selection, row: number, width: number): [number, number] | null {
   const { from, to } = range(sel);
   if (empty(sel) || row < from.row || row > to.row) return null;

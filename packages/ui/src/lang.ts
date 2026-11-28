@@ -129,7 +129,6 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
 export const issuePath = (path: PropertyKey[]) => path.map((p, i) => (typeof p === "number" ? `[${p}]` : i ? `.${String(p)}` : String(p))).join("");
 
 // Every lang-core error is fatal: lang-core would silently drop the element.
-// Lines come from a scan of `src` as written, so an argument that spans lines and appears twice in a body does not shift the lines after it.
 export function check(src: string, opts: { baseDir: string; components?: Components }): Checked {
   const s = scan(src);
   const at = (id: string | undefined) => (id && s.statements.get(id)) || 1;

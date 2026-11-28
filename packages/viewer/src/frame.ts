@@ -87,7 +87,6 @@ function hint(s: State): Hint {
 
 const joinParts = (...parts: string[]) => parts.filter(Boolean).join(" · ");
 
-// The key help goes before the lead shortens, and the lead shortens before the body gives up a fact (README "Viewer: mouse and keys").
 function fallbacks({ lead: [long, short], body: [full = "", ...less] }: Hint): string[] {
   const next = less[0] ?? full;
   return [...new Set([joinParts(long, full), joinParts(long, next), joinParts(short, next), ...less.slice(1).map((b) => joinParts(short, b))])];
@@ -136,7 +135,6 @@ export function frame(s: State): Frame {
       top: d.rowOfLine[a.start]!,
       bottom: a.end > a.start ? d.rowOfLine[a.end - 1]! + 1 : d.rowOfLine[a.start]!,
     });
-    // Unclipped, a block taller than the screen takes the clicks on the header and the footer.
     const clipToBody = (a: { start: number; end: number }) => {
       const { top, bottom } = span_(a);
       return { top: Math.max(1, screenRow(top)), bottom: Math.min(1 + h, screenRow(bottom)) };
