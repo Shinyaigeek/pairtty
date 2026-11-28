@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 import { assetName } from "../packages/cli/src/update/update.model.ts";
 import { TARGETS, pack, platformManifest, platformPackageName, wrapperManifest, writePackages } from "../scripts/npm-pack.ts";
 
+const ROOT = join(import.meta.dir, "..");
 const dir = mkdtempSync(join(tmpdir(), "pairtty-npm-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -37,6 +38,16 @@ test("writePackages packs only the platforms whose binary is present, and the wr
   expect(readFileSync(join(dir, "two-out", "pairtty", "bin", "pairtty.js"), "utf8")).toStartWith("#!/usr/bin/env node");
 });
 
+test("the wrapper and every platform package carry pairtty's LICENSE and the third-party notices", () => {
+  const assets = join(dir, "notices");
+  mkdirSync(assets, { recursive: true });
+  for (const t of TARGETS) writeFileSync(join(assets, platformPackageName(t)), "#!/bin/sh\n");
+  const dirs = writePackages(assets, join(dir, "notices-out"), "0.0.4");
+  expect(dirs).toHaveLength(TARGETS.length + 1);
+  for (const d of dirs)
+    for (const f of ["LICENSE", "THIRD_PARTY_LICENSES.md"]) expect(readFileSync(join(d, f), "utf8")).toBe(readFileSync(join(ROOT, f), "utf8"));
+});
+
 const here = assetName(process.platform, process.arch);
 
 test.skipIf(!here || !Bun.which("npm"))(
@@ -49,6 +60,10 @@ test.skipIf(!here || !Bun.which("npm"))(
     const out = join(dir, "out");
     const tarballs = pack(writePackages(assets, out, "0.0.2"), out);
     expect(tarballs.map((t) => basename(t))).toEqual([`${here}-0.0.2.tgz`, "pairtty-0.0.2.tgz"]);
+    for (const t of tarballs) {
+      const listing = Bun.spawnSync(["tar", "-tzf", t]).stdout.toString();
+      for (const f of ["LICENSE", "THIRD_PARTY_LICENSES.md"]) expect(listing).toContain(`package/${f}\n`);
+    }
 
     const prefix = join(dir, "prefix");
     const install = Bun.spawnSync(["npm", "install", "-g", "--prefix", prefix, "--no-audit", "--no-fund", "--loglevel=error", ...tarballs], { stderr: "pipe" });
