@@ -18,7 +18,7 @@
       "name": "pairtty",
       "version": "0.1.0",
       "bin": {
-        "pairtty": "./src/cli.ts",
+        "pairtty": "./src/cli.command.ts",
       },
       "dependencies": {
         "@pairtty/store": "workspace:*",

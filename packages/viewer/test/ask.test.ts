@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { askTerminal, type Terminal } from "../src/tui.ts";
+import { askTerminal, type Terminal } from "../src/tui.command.ts";
 
 const WHITE = "\x1b]11;rgb:ffff/ffff/ffff\x07";
 const DA1 = "\x1b[?62;22c";

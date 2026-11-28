@@ -65,7 +65,7 @@ async function viewer(cmd: string[], home: string, t: Target) {
 
 type Target = { label: string; cmd: string[]; root: string };
 const targets: Target[] = [
-  { label: "bun packages/cli/src/cli.ts", cmd: ["bun", join(ROOT, "packages/cli/src/cli.ts")], root: ROOT },
+  { label: "bun packages/cli/src/cli.command.ts", cmd: ["bun", join(ROOT, "packages/cli/src/cli.command.ts")], root: ROOT },
   { label: "dist/pairtty", cmd: [join(ROOT, "dist/pairtty")], root: ROOT },
 ];
 

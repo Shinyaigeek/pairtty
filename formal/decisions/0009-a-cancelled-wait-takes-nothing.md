@@ -5,9 +5,9 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/store.ts
-  - packages/cli/src/mcp.ts
-  - packages/cli/src/cli.ts
+  - packages/store/src/feedback/feedback.repository.ts
+  - packages/cli/src/mcp.command.ts
+  - packages/cli/src/cli.command.ts
 checks:
   - tlc tla/FeedbackCancel/FeedbackCancel.tla tla/FeedbackCancel/NoSleep.cfg violates NoLossOnCancel
   - tlc tla/FeedbackCancel/FeedbackCancel.tla tla/FeedbackCancel/Sleep.cfg holds TypeOK AtMostOnce NoLossOnCancel

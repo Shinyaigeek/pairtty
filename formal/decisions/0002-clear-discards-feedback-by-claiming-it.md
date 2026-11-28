@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/store.ts
+  - packages/store/src/feedback/feedback.repository.ts
 checks:
   - tlc tla/FeedbackClear/FeedbackClear.tla tla/FeedbackClear/DeleteLoses.cfg violates NoLoss
   - tlc tla/FeedbackClear/FeedbackClear.tla tla/FeedbackClear/DeleteThrows.cfg violates NoFailure

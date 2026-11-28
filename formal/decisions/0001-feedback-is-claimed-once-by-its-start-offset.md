@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/store.ts
+  - packages/store/src/feedback/feedback.repository.ts
 checks:
   - tlc tla/FeedbackClaim/FeedbackClaim.tla tla/FeedbackClaim/Age.cfg violates AtMostOnce
   - tlc tla/FeedbackClaim/FeedbackClaim.tla tla/FeedbackClaim/Claim.cfg holds TypeOK AtMostOnce NoLoss

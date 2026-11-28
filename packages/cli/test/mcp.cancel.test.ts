@@ -2,9 +2,9 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendFeedback, peekFeedbackQuietly, session } from "@pairtty/store/store";
+import { appendFeedback, peekFeedbackQuietly, session } from "@pairtty/store/feedback/feedback.repository";
 
-const CLI = join(import.meta.dir, "../src/cli.ts");
+const CLI = join(import.meta.dir, "../src/cli.command.ts");
 const item = (text: string) => ({ docId: "d1" as never, kind: "ask" as const, text, at: "2026-11-26T00:00:00Z" });
 const texts = (items: unknown[]) => items.map((f) => (f as { text: string }).text);
 const lines = (out: string) =>

@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/store.ts
+  - packages/store/src/feedback/feedback.repository.ts
 checks:
   - tlc tla/ViewerRegistry/ViewerRegistry.tla tla/ViewerRegistry/Pid.cfg violates NoHiddenViewer
   - tlc tla/ViewerRegistry/ViewerRegistry.tla tla/ViewerRegistry/PidNoReuse.cfg holds TypeOK NoHiddenViewer NoGhostViewer

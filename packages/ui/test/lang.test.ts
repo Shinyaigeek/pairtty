@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { check, formatErrors, statementSource } from "../src/lang.ts";
-import { guide } from "../src/guide.ts";
-import { COMPONENTS } from "../src/registry.tsx";
+import { check, formatErrors, statementSource } from "../src/lang/lang.usecase.ts";
+import { guide } from "../src/guide.view.ts";
+import { COMPONENTS } from "../src/registry.view.tsx";
 import { plainRender, ROOT } from "./helpers.ts";
 
 const errs = (src: string) => {

@@ -5,8 +5,8 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./theme": "./src/theme.ts",
-    "./tui": "./src/tui.ts"
+    "./theme.model": "./src/theme.model.ts",
+    "./tui.command": "./src/tui.command.ts"
   },
   "dependencies": {
     "@pairtty/store": "workspace:*",

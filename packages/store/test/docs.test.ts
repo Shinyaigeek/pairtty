@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
 import { between, freshSession, real, store } from "./hold.ts";
-import type { Doc, DocId } from "../src/types.ts";
+import type { Doc, DocId } from "../src/doc/doc.model.ts";
 
 const doc = (id: string, title = "t"): Doc => ({
   id: id as DocId,

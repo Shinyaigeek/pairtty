@@ -1,7 +1,7 @@
 ---------------------------- MODULE FeedbackLines ----------------------------
 (*
   Lines of feedback.jsonl reaching the file in pieces, against consumers
-  reading it (packages/store/src/store.ts).
+  reading it (packages/store/src/feedback/feedback.repository.ts).
 
   Each writer is one viewer sending one item. appendFeedback appends the
   item's JSON line with appendFileSync; the line may reach the file in Chunks

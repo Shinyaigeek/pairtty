@@ -1,7 +1,7 @@
 ------------------------------ MODULE PruneLive ------------------------------
 (*
   `pairtty prune` removing an idle session while other processes write to it
-  (packages/store/src/prune.ts and store.ts).
+  (packages/store/src/prune/prune.repository.ts and store.ts).
 
   The pruner has already planned to remove the session whole: every file in it
   was older than the cutoff. removeOwnFiles lists the session again, gives up

@@ -3,14 +3,14 @@
   One MCP await_feedback call that its client may cancel, next to a
   `pairtty feedback --wait` taking from the same session.
 
-  The MCP server (packages/cli/src/mcp.ts) is one JavaScript thread. Code runs
+  The MCP server (packages/cli/src/mcp.command.ts) is one JavaScript thread. Code runs
   in tasks: reading a chunk of stdin, or a timer firing. A task runs to its end
   before the next one starts, and the promise callbacks it queued (microtasks)
   run right after it. So a cancel is seen only between tasks, or by a later
   line of the same chunk. Each server action below is one task, or one line of
   a chunk.
 
-  `waitFeedback` (packages/store/src/store.ts) peeks at the pending feedback.
+  `waitFeedback` (packages/store/src/feedback/feedback.repository.ts) peeks at the pending feedback.
   When it sees some and has an AbortSignal:
 
   Design = "sleep"    it sleeps 1 ms, checks the signal, and only then takes.

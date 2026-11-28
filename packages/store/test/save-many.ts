@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { saveDoc, session } from "../src/store.ts";
+import { saveDoc, session } from "../src/feedback/feedback.repository.ts";
 
 const [count, width, done] = process.argv.slice(2);
 const ch = session("s");

@@ -17,8 +17,8 @@ mock.module("node:fs", () => ({
     return (real.writeFileSync as (...a: unknown[]) => void)(path, ...rest);
   },
 }));
-const { openViewer } = await import("../src/panes.ts");
-const { session } = await import("@pairtty/store/store");
+const { openViewer } = await import("../src/panes/panes.repository.ts");
+const { session } = await import("@pairtty/store/feedback/feedback.repository");
 
 const envBefore = { PAIRTTY_HOME: process.env.PAIRTTY_HOME, PAIRTTY_TMUX_BIN: process.env.PAIRTTY_TMUX_BIN, TMUX_PANE: process.env.TMUX_PANE };
 afterAll(() => {

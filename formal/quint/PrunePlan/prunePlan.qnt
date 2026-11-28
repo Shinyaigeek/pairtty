@@ -1,4 +1,4 @@
-// What `planPrune` in packages/store/src/prune.ts decides to remove, for every
+// What `planPrune` in packages/store/src/prune/prune.repository.ts decides to remove, for every
 // listing of two sessions and every context the caller can pass. Each step is
 // one call: the listings or the context change, and `plan` is what the call
 // returns. packages/store/test/prune.conformance.test.ts replays traces of this

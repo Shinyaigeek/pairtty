@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inline } from "../src/text/inline.ts";
+import { inline } from "../src/text/inline.model.ts";
 
 test("a backslash before *, _ or ` writes the character as plain text", () => {
   expect(inline("\\*\\*x\\*\\*")).toEqual([{ text: "**x**" }]);

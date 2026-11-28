@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import chalk from "chalk";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { setTheme } from "../src/ink/lines.tsx";
-import { renderDoc } from "../src/render.tsx";
+import { setTheme } from "../src/ink/lines.view.tsx";
+import { renderDoc } from "../src/render/render.view.tsx";
 import { EXAMPLES, exampleFiles, plainRender, ROOT, WIDTHS } from "./helpers.ts";
 
 const DIR = join(ROOT, "packages/ui/test/golden");

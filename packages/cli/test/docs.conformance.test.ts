@@ -3,10 +3,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { quintTraces, type Step } from "@pairtty/store/conformance";
-import { clearSession, listDocs, loadDoc, session, type Session } from "@pairtty/store/store";
-import type { DocId } from "@pairtty/store/types";
-import { loadConfig, type Config } from "../src/config.ts";
-import { docToReplace, showSource } from "../src/show.ts";
+import { clearSession, listDocs, loadDoc, session, type Session } from "@pairtty/store/feedback/feedback.repository";
+import type { DocId } from "@pairtty/store/doc/doc.model";
+import { loadConfig, type Config } from "../src/config/config.model.ts";
+import { docToReplace, showSource } from "../src/show/show.usecase.ts";
 
 const SPEC = "formal/quint/DocSession/docSession.qnt";
 const SOURCE = 'root = Text("x")';

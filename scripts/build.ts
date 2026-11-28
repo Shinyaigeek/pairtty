@@ -1,6 +1,6 @@
 // React's production build needs both the define (which copy of React loads) and production JSX
 // (jsx() instead of jsxDEV(), which production React does not export). `bun build --compile` alone bundles the development build.
-const [entry = "packages/cli/src/cli.ts", outfile = "dist/pairtty"] = process.argv.slice(2);
+const [entry = "packages/cli/src/cli.command.ts", outfile = "dist/pairtty"] = process.argv.slice(2);
 const at = (p: string) => new URL(`../${p}`, import.meta.url).pathname;
 const r = await Bun.build({
   entrypoints: [at(entry)],

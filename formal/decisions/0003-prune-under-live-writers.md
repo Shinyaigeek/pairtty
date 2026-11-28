@@ -5,8 +5,8 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/prune.ts
-  - packages/store/src/store.ts
+  - packages/store/src/prune/prune.repository.ts
+  - packages/store/src/feedback/feedback.repository.ts
 checks:
   - tlc tla/PruneLive/PruneLive.tla tla/PruneLive/Throws.cfg violates NoFailure
   - tlc tla/PruneLive/PruneLive.tla tla/PruneLive/ThrowsTake.cfg violates NoFailure

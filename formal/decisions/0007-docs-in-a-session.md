@@ -5,8 +5,8 @@ status: accepted
 date: 2026-11-26
 supersedes:
 governs:
-  - packages/store/src/store.ts
-  - packages/cli/src/show.ts
+  - packages/store/src/feedback/feedback.repository.ts
+  - packages/cli/src/show/show.usecase.ts
 checks:
   - tlc tla/DocStore/DocStore.tla tla/DocStore/InPlace.cfg violates NoTornRead
   - tlc tla/DocStore/DocStore.tla tla/DocStore/RenameHolds.cfg holds TypeOK NoTornRead

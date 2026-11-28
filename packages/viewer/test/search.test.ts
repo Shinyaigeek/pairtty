@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { findMatches, highlightLine } from "../src/search.ts";
+import { findMatches, highlightLine } from "../src/search.view.ts";
 
 test("matches ignore case, do not overlap, and name their line and content cells", () => {
   expect(findMatches(["Find the NEEDLE, needle", "none", "nEeDlE"], "needle")).toEqual([

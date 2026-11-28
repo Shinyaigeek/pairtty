@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inputReader, parseInput, parseKeys } from "../src/keys.ts";
+import { inputReader, parseInput, parseKeys } from "../src/keys.model.ts";
 
 test("escape sequences, control keys and UTF-8 text become key events", () => {
   expect(parseKeys("\x1b[A\x1b[B\x1b[5~\x1b[6~\t\x1b[Z\r\x7f\x1b[3~\n\x1b\r")).toEqual([

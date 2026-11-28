@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agentProcess, agentSessionName, PANE_VARS } from "../src/store.ts";
+import { agentProcess, agentSessionName, PANE_VARS } from "../src/feedback/feedback.repository.ts";
 
 type Env = Partial<Record<(typeof PANE_VARS)[number] | "PAIRTTY_SESSION", string>>;
 
