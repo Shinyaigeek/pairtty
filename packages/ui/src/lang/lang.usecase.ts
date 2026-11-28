@@ -1,111 +1,13 @@
 import { createParser, type ElementNode, type ParseResult } from "@openuidev/lang-core";
 import type { z } from "zod";
-import type { Components } from "../config/config.usecase.ts";
+import type { Components } from "../config/config.model.ts";
 import { expand } from "../expand.model.ts";
+import { imageFiles } from "../image.repository.ts";
 import { library, registry } from "../registry.view.tsx";
-
-export type LangError = { line: number; message: string };
-
-export type Checked = { ok: true; source: string; title?: string; statements: string[]; warnings: LangError[] } | { ok: false; errors: LangError[] };
+import { didYouMean, issuePath, scan, type Checked, type LangError } from "./lang.model.ts";
 
 let parser: ReturnType<typeof createParser> | undefined;
 const parse = (src: string): ParseResult => (parser ??= createParser(library.toJSONSchema(), "Stack")).parse(src);
-
-type Scan = {
-  statements: Map<string, number>;
-  defs: { name: string; line: number }[];
-  uses: Map<string, number>;
-  calls: Map<string, number>;
-  namedArg?: number;
-  tripleQuote?: number;
-  unclosed?: number;
-};
-
-// lang-core's tokens carry no offsets, so statements, references and common mistakes are located by rescanning.
-export function scan(src: string): Scan {
-  const out: Scan = { statements: new Map(), defs: [], uses: new Map(), calls: new Map() };
-  const opens: number[] = [];
-  let line = 1;
-  let quote = "";
-  let quoteLine = 0;
-  let lineStart = true;
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i]!;
-    if (quote) {
-      if (c === "\\") i++;
-      else if (c === quote) quote = "";
-      if (src[i] === "\n") line++;
-      continue;
-    }
-    if (c === "\n") {
-      line++;
-      lineStart = true;
-      continue;
-    }
-    if (lineStart && opens.length === 0) {
-      const end = src.indexOf("\n", i);
-      const m = /^[ \t]*([A-Za-z_$][\w$]*)[ \t]*=(?!=)/.exec(src.slice(i, end < 0 ? undefined : end));
-      if (m) {
-        if (!out.statements.has(m[1]!)) out.statements.set(m[1]!, line);
-        out.defs.push({ name: m[1]!, line });
-        i += m[0].length - 1;
-        lineStart = false;
-        continue;
-      }
-    }
-    lineStart = false;
-    if (c === '"' || c === "'") {
-      if (src.startsWith('"""', i)) out.tripleQuote ??= line;
-      quote = c;
-      quoteLine = line;
-    } else if (c === "(" || c === "[" || c === "{") opens.push(line);
-    else if (c === ")" || c === "]" || c === "}") opens.pop();
-    else if (c === "#" || (c === "/" && src[i + 1] === "/")) while (i + 1 < src.length && src[i + 1] !== "\n") i++;
-    else if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] ?? "")) {
-      const word = /^[A-Za-z_$][\w$]*/.exec(src.slice(i))![0];
-      const after = src.slice(i + word.length).match(/^[ \t]*(.)/)?.[1];
-      if (after === ":" && opens.length) out.namedArg ??= line;
-      else if (after === "(") {
-        if (!out.calls.has(word)) out.calls.set(word, line);
-      } else if (!out.uses.has(word)) out.uses.set(word, line);
-      i += word.length - 1;
-    }
-  }
-  if (quote) out.unclosed = quoteLine;
-  else if (opens.length) out.unclosed = opens[0];
-  return out;
-}
-
-// A repeated name gives its last definition, the one lang-core draws.
-export function statementSource(src: string, id: string): string | undefined {
-  const defs = scan(src).defs;
-  const i = defs.findLastIndex((d) => d.name === id);
-  if (i < 0) return undefined;
-  return src
-    .split("\n")
-    .slice(defs[i]!.line - 1, defs[i + 1] && defs[i + 1]!.line - 1)
-    .join("\n")
-    .trimEnd();
-}
-
-function distance(a: string, b: string): number {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0]![j] = j;
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++)
-      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (a[i - 1]!.toLowerCase() === b[j - 1]!.toLowerCase() ? 0 : 1));
-  return d[a.length]![b.length]!;
-}
-
-export function didYouMean(name: string, candidates: Iterable<string>): string {
-  let best = "";
-  let bestD = Infinity;
-  for (const c of candidates) {
-    const d = distance(name, c);
-    if (d < bestD) [best, bestD] = [c, d];
-  }
-  return best && bestD <= Math.max(2, Math.floor(name.length / 3)) ? ` (did you mean ${best}?)` : "";
-}
 
 const isElement = (v: unknown): v is ElementNode => typeof v === "object" && v !== null && (v as ElementNode).type === "element";
 
@@ -125,8 +27,6 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
   walk(root, root.statementId);
   return out;
 }
-
-export const issuePath = (path: PropertyKey[]) => path.map((p, i) => (typeof p === "number" ? `[${p}]` : i ? `.${String(p)}` : String(p))).join("");
 
 // Every lang-core error is fatal: lang-core would silently drop the element.
 export function check(src: string, opts: { baseDir: string; components?: Components }): Checked {
@@ -183,7 +83,7 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
       for (const issue of parsed.error.issues) errors.push({ line, message: `${el.typeName} argument \`${issuePath(issue.path)}\`: ${issue.message}` });
       continue;
     }
-    const problem = c.check?.(parsed.data, opts);
+    const problem = c.check?.(parsed.data, { baseDir: opts.baseDir, files: imageFiles });
     if (problem) errors.push({ line, message: `${el.typeName}: ${problem}` });
   }
   if (errors.length) return { ok: false, errors: dedupe(errors) };
@@ -207,5 +107,3 @@ function dedupe(errors: LangError[]): LangError[] {
     .sort((a, b) => a.line - b.line)
     .slice(0, 12);
 }
-
-export const formatErrors = (errors: LangError[]) => errors.map((e) => `${e.line}: ${e.message}`).join("\n");

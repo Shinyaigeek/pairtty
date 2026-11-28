@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { check, formatErrors } from "../src/lang/lang.usecase.ts";
+import { check } from "../src/lang/lang.usecase.ts";
+import { formatErrors } from "../src/lang/lang.model.ts";
 import { COMPONENTS } from "../src/registry.view.tsx";
+import { imageFiles } from "../src/image.repository.ts";
 import { renderDoc } from "../src/render/render.view.tsx";
 import { strWidth } from "../src/text/width.model.ts";
 import { EXAMPLES, exampleFiles, ROOT, stripAnsi, WIDTHS } from "./helpers.ts";
@@ -24,6 +26,7 @@ function assertFits(src: string, baseDir: string, label: string) {
     for (const images of [false, { w: 9, h: 18 }] as const) {
       const out = renderDoc(src, w, {
         baseDir,
+        files: imageFiles,
         images,
         onOverflow: (line, cw) => {
           throw new Error(`${label} @${w}: drew ${strWidth(line)} cells into ${cw}: ${line}`);
@@ -53,7 +56,10 @@ test("every component is used by some example file, and every group has one", ()
 });
 
 test("statements report the rows they occupy, nested ones inside their parent", () => {
-  const out = renderDoc(`root = Stack([head, box])\nhead = Heading("Hi")\nbox = Card([body], "T")\nbody = Text("one two three four five six", "muted")`, 20);
+  const out = renderDoc(`root = Stack([head, box])\nhead = Heading("Hi")\nbox = Card([body], "T")\nbody = Text("one two three four five six", "muted")`, 20, {
+    baseDir: ROOT,
+    files: imageFiles,
+  });
   const at = Object.fromEntries(out.anchors.map((a) => [a.id, [a.start, a.end]]));
   expect(at).toEqual({ root: [0, out.lines.length], head: [0, 2], box: [3, 3 + 4], body: [4, 6] });
   expect(stripAnsi(out.lines[4]!)).toContain("one two three");
@@ -62,6 +68,7 @@ test("statements report the rows they occupy, nested ones inside their parent", 
 test("an image in kitty mode reports its placement and draws placeholder cells", () => {
   const out = renderDoc(`root = Stack([t, img])\nt = Text("above")\nimg = Image("examples/assets/pairtty.png", "cap", 20)`, 60, {
     baseDir: ROOT,
+    files: imageFiles,
     images: { w: 9, h: 18 },
   });
   expect(out.images).toHaveLength(1);
@@ -72,7 +79,10 @@ test("an image in kitty mode reports its placement and draws placeholder cells",
 });
 
 test("Choice reports a click target per option and one for its send button", () => {
-  const out = renderDoc(`root = Stack([t, p])\nt = Text("above")\np = Choice("Q?", ["日本語の長い選択肢がここで折り返す", "B"], true)`, 20);
+  const out = renderDoc(`root = Stack([t, p])\nt = Text("above")\np = Choice("Q?", ["日本語の長い選択肢がここで折り返す", "B"], true)`, 20, {
+    baseDir: ROOT,
+    files: imageFiles,
+  });
   const at = out.regions.map((r) => [r.id, r.action, r.start, r.end, r.left, r.right]);
   expect(at).toEqual([
     ["p", "option:0", 3, 6, 0, 20],

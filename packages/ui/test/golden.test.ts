@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import chalk from "chalk";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { setTheme } from "../src/ink/lines.view.tsx";
+import { setTheme } from "../src/palette.model.ts";
+import { imageFiles } from "../src/image.repository.ts";
 import { renderDoc } from "../src/render/render.view.tsx";
 import { EXAMPLES, exampleFiles, plainRender, ROOT, WIDTHS } from "./helpers.ts";
 
@@ -29,7 +30,7 @@ test("code @80 in the light theme, with colour", () => {
   setTheme("light");
   try {
     const src = exampleFiles().find((f) => f.name === "code")!.src;
-    golden(join(DIR, "code.light.80.ansi"), renderDoc(src, 80, { baseDir: EXAMPLES }).lines.join("\n") + "\n");
+    golden(join(DIR, "code.light.80.ansi"), renderDoc(src, 80, { baseDir: EXAMPLES, files: imageFiles }).lines.join("\n") + "\n");
   } finally {
     setTheme("dark");
     chalk.level = level;

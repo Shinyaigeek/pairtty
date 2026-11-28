@@ -1,15 +1,9 @@
 import { z } from "zod";
 import { expandBody, type Define } from "../expand.model.ts";
-import { check, didYouMean, formatErrors, issuePath } from "../lang/lang.usecase.ts";
+import { didYouMean, formatErrors } from "../lang/lang.model.ts";
+import { check } from "../lang/lang.usecase.ts";
 import { COMPONENTS, registry } from "../registry.view.tsx";
-
-export type { Arg, Define } from "../expand.model.ts";
-
-export type Components = { from: string; enabled: ReadonlySet<string>; defines: ReadonlyMap<string, Define> };
-
-export const DEFAULTS: Components = { from: "the defaults", enabled: new Set(COMPONENTS.map((c) => c.name)), defines: new Map() };
-
-export type ConfigError = { path: string; message: string };
+import { configErrors, type Components, type ConfigError } from "./config.model.ts";
 
 const arg = z.strictObject({
   name: z.string().regex(/^[a-z_][\w]*$/, "must be a lowercase identifier, like text or severity"),
@@ -31,13 +25,6 @@ const schema = z.strictObject({
   exclude: z.array(z.string()).optional(),
   define: z.array(define).default([]),
 });
-
-export const configErrors = (issues: z.core.$ZodIssue[], prefix: PropertyKey[] = []): ConfigError[] =>
-  issues.flatMap((i) =>
-    i.code === "unrecognized_keys"
-      ? i.keys.map((k) => ({ path: issuePath([...prefix, ...i.path, k]), message: "unknown key" }))
-      : [{ path: issuePath([...prefix, ...i.path]), message: i.message }],
-  );
 
 export function parseComponents(
   raw: unknown,

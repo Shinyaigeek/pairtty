@@ -1,4 +1,4 @@
-import type { ImagePlacement } from "@pairtty/ui/context.view";
+import type { ImagePlacement } from "@pairtty/ui/render/render.model";
 import { registry } from "@pairtty/ui/registry.view";
 import { clipLine, padLine, span, type Line } from "@pairtty/ui/text/span.model";
 import { strWidth, truncate } from "@pairtty/ui/text/width.model";

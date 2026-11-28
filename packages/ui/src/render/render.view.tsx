@@ -1,15 +1,14 @@
 import { Renderer } from "@openuidev/react-lang";
 import { renderToString } from "ink";
-import { Provide, type Anchor, type Collector, type ImagePlacement, type Region, type RenderOpts } from "../context.view.tsx";
+import { Provide } from "../context.view.tsx";
+import type { Collector, Layout, RenderOpts } from "./render.model.ts";
 import { library } from "../registry.view.tsx";
 
-export type Layout = { lines: string[]; anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
-
-export function renderDoc(source: string, width: number, opts: Partial<RenderOpts> = {}): Layout {
+export function renderDoc(source: string, width: number, opts: Pick<RenderOpts, "baseDir" | "files"> & Partial<RenderOpts>): Layout {
   const w = Math.max(1, Math.floor(width));
   const collector: Collector = { anchors: [], images: [], regions: [] };
   const errors: string[] = [];
-  const full: RenderOpts = { baseDir: process.cwd(), images: false, local: () => undefined, typing: () => false, ...opts };
+  const full: RenderOpts = { images: false, local: () => undefined, typing: () => false, ...opts };
   const out = renderToString(
     <Provide opts={full} collector={collector} width={w}>
       <Renderer response={source} library={library} onError={(es) => errors.push(...es.map((e) => e.message))} />

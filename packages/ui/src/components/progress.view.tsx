@@ -2,7 +2,8 @@ import { defineComponent } from "@openuidev/react-lang";
 import { Box, Text } from "ink";
 import { z } from "zod";
 import { useWidth } from "../context.view.tsx";
-import { color } from "../ink/lines.view.tsx";
+import { color } from "../palette.model.ts";
+import stringWidth from "../ink/string-width.ts";
 import { pairtty } from "../library.model.ts";
 import { truncate } from "../text/width.model.ts";
 
@@ -18,7 +19,7 @@ export const Progress = pairtty(
     }),
     component: function Progress({ props }) {
       const width = useWidth();
-      const labelW = Math.min(Math.max(...props.items.map(([l]) => Bun.stringWidth(l))), Math.floor(width / 3));
+      const labelW = Math.min(Math.max(...props.items.map(([l]) => stringWidth(l))), Math.floor(width / 3));
       const barW = Math.max(1, width - labelW - 7);
       return (
         <Box flexDirection="column">

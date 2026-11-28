@@ -1,5 +1,6 @@
 import type { DefinedComponent } from "@openuidev/react-lang";
 import type { z } from "zod";
+import type { ImageFiles } from "./render/render.model.ts";
 
 export type Key =
   | { name: "up" | "down" | "left" | "right" | "pageup" | "pagedown" | "home" | "end" | "delete" }
@@ -30,7 +31,7 @@ export type Meta<P> = {
   focusable?: false;
   interactive?: Interactive<any>;
   field?: Field;
-  check?(props: P, ctx: { baseDir: string }): string | undefined;
+  check?(props: P, ctx: { baseDir: string; files: ImageFiles }): string | undefined;
 };
 
 export type PairttyComponent = DefinedComponent<any> & Meta<any>;

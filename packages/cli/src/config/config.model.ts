@@ -3,7 +3,9 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { DEFAULT_OLDER_THAN_MS, formatDuration, parseDuration } from "@pairtty/store/prune/prune.model";
-import { configErrors, DEFAULTS, parseComponents, type Components, type ConfigError } from "@pairtty/ui/config/config.usecase";
+import { configErrors, type Components, type ConfigError } from "@pairtty/ui/config/config.model";
+import { DEFAULTS } from "@pairtty/ui/registry.view";
+import { parseComponents } from "@pairtty/ui/config/config.usecase";
 import { THEME_SETTINGS, type ThemeSetting } from "@pairtty/viewer/theme.model";
 
 export const MULTIPLEXERS = ["herdr", "tmux", "zellij", "wezterm", "kitty"] as const;

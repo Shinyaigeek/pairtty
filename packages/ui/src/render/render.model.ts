@@ -1,0 +1,22 @@
+import type { StatementId } from "@pairtty/store/doc/doc.model";
+
+export type CellPx = { w: number; h: number };
+
+export type Anchor = { id: StatementId; kind: string; props: Record<string, unknown>; start: number; end: number; left: number; right: number };
+export type Region = { id: StatementId; action: string; start: number; end: number; left: number; right: number };
+export type ImagePlacement = { id: number; path: string; line: number; col: number; cols: number; rows: number };
+
+export type ImageFiles = { exists(path: string): boolean; pngSize(path: string): [number, number] | null };
+
+export type RenderOpts = {
+  baseDir: string;
+  files: ImageFiles;
+  images: CellPx | false;
+  local: (id: StatementId) => unknown;
+  typing: (id: StatementId) => boolean;
+  onOverflow?: (line: string, width: number) => void;
+};
+
+export type Collector = { anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
+
+export type Layout = { lines: string[]; anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
