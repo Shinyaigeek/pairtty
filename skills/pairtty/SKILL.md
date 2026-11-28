@@ -1,6 +1,6 @@
 ---
 name: pairtty
-description: Draw a diagram, table, chart, comparison, code view, or a question with clickable answers or a text field, in the user's pairtty terminal viewer. Use only when the user asks to see something visually ("show me", "draw", "diagram this", "visualize", "図にして", "見せて"), or asks for a choice they can click. Do not use it for ordinary answers.
+description: Draw a diagram, table, chart, comparison, code view, or a question with clickable answers or a text field, in the user's pairtty terminal viewer. Use only when the user asks to see something visually ("show me", "draw", "diagram this", "visualize"), or asks for a choice they can click. Do not use it for ordinary answers.
 ---
 
 # pairtty
