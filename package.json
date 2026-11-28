@@ -17,6 +17,7 @@
     "screenshots": "bun scripts/screenshots.ts",
     "site": "bun scripts/site.ts",
     "build": "bun scripts/build.ts",
+    "licenses": "bun scripts/licenses.ts",
     "typecheck": "tsc --noEmit -p .",
     "herdr-kitty": "bun scripts/herdr-kitty.ts",
     "lint": "oxlint --deny-warnings",
