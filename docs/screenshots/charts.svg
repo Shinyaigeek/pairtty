@@ -62,9 +62,9 @@
 <text x="780.4" y="119.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" font-weight="bold">4600</text>
 <text x="32.8" y="137.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Fri</text>
 <text x="780.4" y="137.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" font-weight="bold">5200</text>
-<text x="32.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">土</text>
-<text x="49.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">曜</text>
-<text x="66.4" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">日</text>
+<text x="32.8" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Ｓ</text>
+<text x="49.6" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ａ</text>
+<text x="66.4" y="155.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ｔ</text>
 <text x="780.4" y="155.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" font-weight="bold">1900</text>
 <text x="32.8" y="191.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">deploys/day</text>
 <text x="251.2" y="191.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">25</text>
@@ -204,21 +204,24 @@
 <text x="32.8" y="497.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">canary</text>
 <text x="91.6" y="497.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">traffic</text>
 <text x="788.8" y="497.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" font-weight="bold">40%</text>
-<text x="32.8" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">テ</text>
-<text x="49.6" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ス</text>
-<text x="66.4" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ト</text>
+<text x="32.8" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ｔ</text>
+<text x="49.6" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ｅ</text>
+<text x="66.4" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ｓ</text>
+<text x="83.2" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ｔ</text>
+<text x="100" y="515.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">ｓ</text>
 <text x="780.4" y="515.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" font-weight="bold">100%</text>
 <text x="24.4" y="551.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Prev]</text>
 <text x="83.2" y="551.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Next]</text>
-<text x="142" y="551.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[Ask]</text>
-<text x="192.4" y="551.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Unfocus]</text>
-<text x="284.8" y="551.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Tab</text>
-<text x="318.4" y="551.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">focus</text>
-<text x="368.8" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
-<text x="385.6" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">c</text>
-<text x="402.4" y="551.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">comment</text>
-<text x="469.6" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
-<text x="486.4" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">q</text>
-<text x="503.2" y="551.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">quit</text>
+<text x="142" y="551.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[History]</text>
+<text x="226" y="551.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#7aa2f7" font-weight="bold">[Ask]</text>
+<text x="276.4" y="551.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8" opacity="0.6">[Unfocus]</text>
+<text x="368.8" y="551.5" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">Tab</text>
+<text x="402.4" y="551.5" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">focus</text>
+<text x="452.8" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="469.6" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">c</text>
+<text x="486.4" y="551.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">comment</text>
+<text x="553.6" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">·</text>
+<text x="570.4" y="551.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">q</text>
+<text x="587.2" y="551.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#8b91a8">quit</text>
 </g>
 </svg>
