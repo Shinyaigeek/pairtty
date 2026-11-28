@@ -1,7 +1,7 @@
 import { charWidth, sliceCells, strWidth } from "@pairtty/ui/text/width.model";
 import { invert } from "./ansi.view.ts";
 import type { Editor } from "./editor.model.ts";
-import type { State } from "./state/state.usecase.ts";
+import type { State } from "./state/state.model.ts";
 import { view, type View } from "./doc.view.ts";
 
 export type Match = { line: number; from: number; to: number };

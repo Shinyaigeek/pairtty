@@ -4,7 +4,9 @@ import { imageFiles } from "@pairtty/ui/image.repository";
 import * as render from "@pairtty/ui/render/render.view";
 import type { Key } from "@pairtty/ui/library.model";
 import { frame, hitAt } from "../src/frame.view.ts";
-import { initial, reduce, view, type Effect, type Event, type State } from "../src/state/state.usecase.ts";
+import { initial, type Effect, type Event, type State } from "../src/state/state.model.ts";
+import { reduce } from "../src/state/state.usecase.ts";
+import { view } from "../src/doc.view.ts";
 const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 import { sliceCells, strWidth } from "@pairtty/ui/text/width.model";
 
