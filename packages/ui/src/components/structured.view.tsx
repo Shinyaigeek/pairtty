@@ -92,7 +92,7 @@ export const KV = pairtty(
       );
     },
   }),
-  { group: "structured", example: `root = KV([["branch", "master"], ["commit", "a1b2c3d"], ["tests", "**42 passed**"], ["担当", "ops"]])` },
+  { group: "structured", example: `root = KV([["branch", "master"], ["commit", "a1b2c3d"], ["tests", "**42 passed**"], ["ｏｗｎｅｒ", "ops"]])` },
 );
 
 const STEP = {

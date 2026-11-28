@@ -7,7 +7,7 @@ src = Code(
 export function render(node: Node, width: number): Block {
   const component = registry[node.kind];
   const block = component.render(node, { width, child: (n, w) => render(n, w) });
-  return anchorAll(block, node.id); // 各ブロックにアンカーを付ける
+  return anchorAll(block, node.id); // ａｎｃｈｏｒ ｅｖｅｒｙ ｂｌｏｃｋ
 }",
   "src/render.ts"
 )

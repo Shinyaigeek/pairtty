@@ -2,12 +2,12 @@ Weekly status
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Everything below is plain text cells. Bold, code and emphasis render inline, and
-日本語の文章もセル幅で正しく折り返されます。
+ＷＩＤＥ ｔｅｘｔ ｗｒａｐｓ ｂｙ ｃｅｌｌ ｗｉｄｔｈ．
 
 ╭─ Shipped ───────────────────────────╮  ╭─ Risks ─────────────────────────────╮
 │ Billing v2 is live for all          │  │ The queue backlog grows during the  │
-│ workspaces. Rollback plan stays in  │  │ nightly import. 夜間バッチの遅延に  │
-│ place until Friday.                 │  │ 注意。                              │
+│ workspaces. Rollback plan stays in  │  │ nightly import. Ｗａｔｃｈ ｔｈｅ   │
+│ place until Friday.                 │  │ ｄｅｌａｙ．                        │
 ╰─────────────────────────────────────╯  ╰─────────────────────────────────────╯
 
 ──────────────────────────────────── notes ─────────────────────────────────────

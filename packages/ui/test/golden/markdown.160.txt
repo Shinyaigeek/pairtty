@@ -1,14 +1,14 @@
 Release notes
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Billing v2 shipped on time. Run bun run golden after a render change, and read the guide at docs (docs/adr/README.md). 請求まわりの変更は金曜まで旧経路に戻せま
-す。
+Billing v2 shipped on time. Run bun run golden after a render change, and read the guide at docs (docs/adr/README.md). Ｂｉｌｌｉｎｇ ｃａｎ ｒｏｌｌ ｂａｃｋ
+ｕｎｔｉｌ Ｆｒｉｄａｙ．
 
 ▍ Changes
 
 • Faster startup
   ◦ lazy imports in the CLI
-• 日本語の文章もセル幅で正しく折り返されます。
+• ＷＩＤＥ ｔｅｘｔ ｗｒａｐｓ ｂｙ ｃｅｌｌ ｗｉｄｔｈ．
 
 1. Merge the PR
 2. Tag the release
@@ -27,5 +27,5 @@ sh
 │ Service │ State          │
 ├─────────┼────────────────┤
 │ api     │ ok             │
-│ worker  │ 夜間バッチ待ち │
+│ worker  │ ｎｉｇｈｔｌｙ │
 └─────────┴────────────────┘

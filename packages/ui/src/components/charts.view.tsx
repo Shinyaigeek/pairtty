@@ -21,7 +21,7 @@ export const BarChart = pairtty(
       return <Lines lines={drawBarChart(props, useWidth())} />;
     },
   }),
-  { group: "charts", example: `root = BarChart([["Mon", 3200], ["Tue", 4100], ["Wed", 3800], ["木曜", 4600]], "Sessions")` },
+  { group: "charts", example: `root = BarChart([["Mon", 3200], ["Tue", 4100], ["Wed", 3800], ["Ｔｈｕ", 4600]], "Sessions")` },
 );
 
 export const Sparkline = pairtty(

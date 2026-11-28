@@ -52,6 +52,6 @@ export const Markdown = pairtty(
   }),
   {
     group: "layout",
-    example: `root = Markdown("# Rollout\\n\\nStep **one** is done, see [the plan](docs/plan.md).\\n\\n- api\\n- worker\\n  - 日本語の項目")`,
+    example: `root = Markdown("# Rollout\\n\\nStep **one** is done, see [the plan](docs/plan.md).\\n\\n- api\\n- worker\\n  - ｗｉｄｅ ｉｔｅｍ")`,
   },
 );

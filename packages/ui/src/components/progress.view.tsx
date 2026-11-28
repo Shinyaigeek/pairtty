@@ -43,5 +43,5 @@ export const Progress = pairtty(
       );
     },
   }),
-  { group: "charts", example: `root = Progress([["tables migrated", 2, 5], ["rollout", 40], ["テスト", 212, 212]])` },
+  { group: "charts", example: `root = Progress([["tables migrated", 2, 5], ["rollout", 40], ["ｔｅｓｔｓ", 212, 212]])` },
 );

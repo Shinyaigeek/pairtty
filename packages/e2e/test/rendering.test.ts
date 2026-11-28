@@ -13,12 +13,12 @@ const PNG_SIZE = (() => {
 })();
 
 const EXAMPLES = {
-  charts: ["Sessions per day", "テスト"],
+  charts: ["Sessions per day", "ｔｅｓｔｓ"],
   code: ["src/render.ts", "renameSync(tmp"],
   diagram: ["Request path", "feedback.jsonl"],
   interactive: ["I need a store", "e.g. 24h"],
   layout: ["Weekly status", "Next review"],
-  markdown: ["Release notes", "夜間バッチ待ち"],
+  markdown: ["Release notes", "ｎｉｇｈｔｌｙ"],
   media: ["Inside a terminal", "brush stroke"],
   structured: ["Latency by service", "not installed"],
 } as const;
@@ -126,7 +126,7 @@ test("growing the pane re-renders out to the new width", async () => {
 
 test("a comment box with text survives a resize, rewrapped, and sends all of it", async () => {
   const t = box.current;
-  const text = "resize は 中身を 壊さない and the whole sentence comes back in one piece";
+  const text = "resize ｄｏｅｓ ｎｏｔ ｂｒｅａｋ ｉｔ and the whole sentence comes back in one piece";
   t.show({ source: CARD });
   const v = t.viewer({ cols: 100, rows: 30 });
   await v.until("Redis");

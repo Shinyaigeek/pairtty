@@ -19,7 +19,7 @@ export const Code = pairtty(
       return <Lines lines={drawCode(props, useWidth())} />;
     },
   }),
-  { group: "code", example: `root = Code("ts", "export function add(a: number, b: number) {\\n  return a + b; // 足し算\\n}", "math.ts")` },
+  { group: "code", example: `root = Code("ts", "export function add(a: number, b: number) {\\n  return a + b; // ｓｕｍ\\n}", "math.ts")` },
 );
 
 export const Diff = pairtty(

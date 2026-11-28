@@ -129,14 +129,14 @@ export const Heading = pairtty(
 export const Text = pairtty(
   defineComponent({
     name: "Text",
-    description: "Wrapped paragraph with inline markup. Japanese and other wide text wraps by cell width.",
+    description: "Wrapped paragraph with inline markup. Wide text (CJK, fullwidth letters, emoji) wraps by cell width.",
     props: z.object({
       text: z.string().describe("paragraph text; supports **bold**, `code`, _em_ and \\n line breaks"),
       tone: z.enum(["normal", "muted"]).optional().describe('"muted" dims the text (default "normal")'),
     }),
     component: ({ props }) => <Para text={props.text} style={props.tone === "muted" ? { fg: "muted" } : {}} />,
   }),
-  { group: "layout", example: `root = Text("pairtty draws **text cells**, not pixels. 日本語も折り返します。")` },
+  { group: "layout", example: `root = Text("pairtty draws **text cells**, not pixels. ＷＩＤＥ ｔｅｘｔ ｗｒａｐｓ ｔｏｏ．")` },
 );
 
 export function Rule({ label }: { label?: string }) {
