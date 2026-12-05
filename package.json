@@ -26,7 +26,7 @@
     "formal": "bun formal/check.ts"
   },
   "devDependencies": {
-    "@informalsystems/quint": "0.34.0",
+    "@informalsystems/quint": "0.35.0",
     "@types/bun": "^1.4.5",
     "@types/react": "^19.3.2",
     "marked": "18.3.0",
