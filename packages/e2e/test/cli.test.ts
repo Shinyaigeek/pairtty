@@ -422,3 +422,20 @@ test("view --session= with no value falls back to PAIRTTY_SESSION, as show does"
   const v = t.viewer({ args: ["--session="] });
   await v.until("mine");
 });
+
+test("show rejects a program with no root statement", () => {
+  const t = box.current;
+  const r = t.cli(["show"], { stdin: `greeting = Text("hello")` });
+  expect(r.code).toBe(1);
+  expect(r.err).toBe("<stdin>:1: no `root = Component(...)` statement\n");
+  expect(t.sessions()).toEqual([]);
+});
+
+test("view outside a terminal says it needs one and exits 1", () => {
+  const t = box.current;
+  const r = t.cli(["view"]);
+  expect(r.code).toBe(1);
+  expect(r.out).toBe("");
+  expect(r.err).toBe("pairtty view needs an interactive terminal\n");
+  expect(t.viewers()).toEqual([]);
+});

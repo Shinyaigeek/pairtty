@@ -716,3 +716,52 @@ test("a read that ends right after ESC [ of a paste neither cancels the box nor 
   v.keys("Enter");
   expect((await t.onlyFeedback()).text).toBe("keep quit now");
 });
+
+test("a paste with no field focused changes nothing and says to click a field", async () => {
+  const t = box.current;
+  t.show({ source: NOTE });
+  const v = t.viewer();
+  await v.until("a short doc");
+  v.paste("stray text");
+  const s = await v.until("click a field, then paste");
+  expect(s).not.toContain("stray text");
+  expect(t.feedback()).toEqual([]);
+});
+
+test("a paste onto a focused Input opens it with the pasted text, and Enter sends it", async () => {
+  const t = box.current;
+  t.show({ source: `root = Input("Answer?", "placeholder")` });
+  const v = t.viewer();
+  await v.until("Answer?");
+  v.keys("Tab");
+  await v.until("▌");
+  v.paste("pasted answer");
+  await v.until("pasted answer");
+  await caretShown(v);
+  v.keys("Enter");
+  expect((await t.onlyFeedback()).text).toBe("pasted answer");
+});
+
+test("Right and Delete at the end of the text, and keys the box has no use for, leave it as typed", async () => {
+  const t = box.current;
+  const v = await commentBox(t);
+  v.type("abc");
+  await v.until("abc");
+  v.keys("Right", "DC", "F5", "IC", "PPage", "NPage");
+  v.type("d");
+  await v.until("abcd");
+  v.keys("Enter");
+  expect((await t.onlyFeedback()).text).toBe("abcd");
+});
+
+test("terminal replies the viewer did not ask for are dropped, not typed into the box", async () => {
+  const t = box.current;
+  const v = await commentBox(t);
+  v.type("\x1bP1$r0m\x1b\\");
+  v.type("\x1b_Gi=31;OK\x1b\\");
+  v.type("only this");
+  const s = await v.until("only this");
+  expect(rows(s)).toEqual(["only this"]);
+  v.keys("Enter");
+  expect((await t.onlyFeedback()).text).toBe("only this");
+});

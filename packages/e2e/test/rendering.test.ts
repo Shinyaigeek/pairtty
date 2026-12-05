@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PAIRTTY, example, ROOT, useSandbox, type Pane, type Sandbox, type Viewer } from "../src/harness.ts";
 
@@ -272,4 +272,95 @@ test("a relative image path resolves against the .oui file, not the working dire
   t.show({ file: doc });
   const v = t.viewer();
   expect(await v.until("A caption")).toContain(`pic.png ${PNG_SIZE}`);
+});
+
+const drawnOrGone = (v: Viewer, text: string) => v.until((s) => s.includes(text) || s.includes("VIEWER-EXITED"));
+
+test("Markdown draws setext headings, lazy list lines, a quote of two paragraphs, escapes and links", async () => {
+  const t = box.current;
+  const md = [
+    "Setext title",
+    "===",
+    "",
+    "Second level",
+    "---",
+    "",
+    "A paragraph in",
+    "2024. The year stays prose.",
+    "1. but one starts a list",
+    "   continued lazily here",
+    "",
+    "> quoted first",
+    ">",
+    "> quoted second",
+    "",
+    "Escapes: \\*not bold\\* and \\_plain\\_ and a\\qb.",
+    'Auto <https://example.com/a_b> link, [same](https://x.test "Title") and [https://y.test](https://y.test).',
+    "Unclosed `code and *emph",
+  ].join("\n");
+  t.show({ source: `root = Markdown(${JSON.stringify(md)})` });
+  const v = t.viewer({ cols: 90, rows: 30 });
+  const s = await v.until("Unclosed");
+  const at = (text: string) => lines(s).findIndex((l) => l.includes(text));
+  expect(lines(s)[at("Setext title") + 1]).toMatch(/^ +━+$/);
+  expect(s).toContain("▍ Second level");
+  expect(s).toContain("A paragraph in 2024. The year stays prose.");
+  expect(s).toContain("1. but one starts a list continued lazily here");
+  expect(
+    lines(s)
+      .slice(at("quoted first"), at("quoted second") + 1)
+      .map((l) => l.trim()),
+  ).toEqual(["▌ quoted first", "▌", "▌ quoted second"]);
+  expect(s).toContain("Escapes: *not bold* and _plain_ and a\\qb.");
+  expect(s.replace(/\n\s*/g, " ")).toContain("Auto https://example.com/a_b link, same (https://x.test) and https://y.test.");
+  expect(s).toContain("Unclosed `code and *emph");
+});
+
+test("Code colours strings and numbers apart from the words around them", async () => {
+  const t = box.current;
+  const STRING = "38;2;158;206;106";
+  const NUMBER = "38;2;187;154;247";
+  const code = ["const name = 'single' + \"double\" + `tick`;", "let n = 42 + 3.5e-2;", 'let open = "never closed'].join("\n");
+  t.show({ source: `root = Code("ts", ${JSON.stringify(code)}, "strings.ts")` });
+  const v = t.viewer();
+  const s = await v.until("never closed", undefined, v.styled);
+  for (const literal of ["'single'", '"double"', "`tick`", '"never closed']) expect(s).toContain(`\x1b[${STRING}m${literal}`);
+  for (const literal of ["42", "3.5e-2"]) expect(s).toContain(`\x1b[${NUMBER}m${literal}`);
+  expect(s).not.toContain(`\x1b[${STRING}mname`);
+});
+
+test("a Flow cycle draws the edge back with its own arrowhead, top-down and left-to-right", async () => {
+  const t = box.current;
+  t.show({ source: `root = Flow([["a", "b", "go"], ["b", "a", "back"]], [["a", "ＳＴＡＲＴ"], ["b", "End"]])` });
+  const v = t.viewer();
+  let s = await v.until("back");
+  expect(s).toContain("│ ＳＴＡＲＴ │");
+  expect(s).toContain("▼");
+  expect(s).toContain("▲");
+  t.show({ source: `root = Flow([["a", "b"], ["b", "c"], ["c", "a", "again"]], null, "LR")` });
+  s = await v.until("again");
+  expect(s).toContain("▶");
+  expect(s).toContain("◀");
+});
+
+test("a Flow edge from a node to itself is listed under the diagram, not drawn", async () => {
+  const t = box.current;
+  t.show({ source: `root = Flow([["a", "a", "retry"]], [["a", "Worker"]])` });
+  const s = await t.viewer().until("↺");
+  expect(s).toContain("│ Worker │");
+  expect(s).toContain("· Worker ↺ retry");
+});
+
+test("an image file deleted after show does not stop a viewer that draws images", async () => {
+  const t = box.current;
+  const png = t.file("work/pic.png", "");
+  copyFileSync(PNG, png);
+  t.show({ source: `root = Stack([pic, after])\npic = Image("${png}", "A caption")\nafter = Text("text after the image")` });
+  rmSync(png);
+  const v = t.viewer({ env: { PAIRTTY_IMAGES: "1" } });
+  const s = await drawnOrGone(v, "text after the image");
+  expect(s).toContain("A caption");
+  expect(s).not.toContain("VIEWER-EXITED");
+  v.keys("q");
+  expect(await v.exit()).toBe(0);
 });

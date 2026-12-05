@@ -2,7 +2,8 @@ import { expect, spyOn, test } from "bun:test";
 import * as render from "../src/render/render.view.tsx";
 import { check } from "../src/lang/lang.usecase.ts";
 import { formatErrors, statementSource } from "../src/lang/lang.model.ts";
-import { guide } from "../src/guide.view.ts";
+import { z } from "zod";
+import { guide, typeOf } from "../src/guide.view.ts";
 import { COMPONENTS } from "../src/registry.view.tsx";
 import { plainRender, ROOT } from "./helpers.ts";
 
@@ -110,4 +111,18 @@ test("the guide lists every component with typed, described arguments and its ex
   expect(g).toContain('steps: [string, "done" | "doing" | "todo" | "failed", string?][]. each step is [label, status, detail?]');
   expect(g).toContain("There are no named arguments");
   expect(g).not.toMatch(/stream|form|Query\(|Mutation\(/i);
+});
+
+test("the guide names a type it has no wording for by its zod kind, and an untyped value a Component", () => {
+  expect(typeOf(z.any())).toBe("Component");
+  expect(typeOf(z.null())).toBe("null");
+});
+
+test("errors come back sorted by line and at most 12", () => {
+  const lines = Array.from({ length: 14 }, (_, i) => `s${i} = Heading()`);
+  const src = `root = Stack([${lines.map((_, i) => `s${i}`).join(", ")}])\n${[...lines].reverse().join("\n")}`;
+  const r = check(src, { baseDir: ROOT });
+  if (r.ok) throw new Error("expected errors");
+  expect(r.errors).toHaveLength(12);
+  expect(r.errors.map((e) => e.line)).toEqual(Array.from({ length: 12 }, (_, i) => i + 2));
 });
