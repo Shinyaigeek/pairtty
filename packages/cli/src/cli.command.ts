@@ -160,8 +160,8 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   },
 };
 
-if (import.meta.main) {
-  const [cmd, ...rest] = process.argv.slice(2);
+export async function main(argv: string[]) {
+  const [cmd, ...rest] = argv;
   if (cmd === "--version" || cmd === "-v") {
     const { compareVersions } = await import("./version/version.model.ts");
     const { pluginVersion } = await import("./version/version.repository.ts");
@@ -185,3 +185,5 @@ if (import.meta.main) {
   }
   await run(f, ch);
 }
+
+if (import.meta.main) await main(process.argv.slice(2));

@@ -285,9 +285,12 @@ export class Sandbox {
 
   viewer(opts: { cols?: number; rows?: number; args?: string[]; env?: Env } = {}): Viewer {
     const name = `v${++this.panes}`;
-    const prefix = Object.entries(opts.env ?? {})
-      .map(([k, v]) => (v === undefined ? `-u ${k}` : `${k}=${v}`))
-      .join(" ");
+    const vars = Object.entries(opts.env ?? {});
+    // env(1) reads every word after the first NAME=VALUE as the command, so the unsets go first.
+    const prefix = [
+      ...vars.flatMap(([k, v]) => (v === undefined ? [`-u ${k}`] : [])),
+      ...vars.flatMap(([k, v]) => (v === undefined ? [] : [`${k}=${v}`])),
+    ].join(" ");
     const cmd = `${prefix ? `env ${prefix} ` : ""}${[...PAIRTTY, "view", ...(opts.args ?? [])].join(" ")}; echo VIEWER-EXITED $?; cat -v`;
     const r = this.tmux("new-session", "-d", "-s", name, "-x", String(opts.cols ?? 100), "-y", String(opts.rows ?? 30), cmd);
     if (r.code !== 0) throw new Error(`tmux: ${r.err}`);

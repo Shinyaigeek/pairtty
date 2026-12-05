@@ -14,12 +14,12 @@ export const bundleOptions = (entry: string) =>
     jsx: { development: false },
   }) satisfies Bun.BuildConfig;
 
-if (import.meta.main) {
-  const [entry = CLI_ENTRY, outfile = "dist/pairtty"] = process.argv.slice(2);
+export async function compile(entry = CLI_ENTRY, outfile = "dist/pairtty"): Promise<string[]> {
   const r = await Bun.build({ ...bundleOptions(entry), compile: { outfile: at(outfile) }, bytecode: true });
-  if (!r.success) {
-    console.error(r.logs.join("\n"));
-    process.exit(1);
-  }
-  console.log(`built ${r.outputs.map((o) => o.path).join(", ")}`);
+  return r.outputs.map((o) => o.path);
+}
+
+if (import.meta.main) {
+  const [entry, outfile] = process.argv.slice(2);
+  console.log(`built ${(await compile(entry, outfile)).join(", ")}`);
 }

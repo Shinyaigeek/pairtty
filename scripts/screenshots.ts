@@ -127,7 +127,7 @@ function applySgr(style: Style, params: number[]): Style {
 }
 
 // tmux drops trailing spaces even when they have a background, so a row whose last style has one is padded back to the pane width.
-function parse(ansi: string): Cell[][] {
+export function parse(ansi: string): Cell[][] {
   let style: Style = {};
   return ansi
     .replace(/\n$/, "")
@@ -239,7 +239,7 @@ function text(cells: Placed[], y: number): string {
   return `<text ${attrs.filter(Boolean).join(" ")}>${esc(cells.map((c) => c.ch).join(""))}</text>`;
 }
 
-function svg(rows: Cell[][], name: string): string {
+export function svg(rows: Cell[][], name: string): string {
   const width = COLS * CW + 2 * PAD;
   const height = rows.length * LH + 2 * PAD;
   const back: string[] = [];
@@ -281,18 +281,20 @@ function svg(rows: Cell[][], name: string): string {
   ].join("\n");
 }
 
-if (!existsSync(BIN)) {
-  console.error("dist/pairtty is missing; run `bun run build` first");
-  process.exit(1);
-}
-mkdirSync(OUT, { recursive: true });
-try {
-  for (const shot of SHOTS) {
-    const path = join(OUT, `${shot.name}.svg`);
-    writeFileSync(path, svg(parse(await capture(shot)), shot.name));
-    console.log(`wrote ${path}`);
+if (import.meta.main) {
+  if (!existsSync(BIN)) {
+    console.error("dist/pairtty is missing; run `bun run build` first");
+    process.exit(1);
   }
-} finally {
-  rmSync(HOME, { recursive: true, force: true });
-  rmSync(join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${process.getuid!()}`, SOCK), { force: true });
+  mkdirSync(OUT, { recursive: true });
+  try {
+    for (const shot of SHOTS) {
+      const path = join(OUT, `${shot.name}.svg`);
+      writeFileSync(path, svg(parse(await capture(shot)), shot.name));
+      console.log(`wrote ${path}`);
+    }
+  } finally {
+    rmSync(HOME, { recursive: true, force: true });
+    rmSync(join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${process.getuid!()}`, SOCK), { force: true });
+  }
 }

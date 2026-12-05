@@ -17,6 +17,8 @@ test.each([
   ["1.0.0-alpha", "1.0.0-alpha.1", -1],
   ["1.0.0-alpha.beta", "1.0.0-alpha.1", 1],
   ["1.0.0+build.5", "1.0.0", 0],
+  ["1.0.0-alpha", "1.0.0-beta", -1],
+  ["1.0.0-rc.1", "v1.0.0-rc.1", 0],
 ])("compareVersions(%s, %s) has sign %d", (a, b, sign) => {
   expect(Math.sign(compareVersions(a, b)!)).toBe(sign);
   expect(Math.sign(compareVersions(b, a)!)).toBe(-sign || 0);
