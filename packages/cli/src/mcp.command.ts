@@ -152,9 +152,9 @@ async function handle(req: Request, ch: Session, stop: AbortSignal, notice: stri
   }
 }
 
-export async function runMcp(ch: Session) {
+export async function runMcp(ch: Session, input: AsyncIterable<Uint8Array> = Bun.stdin.stream(), write = (line: string) => process.stdout.write(line)) {
   const notice = staleNotice(version, pluginRootVersion());
-  const send = (msg: Json) => process.stdout.write(JSON.stringify(msg) + "\n");
+  const send = (msg: Json) => write(JSON.stringify(msg) + "\n");
   const clientGone = new AbortController();
   const inFlight = new Map<Request["id"], AbortController>();
   const onLine = async (line: string) => {
@@ -181,7 +181,7 @@ export async function runMcp(ch: Session) {
   };
   const decoder = new TextDecoder();
   let buf = "";
-  for await (const chunk of Bun.stdin.stream()) {
+  for await (const chunk of input) {
     buf += decoder.decode(chunk, { stream: true });
     let nl: number;
     while ((nl = buf.indexOf("\n")) >= 0) {

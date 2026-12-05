@@ -81,6 +81,13 @@ test("a define that calls itself through another is a config error, not a hang",
   expect(errors[0]).toEqual({ path: "components.define[0].body", message: "`Ping` calls itself (Ping -> Pong -> Ping)" });
 });
 
+test("a define whose body leaves a string open fails on its example", () => {
+  const open = { ...RISK, name: "Open", body: 'Callout("oops', example: 'root = Open("a")' };
+  expect(configErrors({ define: [open] })).toEqual([
+    { path: "components.define[0].example", message: "the example for Open does not validate:\n1: incomplete program (unclosed bracket or string)" },
+  ]);
+});
+
 test("a turned-off built-in is rejected where the agent calls it, naming the config file", () => {
   const c = components({ exclude: ["Image"] });
   expect(errs(`root = Stack([a, pic])\na = Text("x")\npic = Image("examples/assets/pairtty.png")`, c)).toBe(

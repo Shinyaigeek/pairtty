@@ -115,3 +115,75 @@ test("h, /, n and N type into an open comment box instead of opening anything", 
   expect(s).not.toContain("match");
   expect(s).toContain("comment on root");
 });
+
+test("in the list, [ and ] close it and step to the neighbouring doc, and a key with no meaning there does nothing", async () => {
+  const v = await threeDocs(box.current);
+  v.keys("h");
+  await v.until("Enter open");
+  v.keys("x", "[");
+  let s = await v.until((x) => x.includes("doc BBB") && !x.includes("Enter open"));
+  expect(position(s)).toBe("2/3");
+  v.keys("h");
+  await v.until("Enter open");
+  v.keys("]");
+  s = await v.until((x) => x.includes("doc CCC") && !x.includes("Enter open"));
+  expect(position(s)).toBe("3/3");
+});
+
+test("a doc drawn while the list is open joins the list, which stays open", async () => {
+  const t = box.current;
+  const v = await threeDocs(t);
+  v.keys("h");
+  await v.until("Enter open");
+  t.show({ source: `root = Text("doc DDD")` });
+  const s = await v.until("doc DDD");
+  expect(s).toContain("Enter open");
+  expect(s).toContain("doc AAA");
+  expect(s).toContain("Second one");
+});
+
+const TWO_NEEDLES = `root = Stack([first, second])
+first = Text("first needle")
+second = Text("second needle")`;
+
+async function typingNeedle(t: Sandbox) {
+  t.show({ source: TWO_NEEDLES });
+  const v = t.viewer();
+  await v.until("second needle");
+  v.type("/needle");
+  await v.until("match 1/2");
+  return v;
+}
+
+test("Esc while still typing a search drops the query and its highlights", async () => {
+  const v = await typingNeedle(box.current);
+  v.keys("Escape");
+  const s = await v.until((x) => !x.includes("match 1/2"));
+  expect(s).not.toContain("/needle");
+  expect(reversed(v, "first needle")).toBe(false);
+});
+
+test("Tab while typing a search keeps the matches and starts walking the statements", async () => {
+  const v = await typingNeedle(box.current);
+  v.keys("Tab");
+  const s = await v.until((x) => x.split("\n").some((l) => l.startsWith("▌") && l.includes("first needle")));
+  expect(s).toContain("/needle");
+  expect(reversed(v, "second needle")).toBe(true);
+  v.keys("n");
+  await v.until("match 2/2");
+});
+
+test("a click in the query moves the caret there, and a click on the doc ends the typing", async () => {
+  const v = await typingNeedle(box.current);
+  const query = v.locate("/needle");
+  v.press({ x: query.x + 3, y: query.y });
+  v.type("X");
+  await v.until("/neXedle");
+  v.keys("BSpace");
+  await v.until("match 1/2");
+  v.click("second needle");
+  const s = await v.until((x) => x.split("\n").some((l) => l.startsWith("▌") && l.includes("second needle")));
+  expect(s).toContain("/needle");
+  v.type("n");
+  await v.until("match 2/2");
+});

@@ -94,3 +94,23 @@ test.skipIf(!here || !Bun.which("npm"))(
   },
   60_000,
 );
+
+test("npm-pack with no assets directory prints its usage and exits 2", () => {
+  const r = Bun.spawnSync(["bun", "scripts/npm-pack.ts"], { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr.toString()).toBe("usage: bun scripts/npm-pack.ts <assets dir> [out dir]\n");
+});
+
+test.skipIf(!Bun.which("npm"))(
+  "npm-pack warns when it finds no release binary, and prints the one tarball it packed",
+  () => {
+    const assets = join(dir, "empty-assets");
+    mkdirSync(assets, { recursive: true });
+    const r = Bun.spawnSync(["bun", "scripts/npm-pack.ts", assets], { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+    const { version } = JSON.parse(readFileSync(join(ROOT, "packages/cli/package.json"), "utf8"));
+    expect(r.exitCode).toBe(0);
+    expect(r.stderr.toString()).toBe(`warning: no release binary found in ${assets}; only the wrapper was packed\n`);
+    expect(r.stdout.toString()).toBe(`${join(assets, "npm", `pairtty-${version}.tgz`)}\n`);
+  },
+  60_000,
+);

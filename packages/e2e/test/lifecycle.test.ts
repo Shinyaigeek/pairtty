@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { example, useSandbox } from "../src/harness.ts";
 
@@ -91,4 +91,17 @@ test("PAIRTTY_MOUSE=0 leaves the mouse to the terminal", async () => {
   const v = t.viewer({ env: { PAIRTTY_MOUSE: "0" } });
   await v.until("Weekly status");
   expect(v.modes().mouse).toBe(false);
+});
+
+test("PAIRTTY_TRACE names a file that gets the time of the first paint of a doc, once", async () => {
+  const t = box.current;
+  const trace = join(t.home, "trace.txt");
+  const v = t.viewer({ env: { PAIRTTY_TRACE: trace } });
+  await v.until("No document yet");
+  expect(existsSync(trace)).toBe(false);
+  t.show({ source: `root = Text("first doc")` });
+  await v.until("first doc");
+  t.show({ source: `root = Text("second doc")` });
+  await v.until("second doc");
+  expect(readFileSync(trace, "utf8")).toMatch(/^first-paint-ms \d+\.\d\n$/);
 });

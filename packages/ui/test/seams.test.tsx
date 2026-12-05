@@ -54,3 +54,16 @@ test("the width table and Bun.stringWidth agree on every character the examples 
     .map((c) => `${c} U+${c.codePointAt(0)!.toString(16)} ${charWidth(c)}/${Bun.stringWidth(c)}`);
   expect(differ).toEqual([]);
 });
+
+test("the shim's View draws nothing when hidden, and its ActivityIndicator draws nothing", async () => {
+  const { ActivityIndicator, Text, View } = await import("../src/ink/native.tsx");
+  expect(renderToString(<View hidden>{<Text>gone</Text>}</View>)).toBe("");
+  expect(renderToString(<View>{<Text>shown</Text>}</View>)).toBe("shown");
+  expect(renderToString(<View>{[<ActivityIndicator key="a" />, <Text key="t">after</Text>]}</View>)).toBe("after");
+});
+
+test("react-devtools-core resolves to a stub whose connect does nothing", async () => {
+  expect(Bun.resolveSync("react-devtools-core", join(ROOT, "node_modules/ink/build"))).toBe(join(ROOT, "packages/ui/src/ink/devtools-stub.ts"));
+  const stub = (await import("../src/ink/devtools-stub.ts")).default;
+  expect(stub.connectToDevTools()).toBeUndefined();
+});

@@ -1,0 +1,23 @@
+#!/bin/sh
+here=$(cd "$(dirname "$0")" && pwd)
+dir="$PAIRTTY_COV_DIR/$$"
+mkdir -p "$dir"
+i=0
+for a in "$@"; do
+  export "PAIRTTY_COV_ARG_$i=$a"
+  i=$((i + 1))
+done
+export PAIRTTY_COV_ARGC="$i" PAIRTTY_COV_CODE="$dir/code"
+exec 6<&0
+bun test --define import.meta.main=true --coverage --coverage-reporter=lcov --coverage-dir="$dir" "$here/entry.ts" 3>&1 4>&2 5>/dev/null >/dev/null 2>&1 <&6 6<&- &
+pid=$!
+trap 'kill -TERM $pid' TERM
+trap 'kill -HUP $pid' HUP
+trap 'kill -INT $pid' INT
+rc=0
+while kill -0 "$pid" 2>/dev/null; do
+  wait "$pid"
+  rc=$?
+done
+[ -f "$dir/code" ] && exit "$(cat "$dir/code")"
+exit "$rc"

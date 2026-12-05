@@ -91,3 +91,11 @@ test("Choice reports a click target per option and one for its send button", () 
   ]);
   expect(stripAnsi(out.lines[7]!)).toStartWith("[Send]");
 });
+
+test("renderDoc throws what react-lang reports for a program check would reject", () => {
+  expect(() => renderDoc(`root = Stack([Heading(1)])`, 40, { baseDir: ROOT, files: imageFiles })).toThrow('field "/text" expects string but got number');
+});
+
+test("an empty program renders no lines", () => {
+  expect(renderDoc("", 40, { baseDir: ROOT, files: imageFiles }).lines).toEqual([]);
+});

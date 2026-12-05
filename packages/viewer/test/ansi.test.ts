@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { invert } from "../src/ansi.view.ts";
+import { invert, sgr } from "../src/ansi.view.ts";
 
 const REV = "\x1b[7m";
 const OFF = "\x1b[27m";
@@ -24,4 +24,10 @@ test("invert pads a short line with reversed spaces up to the range end, never p
   expect(invert("ab", 1, 5, 10)).toBe(`a${REV}b   ${OFF}`);
   expect(invert("ab", 4, 6, 10)).toBe(`ab  ${REV}  ${OFF}`);
   expect(invert("ab", 0, 99, 4)).toBe(`${REV}ab  ${OFF}`);
+});
+
+test("sgr takes a palette name or a #rrggbb colour, ignores anything else, and adds each flag", () => {
+  expect(sgr("#0a0B0c", "#ffffff")).toBe("\x1b[0;38;2;10;11;12;48;2;255;255;255m");
+  expect(sgr("not-a-colour", "#12345")).toBe("\x1b[0m");
+  expect(sgr(undefined, undefined, { bold: true, dim: true, italic: true, underline: true })).toBe("\x1b[0;1;2;3;4m");
 });

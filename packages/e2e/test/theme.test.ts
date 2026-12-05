@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { example, useSandbox } from "../src/harness.ts";
+import { example, PAIRTTY, useSandbox } from "../src/harness.ts";
 
 const box = useSandbox();
 
@@ -43,3 +43,19 @@ test("an unknown theme in the config file stops the viewer with the error", asyn
   const v = t.viewer();
   await v.until(/viewer\.theme: .*\n[\s\S]*VIEWER-EXITED 1/);
 });
+
+for (const [theme, background, palette] of [
+  ["light", "ffff/ffff/ffff", LIGHT],
+  ["dark", "1a1a/1b1b/2626", DARK],
+] as const) {
+  test(`with no theme set, a terminal that reports a ${theme} background gets the ${theme} palette`, async () => {
+    const t = box.current;
+    t.show({ file: example("code") });
+    const v = t.pane(`stty raw -echo; printf READY; dd bs=1 count=1 >/dev/null 2>&1; env -u PAIRTTY_THEME ${PAIRTTY.join(" ")} view`, 100, 30);
+    await v.until("READY");
+    v.type(`g\x1b]11;rgb:${background}\x07`);
+    const s = await v.until("renameSync(tmp", undefined, v.styled);
+    expect(s).toContain(palette.accent);
+    expect(s).toContain(palette.bar);
+  });
+}

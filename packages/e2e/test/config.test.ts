@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, useSandbox, type Sandbox } from "../src/harness.ts";
 
@@ -208,4 +208,165 @@ test("render_ui says when it opened a viewer pane in herdr", async () => {
   const r = await t.mcp({ env: inHerdr(herdr.bin) }).tool("render_ui", { source: `root = Text("via mcp")` });
   expect(r.text).toContain("pairtty opened one in a new herdr pane (w1:p2)");
   await herdr.pane("w1:p2").until("via mcp");
+});
+
+const STACK_TRACE = /^\s+at .*:\d+:\d+\)?$|^Bun v\d/m;
+
+test("pairtty config says where the viewer opens and how the store prunes", () => {
+  const t = box.current;
+  const summary = (toml: string) => {
+    config(t, toml);
+    return t.cli(["config"]).out.split("\n")[1];
+  };
+  expect(summary(`[viewer]\nopen = "pane"\n`)).toBe(
+    "ok: 24 of 24 built-in components on; opens a viewer in a new pane of the agent's multiplexer (right) when none shows its session",
+  );
+  expect(summary(`[viewer]\nopen = "tmux"\ndirection = "down"\n`)).toBe(
+    "ok: 24 of 24 built-in components on; opens a viewer in a new tmux pane (down) when none shows its session",
+  );
+  expect(summary(`[viewer]\ntheme = "light"\n[store]\nprune = "12h"\n`)).toBe(
+    "ok: 24 of 24 built-in components on; never opens a viewer; light theme; prunes what is idle for 12h",
+  );
+  expect(summary(`[store]\nprune = false\n`)).toBe("ok: 24 of 24 built-in components on; never opens a viewer; never prunes on its own");
+});
+
+for (const value of [`"soon"`, "5", "true"]) {
+  test(`store.prune = ${value} is a config error that says what it takes`, () => {
+    const t = box.current;
+    const path = config(t, `[store]\nprune = ${value}\n`);
+    const r = t.cli(["config"]);
+    expect(r.code).toBe(1);
+    expect(r.out).toBe("");
+    expect(r.err).toBe(`pairtty: ${path}: store.prune: must be false or a duration like "30m", "12h" or "7d"\n`);
+  });
+}
+
+test("a config file that is not TOML stops config, show and guide with the file named, and stores nothing", () => {
+  const t = box.current;
+  const path = config(t, "this is = = not toml\n");
+  for (const r of [t.cli(["config"]), t.cli(["show"], { stdin: `root = Text("x")` }), t.cli(["guide"])]) {
+    expect(r.code).toBe(1);
+    expect(r.out).toBe("");
+    expect(r.err).toStartWith(`pairtty: ${path}: not valid TOML: `);
+    expect(r.err).not.toMatch(STACK_TRACE);
+  }
+  expect(t.sessions()).toEqual([]);
+});
+
+test("a config path that cannot be read as a file is an error naming why", () => {
+  const t = box.current;
+  const path = join(t.home, "config.toml");
+  mkdirSync(path);
+  const r = t.cli(["config"]);
+  expect(r.code).toBe(1);
+  expect(r.err).toBe(`pairtty: ${path}: cannot read: EISDIR\n`);
+  const show = t.cli(["show"], { stdin: `root = Text("x")` });
+  expect(show.code).toBe(1);
+  expect(show.err).toBe(`pairtty: ${path}: cannot read: EISDIR\n`);
+  expect(t.sessions()).toEqual([]);
+});
+
+const define = (args: string, body: string, example = `root = Note("x")`) => `
+[[components.define]]
+name = "Note"
+description = "A note."
+args = [${args}]
+body = '''${body}'''
+example = '${example}'
+`;
+
+const DEFINE_ERRORS: [string, string, string][] = [
+  [
+    "a required argument after an optional one",
+    define(`{ name = "a", type = "string", optional = true }, { name = "b", type = "string" }`, "Callout(a, b)"),
+    "components.define[0].args[1]: a required argument cannot follow an optional one, because arguments are positional",
+  ],
+  [
+    "an argument name used twice",
+    define(`{ name = "a", type = "string" }, { name = "a", type = "string" }`, "Callout(a)"),
+    "components.define[0].args[1].name: `a` is used twice",
+  ],
+  ["a body that calls itself", define(`{ name = "a", type = "string" }`, "Note(a)"), "components.define[0].body: `Note` calls itself (Note -> Note)"],
+];
+
+for (const [what, toml, message] of DEFINE_ERRORS) {
+  test(`a custom component with ${what} is a config error`, () => {
+    const t = box.current;
+    const path = config(t, toml);
+    const r = t.cli(["config"]);
+    expect(r.code).toBe(1);
+    expect(r.err).toBe(`pairtty: ${path}: ${message}\n`);
+  });
+}
+
+const NOTE = define(
+  `{ name = "text", type = "string" }, { name = "below", type = "any", optional = true }`,
+  `Stack([Callout(text, "warn"), Text("text and below stay as written inside a string"), below])`,
+);
+
+test("a custom component called with too many or too few arguments is rejected on its line", () => {
+  const t = box.current;
+  config(t, NOTE);
+  const many = t.cli(["show"], { stdin: `root = Stack([n])\nn = Note("a", null, "c")` });
+  expect(many.code).toBe(1);
+  expect(many.err).toBe("<stdin>:2: Note takes 2 arg(s), got 3\n");
+  const few = t.cli(["show"], { stdin: `root = Stack([n])\nn = Note()` });
+  expect(few.code).toBe(1);
+  expect(few.err).toBe("<stdin>:2: Note: missing required argument `text`\n");
+  expect(t.sessions()).toEqual([]);
+});
+
+test("a custom component's arguments may hold commas, brackets, comments and nested calls", async () => {
+  const t = box.current;
+  config(t, NOTE);
+  t.show({
+    source: `root = Stack([n])
+n = Note("one, (two] and # three", // why this note
+  Stack([Text("nested child"), k]))
+k = Note("a note inside a note")`,
+  });
+  const s = await t.viewer().until("a note inside a note");
+  expect(s).toContain("one, (two] and # three");
+  expect(s).toContain("nested child");
+  expect(s).toContain("text and below stay as written inside a string");
+  expect(s).not.toContain("why this note");
+});
+
+test("guide drops its example program when the config turns off a component the example uses", () => {
+  const t = box.current;
+  expect(t.cli(["guide"]).out).toContain(`head = Heading("Deploy plan")`);
+  config(t, `[components]\nexclude = ["Steps"]\n`);
+  const r = t.cli(["guide"]);
+  expect(r.code).toBe(0);
+  expect(r.out).not.toContain("Deploy plan");
+  expect(r.out).not.toMatch(/^ {2}Steps\(/m);
+  expect(r.out).toMatch(/^ {2}Choice\(/m);
+});
+
+test("a herdr that prints no pane id is reported with what it printed, and the doc is stored", () => {
+  const t = box.current;
+  config(t, HERDR);
+  const bin = t.file("herdr", "#!/bin/sh\necho splitting the pane\n");
+  chmodSync(bin, 0o755);
+  const r = t.cli(["show"], { stdin: `root = Text("x")`, env: inHerdr(bin) });
+  expect(r.code).toBe(0);
+  expect(r.out).toMatch(
+    /^stored \S+ but no viewer shows this session and pairtty could not open one in herdr: herdr pane split printed no pane id: splitting the pane \(run `pairtty view` in a pane to see it\)\n$/,
+  );
+  expect(docs(t)).toHaveLength(1);
+});
+
+test("a herdr binary that is not there is reported by show and by render_ui, and the doc is stored", async () => {
+  const t = box.current;
+  config(t, HERDR);
+  const bin = join(t.home, "no-herdr-here");
+  const r = t.cli(["show"], { stdin: `root = Text("x")`, env: inHerdr(bin) });
+  expect(r.code).toBe(0);
+  expect(r.out).toContain(`pairtty could not open one in herdr: cannot run ${bin}: ENOENT`);
+  expect(r.err).not.toMatch(STACK_TRACE);
+  const m = await t.mcp({ env: inHerdr(bin) }).tool("render_ui", { source: `root = Text("y")` });
+  expect(m.isError).toBe(false);
+  expect(m.text).toContain(`No viewer shows this session and pairtty could not open one in herdr (cannot run ${bin}: ENOENT`);
+  expect(m.text).toContain("Do not say a pane was opened.");
+  expect(docs(t)).toHaveLength(2);
 });

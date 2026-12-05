@@ -54,3 +54,11 @@ test("--version prints the plugin version from the plugin root or from Claude Co
   box.current.file("claude-plugins/installed_plugins.json", JSON.stringify({ version: 2, plugins: { "pairtty@pairtty": [{ scope: "user", version: v }] } }));
   expect(box.current.cli(["--version"]).out).toBe(`${v}\nplugin ${v}\n`);
 });
+
+test("--version ranks a pre-release plugin below its release and above the release before it", () => {
+  const v = binary();
+  const [major, minor, patch] = v.split(".").map(Number) as [number, number, number];
+  const next = `${major}.${minor}.${patch + 1}-rc.1`;
+  expect(box.current.cli(["--version"], { env: plugin(`${v}-rc.1`) }).out).toBe(`${v}\nplugin ${v}-rc.1\n`);
+  expect(box.current.cli(["--version"], { env: plugin(next) }).out).toBe(`${v}\nplugin ${next} (newer; run pairtty update)\n`);
+});

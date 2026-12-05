@@ -401,6 +401,7 @@ bun run golden                       # rewrite the golden renders after an inten
 bun run screenshots                  # redraw the README images in docs/screenshots (needs tmux and dist/pairtty)
 bun run e2e                          # the real CLI, MCP server and viewer, driven in private tmux servers (needs tmux)
 PAIRTTY_BIN=$PWD/dist/pairtty bun run e2e   # the same suite against the compiled binary
+bun run e2e:coverage                 # the e2e suite under a launcher that records which source lines it reaches
 bun run herdr-kitty                  # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
 bun run bench                        # the numbers above (run `bun run build` first)
 bun run typecheck

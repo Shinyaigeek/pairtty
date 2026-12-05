@@ -65,7 +65,7 @@ const filesLike = (dir: string, stem: RegExp) =>
     .sort()
     .map((file) => ({ file, text: read(join(dir, file)) }));
 
-function readPackage(dir: string): Bundled {
+export function readPackage(dir: string): Bundled {
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
   const id = `${pkg.name}@${pkg.version}`;
   if (typeof pkg.license !== "string") throw new Error(`${id} has no SPDX license field in ${dir}/package.json`);
@@ -103,8 +103,7 @@ export function releaseBunVersion(): string {
   return unique[0]!;
 }
 
-export async function renderNotices(): Promise<string> {
-  const bun = releaseBunVersion();
+export async function renderNotices(bun = releaseBunVersion()): Promise<string> {
   if (bun !== BUN_SECTION_VERSION)
     throw new Error(
       `release.yml builds with Bun ${bun}, but the Bun section was written from Bun ${BUN_SECTION_VERSION}. Read https://github.com/oven-sh/bun/blob/bun-v${bun}/LICENSE.md, update the section in scripts/licenses.ts and BUN_SECTION_VERSION.`,
