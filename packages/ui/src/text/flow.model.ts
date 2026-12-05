@@ -89,7 +89,8 @@ class Grid {
 
 function layering(g: Graph): { layer: Map<string, number>; reversed: Set<number> } {
   const out = new Map(g.ids.map((id) => [id, [] as number[]]));
-  g.edges.forEach((e, i) => out.get(e.from)!.push(i));
+  const ranked = g.edges.map((e, i) => i).filter((i) => g.edges[i]!.from !== g.edges[i]!.to);
+  for (const i of ranked) out.get(g.edges[i]!.from)!.push(i);
   const reversed = new Set<number>();
   const state = new Map<string, 1 | 2>();
   const dfs = (v: string) => {
@@ -105,13 +106,14 @@ function layering(g: Graph): { layer: Map<string, number>; reversed: Set<number>
   const layer = new Map(g.ids.map((id) => [id, 0]));
   for (let pass = 0; pass < g.ids.length; pass++) {
     let changed = false;
-    g.edges.forEach((e, i) => {
+    for (const i of ranked) {
+      const e = g.edges[i]!;
       const [a, b] = reversed.has(i) ? [e.to, e.from] : [e.from, e.to];
       if (layer.get(b)! < layer.get(a)! + 1) {
         layer.set(b, layer.get(a)! + 1);
         changed = true;
       }
-    });
+    }
     if (!changed) break;
   }
   return { layer, reversed };
