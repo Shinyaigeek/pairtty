@@ -89,7 +89,7 @@ test("a Markdown statement draws its heading, bullets and numbered items in the 
   expect(s).toContain("1. roll out canary");
 });
 
-test.failing("a Flow with a self-loop on a node that two paths pass through draws in the viewer", async () => {
+test("a Flow with a self-loop on a node that two paths pass through draws in the viewer", async () => {
   const t = box.current;
   t.show({ source: `root = Flow([["a", "b"], ["a", "c"], ["b", "d"], ["c", "d"], ["b", "b"]])` });
   const s = await t.viewer().until(/↺|VIEWER-EXITED/);

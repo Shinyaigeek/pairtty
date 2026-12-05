@@ -5,7 +5,7 @@ import { plain } from "../src/text/span.model.ts";
 const flow = (edges: FlowProps["edges"]) => drawFlow({ edges }, 80).map(plain);
 const diagram = (rows: string[]) => rows.filter((l) => !l.startsWith("·"));
 
-test.failing("a self-loop leaves the diagram as it is without the loop", () => {
+test("a self-loop leaves the diagram as it is without the loop", () => {
   expect(
     diagram(
       flow([
@@ -16,7 +16,7 @@ test.failing("a self-loop leaves the diagram as it is without the loop", () => {
   ).toEqual(flow([["a", "b"]]));
 });
 
-test.failing("a self-loop on a node that two paths pass through draws", () => {
+test("a self-loop on a node that two paths pass through draws", () => {
   const diamond: FlowProps["edges"] = [
     ["a", "b"],
     ["a", "c"],
