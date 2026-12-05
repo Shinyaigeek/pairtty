@@ -9,10 +9,14 @@ const DOWNLOAD_MS = 10 * 60_000;
 
 type Installed = { ok: true; path: string } | { ok: false; reason: string };
 
-function installedBinary(): Installed {
-  if (!Bun.main.startsWith("/$bunfs/"))
-    return { ok: false, reason: `pairtty runs from source (${Bun.main}), so there is no binary to update. Run git pull in the checkout instead.` };
-  let path = process.execPath;
+type Host = { platform: string; arch: string; main: string; execPath: string };
+
+const THIS_HOST: Host = { platform: process.platform, arch: process.arch, main: Bun.main, execPath: process.execPath };
+
+function installedBinary(host: Host): Installed {
+  if (!host.main.startsWith("/$bunfs/"))
+    return { ok: false, reason: `pairtty runs from source (${host.main}), so there is no binary to update. Run git pull in the checkout instead.` };
+  let path = host.execPath;
   try {
     path = realpathSync(path);
   } catch {}
@@ -38,14 +42,14 @@ async function get(url: string): Promise<Response> {
   return r;
 }
 
-export async function runUpdate(current: string, pin: string | undefined, plugin: string | undefined): Promise<number> {
+export async function runUpdate(current: string, pin: string | undefined, plugin: string | undefined, host = THIS_HOST): Promise<number> {
   const fail = (message: string) => {
     console.error(`pairtty: ${message}`);
     return 1;
   };
-  const asset = assetName(process.platform, process.arch);
-  if (!asset) return fail(`there is no release build for ${process.platform} ${process.arch}; build from source instead`);
-  const installed = installedBinary();
+  const asset = assetName(host.platform, host.arch);
+  if (!asset) return fail(`there is no release build for ${host.platform} ${host.arch}; build from source instead`);
+  const installed = installedBinary(host);
   if (!installed.ok) return fail(installed.reason);
 
   const tag = pin && (pin.startsWith("v") ? pin : `v${pin}`);

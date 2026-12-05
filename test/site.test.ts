@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { REGISTRY, headingId, rewriteLink, splitReadme } from "../scripts/site.ts";
+import { REGISTRY, build, headingId, rewriteLink, splitReadme } from "../scripts/site.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const README = readFileSync(join(ROOT, "README.md"), "utf8");
@@ -24,8 +24,7 @@ describe("the built site", () => {
 
   beforeAll(() => {
     out = mkdtempSync(join(tmpdir(), "pairtty-site-"));
-    const run = Bun.spawnSync(["bun", "scripts/site.ts", "--out", out], { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
-    if (run.exitCode !== 0) throw new Error(`bun scripts/site.ts failed: ${run.stderr}`);
+    build(ROOT, out);
   });
   afterAll(() => rmSync(out, { recursive: true, force: true }));
 
@@ -78,8 +77,9 @@ describe("the built site", () => {
 
   test("a build replaces what was in the output directory", () => {
     writeFileSync(join(out, "stale.html"), "");
-    const again = Bun.spawnSync(["bun", "scripts/site.ts", "--out", out], { cwd: ROOT, stderr: "pipe" });
+    const again = Bun.spawnSync(["bun", "scripts/site.ts", "--out", out], { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
     expect(again.exitCode).toBe(0);
+    expect(again.stdout.toString()).toBe(`wrote ${htmlFiles().filter((f) => f.startsWith("docs/")).length} docs pages to ${out}\n`);
     expect(existsSync(join(out, "stale.html"))).toBe(false);
     expect(existsSync(join(out, ".nojekyll"))).toBe(true);
     expect(existsSync(join(out, "docs-shell.html"))).toBe(false);
@@ -107,6 +107,10 @@ describe("README to pages", () => {
 
   test("an unknown README heading fails the build and names the heading", () => {
     expect(() => splitReadme(`${README}\n## Foo\n\nbar\n`)).toThrow(/Foo/);
+  });
+
+  test("a README section that appears twice fails the build", () => {
+    expect(() => splitReadme(`${README}\n## License\n\nagain\n`)).toThrow('README heading "## License" appears twice');
   });
 
   test("a registry heading missing from the README fails the build", () => {
@@ -159,5 +163,81 @@ describe("link rewriting", () => {
   test("an unknown relative link or anchor fails the build", () => {
     expect(() => rewriteLink("notes/todo.md", ctx)).toThrow(/notes\/todo\.md/);
     expect(() => rewriteLink("#nowhere", ctx)).toThrow(/#nowhere/);
+  });
+});
+
+describe("building from a changed tree", () => {
+  const tree = mkdtempSync(join(tmpdir(), "pairtty-site-tree-"));
+  const out = join(tree, "out");
+  afterAll(() => rmSync(tree, { recursive: true, force: true }));
+  beforeAll(() => {
+    for (const p of ["README.md", "CHANGELOG.md", "docs/adr", "docs/screenshots", "site/src"]) cpSync(join(ROOT, p), join(tree, p), { recursive: true });
+  });
+  const edit = (path: string, change: (text: string) => string) => {
+    const before = readFileSync(join(tree, path), "utf8");
+    writeFileSync(join(tree, path), change(before));
+    return () => writeFileSync(join(tree, path), before);
+  };
+  const adr = (name: string, text: string) => {
+    writeFileSync(join(tree, "docs/adr", name), text);
+    return () => rmSync(join(tree, "docs/adr", name));
+  };
+
+  test("an ADR's front matter shows as a quote under its title, and its title names the page", () => {
+    const undo = adr("9999-a-test-decision.md", "---\nstatus: superseded\n---\n# A test decision\n\nBody.\n");
+    try {
+      build(tree, out);
+      const page = readFileSync(join(out, "docs/adr/9999-a-test-decision/index.html"), "utf8");
+      expect(page).toContain("<title>9999 A test decision");
+      expect(page).toMatch(/<h1 id="a-test-decision">A test decision<\/h1>\n<blockquote>\n<p>status: superseded<\/p>/);
+      expect(readFileSync(join(out, "docs/adr/index.html"), "utf8")).toContain("9999 A test decision</a>");
+    } finally {
+      undo();
+    }
+  });
+
+  test("an ADR with no title fails the build and names the file", () => {
+    const undo = adr("9998-untitled.md", "No heading here.\n");
+    try {
+      expect(() => build(tree, out)).toThrow('docs/adr/9998-untitled.md has no "# " title');
+    } finally {
+      undo();
+    }
+  });
+
+  test("a repeated heading on one page gets a numbered id", () => {
+    const undo = adr("9997-twice.md", "# Twice\n\n## Why\n\n## Why\n");
+    try {
+      build(tree, out);
+      const page = readFileSync(join(out, "docs/adr/9997-twice/index.html"), "utf8");
+      expect(page).toContain('<h2 id="why">Why</h2>');
+      expect(page).toContain('<h2 id="why-1">Why</h2>');
+    } finally {
+      undo();
+    }
+  });
+
+  test("a link no rule covers fails the build and names the file it is in", () => {
+    const undo = edit("CHANGELOG.md", (t) => `${t}\n[notes](notes/todo.md)\n`);
+    try {
+      expect(() => build(tree, out)).toThrow("CHANGELOG.md: link notes/todo.md matches no rule in LINK_RULES");
+    } finally {
+      undo();
+    }
+  });
+
+  test("a slot the shell names that the build does not fill fails the build", () => {
+    const undo = edit("site/src/docs-shell.html", (t) => t.replace("{{title}}", "{{title}}{{author}}"));
+    try {
+      expect(() => build(tree, out)).toThrow("site/src/docs-shell.html has {{author}}; the slots are title, content, nav, prefix, source");
+    } finally {
+      undo();
+    }
+  });
+
+  test("--out with no directory is an error", () => {
+    const run = Bun.spawnSync(["bun", "scripts/site.ts", "--out"], { cwd: ROOT, stdout: "pipe", stderr: "pipe" });
+    expect(run.exitCode).not.toBe(0);
+    expect(run.stderr.toString()).toContain("--out needs a directory");
   });
 });

@@ -1,7 +1,7 @@
 import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 
-function png(w: number, h: number, px: (x: number, y: number) => [number, number, number, number]): Buffer {
+export function png(w: number, h: number, px: (x: number, y: number) => [number, number, number, number]): Buffer {
   const raw = Buffer.alloc((w * 4 + 1) * h);
   for (let y = 0; y < h; y++) {
     raw[y * (w * 4 + 1)] = 0;
@@ -29,11 +29,13 @@ function png(w: number, h: number, px: (x: number, y: number) => [number, number
 
 const W = 320,
   H = 160;
-const img = png(W, H, (x, y) => {
-  const u = x / W,
-    v = y / H;
-  const stroke = Math.abs(v - 0.5 - 0.25 * Math.sin(u * Math.PI * 2)) < 0.12 * (1 - u * 0.7);
-  if (stroke) return [20 + 40 * u, 24, 60 + 120 * (1 - u), 255];
-  return [245 - 30 * v, 236 - 20 * u, 220, 255].map(Math.round) as [number, number, number, number];
-});
-writeFileSync(new URL("../examples/assets/pairtty.png", import.meta.url), img);
+export const examplePng = () =>
+  png(W, H, (x, y) => {
+    const u = x / W,
+      v = y / H;
+    const stroke = Math.abs(v - 0.5 - 0.25 * Math.sin(u * Math.PI * 2)) < 0.12 * (1 - u * 0.7);
+    if (stroke) return [20 + 40 * u, 24, 60 + 120 * (1 - u), 255];
+    return [245 - 30 * v, 236 - 20 * u, 220, 255].map(Math.round) as [number, number, number, number];
+  });
+
+if (import.meta.main) writeFileSync(new URL("../examples/assets/pairtty.png", import.meta.url), examplePng());

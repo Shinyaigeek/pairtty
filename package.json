@@ -13,6 +13,7 @@
     "test": "bun test --path-ignore-patterns='packages/e2e/**'",
     "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test packages/ui/test/golden.test.ts",
     "e2e": "bun test packages/e2e --parallel",
+    "e2e:coverage": "bun scripts/e2e-coverage.ts",
     "bench": "bun scripts/bench.ts",
     "screenshots": "bun scripts/screenshots.ts",
     "site": "bun scripts/site.ts",

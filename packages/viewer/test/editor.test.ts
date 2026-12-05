@@ -48,3 +48,16 @@ test("a click lands on the nearest boundary; the right half of a wide char is af
   const e = type({ text: "abcd\nxy", cursor: 3 }, { name: "down" });
   expect(e.cursor).toBe(7);
 });
+
+test("right, end and up move the caret by grapheme and by line, and stop at the edges", () => {
+  expect(type({ text: "a👍🏽b", cursor: 1 }, { name: "right" })).toEqual({ text: "a👍🏽b", cursor: 5 });
+  expect(type({ text: "ab", cursor: 2 }, { name: "right" })).toEqual({ text: "ab", cursor: 2 });
+  expect(type({ text: "ab\ncd", cursor: 0 }, { name: "end" }).cursor).toBe(2);
+  expect(type({ text: "ab\ncd", cursor: 3 }, { name: "ctrl-e" }).cursor).toBe(5);
+  expect(type({ text: "ab\ncd", cursor: 4 }, { name: "home" }).cursor).toBe(3);
+  expect(type({ text: "abcd\nxy", cursor: 6 }, { name: "up" }).cursor).toBe(1);
+  expect(type({ text: "abcd\nxy", cursor: 2 }, { name: "up" }).cursor).toBe(2);
+  expect(type({ text: "abcd\nxy", cursor: 6 }, { name: "down" }).cursor).toBe(6);
+  expect(type({ text: "abc", cursor: 3 }, { name: "delete" })).toEqual({ text: "abc", cursor: 3 });
+  expect(type({ text: "abc", cursor: 2 }, { name: "ctrl-u" })).toEqual({ text: "c", cursor: 0 });
+});

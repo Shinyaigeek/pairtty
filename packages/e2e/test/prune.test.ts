@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readdirSync, statSync, utimesSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, statSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { useSandbox, type Sandbox } from "../src/harness.ts";
 
@@ -128,4 +128,62 @@ test("PAIRTTY_PRUNE=0 and prune = false in the config turn the daily prune off",
   t.file("config.toml", "[store]\nprune = false\n");
   expect(t.cli(["show", "-"], { stdin: SRC, env: { PAIRTTY_PRUNE: undefined } }).code).toBe(0);
   expect(existsSync(marker)).toBe(false);
+});
+
+test("prune with no --older-than uses the duration the config gives", () => {
+  const t = box.current;
+  drawn(t, "stale", 1);
+  expect(t.cli(["prune", "--dry-run"]).out).toBe("no session or doc is idle for longer than 7d\n");
+  t.file("config.toml", `[store]\nprune = "12h"\n`);
+  expect(t.cli(["prune", "--dry-run"]).out).toBe("would remove session stale (1 doc)\n");
+  expect(t.cli(["prune", "--older-than", "2d"]).out).toBe("no session or doc is idle for longer than 2d\n");
+  expect(t.cli(["prune"]).out).toBe("removed session stale (1 doc)\n");
+  expect(t.cli(["prune"]).out).toBe("no session or doc is idle for longer than 12h\n");
+});
+
+test("prune leaves alone every directory in the home that pairtty did not write", () => {
+  const t = box.current;
+  drawn(t, "stale", 10);
+  const foreign = {
+    "notes/docs/todo.json": "mine",
+    "broken-meta/meta.json": "{",
+    "broken-meta/docs/a.json": "{}",
+    "other-meta/meta.json": `{"cwd":"/","owner":"someone else"}`,
+    "other-meta/docs/a.json": "{}",
+    "not a session!/meta.json": `{"cwd":"/"}`,
+    "not a session!/docs/a.json": "{}",
+  };
+  const old = new Date(Date.now() - 10 * DAY);
+  for (const [rel, content] of Object.entries(foreign)) utimesSync(t.file(rel, content), old, old);
+  const r = t.cli(["prune"]);
+  expect(r.code).toBe(0);
+  expect(r.err).toBe("");
+  expect(r.out).toBe("removed session stale (1 doc)\n");
+  for (const rel of Object.keys(foreign)) expect(existsSync(join(t.home, rel))).toBe(true);
+});
+
+test("prune in a home that does not exist yet removes nothing and creates nothing", () => {
+  const t = box.current;
+  const home = join(t.home, "not-made-yet");
+  const r = t.cli(["prune"], { env: { PAIRTTY_HOME: home } });
+  expect(r.code).toBe(0);
+  expect(r.out).toBe("no session or doc is idle for longer than 7d\n");
+  expect(existsSync(home)).toBe(false);
+});
+
+test.skipIf(process.getuid!() === 0)("a session prune cannot delete is reported by name, and the others still go", () => {
+  const t = box.current;
+  drawn(t, "stale", 10);
+  drawn(t, "locked", 10);
+  const docs = join(t.home, "locked", "docs");
+  chmodSync(docs, 0o555);
+  try {
+    const r = t.cli(["prune"]);
+    expect(r.code).toBe(0);
+    expect(r.err).toBe("pairtty: could not prune session locked: EACCES\n");
+    expect(r.out).toBe("removed session stale (1 doc)\n");
+    expect(readdirSync(docs)).toHaveLength(1);
+  } finally {
+    chmodSync(docs, 0o755);
+  }
 });

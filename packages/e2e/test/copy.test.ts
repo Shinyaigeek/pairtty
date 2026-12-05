@@ -52,3 +52,30 @@ test("y copies the focused block with the clipboard command PAIRTTY_CLIPBOARD na
     () => "",
   );
 });
+
+for (const [session, tool, args] of [
+  ["an X11 session", "xclip", "-selection clipboard"],
+  ["a Wayland session", "wl-copy", ""],
+] as const) {
+  test(`with no PAIRTTY_CLIPBOARD, a copy in ${session} also goes to ${tool} when it is installed`, async () => {
+    const t = box.current;
+    const out = join(t.home, "clip.txt");
+    const bin = join(t.home, "bin");
+    for (const name of ["xclip", "wl-copy"])
+      chmodSync(t.file(`bin/${name}`, `#!/bin/sh\nprintf '%s:%s\\n' "${name}" "$*" > "${out}.args"\ncat > "${out}"\n`), 0o755);
+    t.show({ source: THREE });
+    const env = { PAIRTTY_CLIPBOARD: undefined, WAYLAND_DISPLAY: tool === "wl-copy" ? "wayland-0" : undefined, PATH: `${bin}:${process.env.PATH}` };
+    const v = t.viewer({ cols: 80, rows: 20, env });
+    await v.until("Below words");
+    v.click("Target words");
+    await v.until("y copy");
+    v.keys("y");
+    await v.until("copied 1 line");
+    await v.until(
+      () => existsSync(out) && readFileSync(out, "utf8") === "Target words",
+      undefined,
+      () => "",
+    );
+    expect(readFileSync(`${out}.args`, "utf8")).toBe(`${tool}:${args}\n`);
+  });
+}
