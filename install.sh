@@ -21,6 +21,12 @@ case "$(uname -m)" in
   *) echo "pairtty: no build for $(uname -m); build from source: https://github.com/$repo#from-source" >&2; exit 1 ;;
 esac
 
+# musl's ldd answers --version with its name on stderr and a failing exit status.
+if [ "$os" = linux ] && { ldd --version 2>&1 || true; } | grep -qi musl; then
+  echo "pairtty: no build for musl libc (Alpine and the like), only for glibc; build from source: https://github.com/$repo#from-source" >&2
+  exit 1
+fi
+
 asset="pairtty-$os-$arch"
 if [ "$version" = latest ]; then
   url="${PAIRTTY_BASE_URL:-https://github.com/$repo/releases/latest/download}/$asset"
