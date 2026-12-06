@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { lookup, plan, report, type OnRegistry } from "../scripts/npm-publish.ts";
+import { lookup, plan, report, served, waitUntilServed, type OnRegistry } from "../scripts/npm-publish.ts";
 
 const PACKAGES = ["pairtty-linux-x64", "pairtty-darwin-arm64", "pairtty"].map((name) => ({ name, tarball: `/out/${name}-1.2.3.tgz` }));
 const actions = (state: Record<string, OnRegistry>) => plan(PACKAGES, (name) => state[name]!).map((s) => s.action);
@@ -45,6 +45,8 @@ const registry = Bun.serve({
   port: 0,
   fetch(req) {
     const name = new URL(req.url).pathname.slice(1);
+    if (name === "known/-/known-1.0.0.tgz") return new Response(null);
+    if (name === "broken/-/broken-1.0.0.tgz") return new Response(null, { status: 500 });
     if (name === "known") return Response.json({ versions: { "1.0.0": {} } });
     return new Response("{}", { status: name === "broken" ? 500 : 404 });
   },
@@ -60,4 +62,35 @@ test("lookup tells a package npm has never seen from one that lacks only this ve
 
 test("lookup stops on an answer it cannot read, so a registry outage is not taken for a first release", async () => {
   expect(lookup("broken", "1.0.0", url)).rejects.toThrow("answered 500");
+});
+
+test("served tells a tarball npm hands out from one it does not have yet", async () => {
+  expect(await served("known", "1.0.0", url)).toBe(true);
+  expect(await served("known", "1.0.1", url)).toBe(false);
+  expect(served("broken", "1.0.0", url)).rejects.toThrow("answered 500");
+});
+
+test("the wait ends when the last tarball is served, and asks again only about the ones still missing", async () => {
+  const asked: string[] = [];
+  let pauses = 0;
+  const isServed = async (name: string) => {
+    asked.push(name);
+    return name === "a" || pauses >= 2;
+  };
+  await waitUntilServed(["a", "b"], isServed, 5, async () => void pauses++);
+  expect(pauses).toBe(2);
+  expect(asked).toEqual(["a", "b", "b", "b"]);
+});
+
+test("the wait gives up after its tries and names the tarballs npm still does not serve", async () => {
+  let pauses = 0;
+  const wait = waitUntilServed(
+    ["a", "b"],
+    async (name) => name === "a",
+    3,
+    async () => void pauses++,
+  );
+  expect(wait).rejects.toThrow("npm does not serve the tarball of b yet");
+  await wait.catch(() => {});
+  expect(pauses).toBe(2);
 });

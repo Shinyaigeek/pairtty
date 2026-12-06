@@ -5,6 +5,10 @@ import { pack, writePackages } from "./npm-pack.ts";
 const ROOT = join(import.meta.dir, "..");
 const REGISTRY = "https://registry.npmjs.org";
 
+// The 0.1.0 platform tarballs answered 404 for up to five minutes after their version was in the registry's metadata.
+const SERVED_PAUSE_MS = 15_000;
+const SERVED_TRIES = 80;
+
 export type OnRegistry = "absent" | "other-versions" | "this-version";
 export type Package = { name: string; tarball: string };
 export type Step = Package & { action: "publish" | "skip" | "by-hand" };
@@ -26,6 +30,30 @@ export async function lookup(name: string, version: string, registry = REGISTRY)
   if (!r.ok) throw new Error(`${registry}/${name} answered ${r.status}`);
   const { versions } = (await r.json()) as { versions?: Record<string, unknown> };
   return versions && Object.hasOwn(versions, version) ? "this-version" : "other-versions";
+}
+
+export async function served(name: string, version: string, registry = REGISTRY): Promise<boolean> {
+  const r = await fetch(`${registry}/${name}/-/${name}-${version}.tgz`, { method: "HEAD" });
+  if (r.ok) return true;
+  if (r.status === 404) return false;
+  throw new Error(`${registry}/${name}/-/${name}-${version}.tgz answered ${r.status}`);
+}
+
+/** Resolves once `isServed` holds for every name, and throws the names still missing after `tries` rounds. */
+export async function waitUntilServed(
+  names: string[],
+  isServed: (name: string) => Promise<boolean>,
+  tries: number,
+  pause: () => Promise<unknown>,
+): Promise<void> {
+  let missing = names;
+  for (let i = 0; ; i++) {
+    const answers = await Promise.all(missing.map(isServed));
+    missing = missing.filter((_, j) => !answers[j]);
+    if (missing.length === 0) return;
+    if (i + 1 >= tries) throw new Error(`npm does not serve the tarball of ${missing.join(", ")} yet. Run the failed job again later.`);
+    await pause();
+  }
 }
 
 export function report(steps: Step[], version: string): string[] {
@@ -57,6 +85,13 @@ if (import.meta.main) {
   report(steps, version).forEach((line) => console.log(line));
   if (!args.includes("--dry-run"))
     for (const s of steps.filter((s) => s.action === "publish")) {
+      if (s === steps.at(-1))
+        await waitUntilServed(
+          steps.slice(0, -1).map((p) => p.name),
+          (name) => served(name, version),
+          SERVED_TRIES,
+          () => Bun.sleep(SERVED_PAUSE_MS),
+        );
       const r = Bun.spawnSync(["npm", "publish", s.tarball, ...npmFlags], { stdout: "inherit", stderr: "inherit" });
       if (r.exitCode !== 0) process.exit(r.exitCode ?? 1);
     }
