@@ -14,11 +14,11 @@ test("pngSize reads the size of a PNG and gives null for a file that is not one"
   expect(imageFiles.pngSize(join(dir, "fake.png"))).toBeNull();
 });
 
-test.failing("pngSize gives null for a directory", () => {
+test("pngSize gives null for a directory", () => {
   expect(imageFiles.pngSize(dir)).toBeNull();
 });
 
-test.skipIf(process.getuid?.() === 0).failing("pngSize gives null for a file it may not read", () => {
+test.skipIf(process.getuid?.() === 0)("pngSize gives null for a file it may not read", () => {
   const locked = join(dir, "locked.png");
   writeFileSync(locked, "");
   chmodSync(locked, 0o000);

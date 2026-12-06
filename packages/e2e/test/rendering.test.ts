@@ -264,7 +264,7 @@ test("show refuses an image that is not a PNG", () => {
   expect(t.sessions()).toEqual([]);
 });
 
-test.failing("show refuses an image path that is a directory, with the file and line and no stack trace", () => {
+test("show refuses an image path that is a directory, with the file and line and no stack trace", () => {
   const t = box.current;
   t.file("work/shots/keep.txt", "");
   const doc = t.file("work/doc.oui", `root = Image("shots")\n`);
