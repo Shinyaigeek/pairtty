@@ -4,6 +4,10 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- A release publishes the `pairtty` npm package only after npm serves the package of every OS and CPU. For a few minutes after 0.1.0 came out, `npm install -g pairtty` installed a `pairtty` that could not find its binary.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added
