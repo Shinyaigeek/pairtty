@@ -4,6 +4,7 @@ import type { Components } from "../config/config.model.ts";
 import { expand } from "../expand.model.ts";
 import { imageFiles } from "../image.repository.ts";
 import { library, registry } from "../registry.view.tsx";
+import { renderDoc } from "../render/render.view.tsx";
 import { didYouMean, issuePath, scan, type Checked, type LangError } from "./lang.model.ts";
 
 let parser: ReturnType<typeof createParser> | undefined;
@@ -27,6 +28,8 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
   walk(root, root.statementId);
   return out;
 }
+
+const TRIAL_WIDTH = 80;
 
 // Every lang-core error is fatal: lang-core would silently drop the element.
 export function check(src: string, opts: { baseDir: string; components?: Components }): Checked {
@@ -87,6 +90,13 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
     if (problem) errors.push({ line, message: `${el.typeName}: ${problem}` });
   }
   if (errors.length) return { ok: false, errors: dedupe(errors) };
+
+  try {
+    renderDoc(expanded.src, TRIAL_WIDTH, { baseDir: opts.baseDir, files: imageFiles });
+  } catch (e) {
+    const why = (e instanceof Error ? e.message : String(e)).replaceAll("\n", "; ");
+    return { ok: false, errors: [{ line: at("root"), message: `the program is valid but pairtty could not draw it: ${why}` }] };
+  }
 
   const titleM = /^title[ \t]*=[ \t]*("(?:[^"\\\n]|\\.)*")[ \t]*$/m.exec(src);
   const warnings = r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` }));

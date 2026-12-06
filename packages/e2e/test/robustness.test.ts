@@ -401,7 +401,7 @@ test("a consuming read releases the cursor lock", () => {
   expect(existsSync(join(t.home, "agent-a", "cursor.lock"))).toBe(false);
 });
 
-test.failing("a stored doc that does not render is shown as an error, and the viewer starts on it and keeps running", async () => {
+test("a stored doc that does not render is shown as an error, and the viewer starts on it and keeps running", async () => {
   const t = box.current;
   t.show({ source: `root = Text("older doc")` });
   const id = `${t.docIds()[0]}-other`;
