@@ -89,7 +89,7 @@ test("every component's own example validates", () => {
 });
 
 // No program is known to validate and then fail to draw, so the failure is put in place of the renderer.
-test.failing("a program that validates but does not draw is an error at the root statement", () => {
+test("a program that validates but does not draw is an error at the root statement", () => {
   const draws = spyOn(render, "renderDoc").mockImplementation(() => {
     throw new Error("Component Flow render failed: undefined is not an object");
   });

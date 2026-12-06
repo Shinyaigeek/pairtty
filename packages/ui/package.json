@@ -17,6 +17,7 @@
     "./registry.view": "./src/registry.view.tsx",
     "./render/render.model": "./src/render/render.model.ts",
     "./render/render.view": "./src/render/render.view.tsx",
+    "./text/inline.model": "./src/text/inline.model.ts",
     "./text/span.model": "./src/text/span.model.ts",
     "./text/width.model": "./src/text/width.model.ts"
   },

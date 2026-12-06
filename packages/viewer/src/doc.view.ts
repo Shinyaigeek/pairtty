@@ -3,9 +3,11 @@ import type { FieldState } from "@pairtty/ui/library.model";
 import { registry } from "@pairtty/ui/registry.view";
 import { renderDoc } from "@pairtty/ui/render/render.view";
 import type { Layout } from "@pairtty/ui/render/render.model";
+import { wrapSpans } from "@pairtty/ui/text/inline.model";
 import { span, type Line } from "@pairtty/ui/text/span.model";
 import { strWidth, truncate } from "@pairtty/ui/text/width.model";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
+import { lineToAnsi } from "./ansi.view.ts";
 import { fieldWidth, layoutEditor, type EditorLayout } from "./editor.model.ts";
 import { fieldKey, type FieldKey, type State, type Target } from "./state/state.model.ts";
 
@@ -20,6 +22,15 @@ export type View = { layout: Layout; focusables: Anchor[] };
 
 let memo: { key: unknown[]; view: View } | null = null;
 
+function failure(e: unknown, width: number): Layout {
+  const inner = Math.max(1, width - 2);
+  const lines = [
+    ...wrapSpans([span("✗ This doc could not be drawn", { fg: "red", bold: true })], inner),
+    ...wrapSpans([span(e instanceof Error ? e.message : String(e))], inner),
+  ];
+  return { lines: lines.map((l) => lineToAnsi([span("▌ ", { fg: "red" }), ...l])), anchors: [], images: [], regions: [] };
+}
+
 export function view(s: State): View | null {
   if (!s.doc) return null;
   const typing = new Set(Object.values(s.drafts).flatMap((d) => (d.target.kind === "input" ? [d.target.id] : [])));
@@ -27,13 +38,19 @@ export function view(s: State): View | null {
   const key = [s.doc, contentWidth(s), s.local, s.images, [...typing].sort().join("\n")];
   if (memo && memo.key.every((k, i) => k === key[i])) return memo.view;
   const local = s.local;
-  const layout = renderDoc(s.doc.source, contentWidth(s), {
-    baseDir: s.doc.baseDir,
-    files: s.files,
-    images: s.images,
-    local: (id) => local[id],
-    typing: (id) => typing.has(id),
-  });
+  let layout: Layout;
+  // The only call into the renderer: a doc show never checked, or a component bug, is drawn as an error instead of ending the viewer.
+  try {
+    layout = renderDoc(s.doc.source, contentWidth(s), {
+      baseDir: s.doc.baseDir,
+      files: s.files,
+      images: s.images,
+      local: (id) => local[id],
+      typing: (id) => typing.has(id),
+    });
+  } catch (e) {
+    layout = failure(e, contentWidth(s));
+  }
   const seen = new Set<string>();
   const focusables: Anchor[] = [];
   for (const a of layout.anchors) {

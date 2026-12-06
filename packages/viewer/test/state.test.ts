@@ -906,7 +906,7 @@ const unreadable: State["files"] = {
   },
 };
 
-test.failing("a doc whose component throws is drawn as an error, and history, a replace, asking and quit still work", () => {
+test("a doc whose component throws is drawn as an error, and history, a replace, asking and quit still work", () => {
   let s = initial({ cols: 100, rows: 10, images: false, files: unreadable, session: "t", pinned: true });
   s = reduce(s, { type: "docs", ids: ["d1", "d2"] as DocId[] }).state;
   s = reduce(s, { type: "loaded", doc: doc("d2", `root = Image("/shot.png")`) }).state;

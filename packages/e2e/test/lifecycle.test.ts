@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { example, useSandbox } from "../src/harness.ts";
 
@@ -69,15 +69,15 @@ for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) {
   });
 }
 
-test("a doc that crashes rendering exits 1 and still restores the terminal", async () => {
+test("an error nothing catches exits 1 and still restores the terminal", async () => {
   const t = box.current;
   const v = t.viewer({ args: ["--session", "crash"] });
   await v.until("No document yet");
   expect(v.modes().mouse).toBe(true);
-  writeFileSync(
-    join(t.home, "crash", "docs", "zzzzzzzzz-crash.json"),
-    JSON.stringify({ id: "zzzzzzzzz-crash", channel: "crash", source: "root = Nope()", baseDir: "/", createdAt: new Date().toISOString() }),
-  );
+  // A doc that fails to draw no longer ends the viewer (ADR 0048), so the error is its docs directory turning into a file.
+  const docs = join(t.home, "crash", "docs");
+  rmSync(docs, { recursive: true });
+  writeFileSync(docs, "");
   expect(await v.exit()).toBe(1);
   expect(v.modes()).toEqual({ mouse: false, alternate: false, cursor: true });
   v.paste("AFTERCRASH");
