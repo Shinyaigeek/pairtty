@@ -264,6 +264,17 @@ test("show refuses an image that is not a PNG", () => {
   expect(t.sessions()).toEqual([]);
 });
 
+test.failing("show refuses an image path that is a directory, with the file and line and no stack trace", () => {
+  const t = box.current;
+  t.file("work/shots/keep.txt", "");
+  const doc = t.file("work/doc.oui", `root = Image("shots")\n`);
+  const r = t.cli(["show", doc]);
+  expect(r.code).toBe(1);
+  expect(r.err).toMatch(/doc\.oui:1: .*not a PNG file: .*shots/);
+  expect(r.err).not.toContain("EISDIR");
+  expect(t.sessions()).toEqual([]);
+});
+
 test("a relative image path resolves against the .oui file, not the working directory", async () => {
   const t = box.current;
   const doc = t.file("work/doc.oui", `root = Image("assets/pic.png", "A caption")\n`);
