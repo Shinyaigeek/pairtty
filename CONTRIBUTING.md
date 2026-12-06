@@ -31,6 +31,15 @@ The [Development](README.md#development) section of the README explains each scr
 
 Pull requests are rebase-merged, so keep the history clean and write commit messages that say what changed and why.
 
+## Release
+
+1. Set the new version in every `package.json` and in `.claude-plugin/plugin.json`, run `bun install`, and move the `Unreleased` entries of [CHANGELOG.md](CHANGELOG.md) under the version. Merge that pull request.
+2. Tag the merged commit `vX.Y.Z` and push the tag. The `Release` workflow builds the binaries, creates the GitHub Release and stages the four platform packages on npm.
+3. Approve the four staged platform packages in the Staged Packages tab of your account settings on npmjs.com. The `npm` job waits up to 30 minutes for npm to serve them, then stages `pairtty`. If the job ran out of time, run the failed job again.
+4. Approve the staged `pairtty` package.
+
+The Homebrew tap follows the GitHub Release within the hour. [ADR 0053](docs/adr/0053-a-release-is-staged-on-npm-and-a-maintainer-approves-it.md) has the reasons.
+
 ## Report a bug
 
 Open an issue with the pairtty version (`pairtty --version` or the commit), your OS and terminal, the OpenUI Lang program if one is involved, and what you expected to see.
