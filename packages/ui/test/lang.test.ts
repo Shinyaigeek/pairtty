@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import * as render from "../src/render/render.view.tsx";
 import { check } from "../src/lang/lang.usecase.ts";
 import { formatErrors, statementSource } from "../src/lang/lang.model.ts";
 import { guide } from "../src/guide.view.ts";
@@ -84,6 +85,21 @@ test("every component's own example validates", () => {
   for (const c of COMPONENTS) {
     const r = check(c.example, { baseDir: ROOT });
     expect(r.ok ? "ok" : `${c.name}: ${formatErrors(r.errors)}`).toBe("ok");
+  }
+});
+
+// No program is known to validate and then fail to draw, so the failure is put in place of the renderer.
+test.failing("a program that validates but does not draw is an error at the root statement", () => {
+  const draws = spyOn(render, "renderDoc").mockImplementation(() => {
+    throw new Error("Component Flow render failed: undefined is not an object");
+  });
+  try {
+    expect(check(`title = "Plan"\nroot = Flow([["a", "b"]])`, { baseDir: ROOT })).toEqual({
+      ok: false,
+      errors: [{ line: 2, message: "the program is valid but pairtty could not draw it: Component Flow render failed: undefined is not an object" }],
+    });
+  } finally {
+    draws.mockRestore();
   }
 });
 

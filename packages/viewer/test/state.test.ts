@@ -898,3 +898,31 @@ test("h, /, n and N typed into an open comment box go into its text and open not
   expect(footerText(r.state)).toContain("Enter send");
   expect(styled(r.state)).not.toContain("\x1b[7m");
 });
+
+const unreadable: State["files"] = {
+  exists: () => true,
+  pngSize: () => {
+    throw new Error("EACCES: permission denied, open '/shot.png'");
+  },
+};
+
+test.failing("a doc whose component throws is drawn as an error, and history, a replace, asking and quit still work", () => {
+  let s = initial({ cols: 100, rows: 10, images: false, files: unreadable, session: "t", pinned: true });
+  s = reduce(s, { type: "docs", ids: ["d1", "d2"] as DocId[] }).state;
+  s = reduce(s, { type: "loaded", doc: doc("d2", `root = Image("/shot.png")`) }).state;
+  const screen = screenText(s).join("\n");
+  expect(screen).toContain("This doc could not be drawn");
+  expect(screen).toContain("Component Image render failed: EACCES: permission denied");
+
+  const back = reduce(s, { type: "key", key: ch("[") });
+  expect(back.effects).toEqual([{ type: "load", id: "d1" as DocId }]);
+  const older = reduce(back.state, { type: "loaded", doc: doc("d1", `root = Text("older doc")`) }).state;
+  expect(screenText(older).join("\n")).toContain("older doc");
+
+  const fixed = reduce(s, { type: "loaded", doc: doc("d2", `root = Text("drawn again")`) }).state;
+  expect(screenText(fixed).join("\n")).toContain("drawn again");
+  expect(drive(s, keys(ch("a"), ch("w"), ch("h"), ch("y"), { name: "enter" })).effects).toEqual([
+    { type: "emit", feedback: { docId: "d2" as DocId, kind: "ask", text: "why" } },
+  ]);
+  expect(reduce(s, { type: "key", key: ch("q") }).effects).toEqual([{ type: "quit" }]);
+});

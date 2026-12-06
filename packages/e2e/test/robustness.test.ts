@@ -400,3 +400,25 @@ test("a consuming read releases the cursor lock", () => {
   expect(items(t.cli(["feedback"]).out)).toEqual([ask("one")]);
   expect(existsSync(join(t.home, "agent-a", "cursor.lock"))).toBe(false);
 });
+
+test.failing("a stored doc that does not render is shown as an error, and the viewer starts on it and keeps running", async () => {
+  const t = box.current;
+  t.show({ source: `root = Text("older doc")` });
+  const id = `${t.docIds()[0]}-other`;
+  const doc = { id, session: "agent-a", source: `root = Table("not columns")`, baseDir: "/", createdAt: new Date().toISOString() };
+  writeFileSync(docFile(t, id), JSON.stringify(doc));
+  const v = t.viewer();
+  const screen = await v.until(/could not be drawn|VIEWER-EXITED/);
+  expect(screen).not.toContain("VIEWER-EXITED");
+  expect(screen).toContain("This doc could not be drawn");
+  expect(screen).toContain('field "/columns" expects array but got string');
+  expect(screen).not.toMatch(STACK_TRACE);
+
+  v.keys("[");
+  await v.until("older doc");
+  v.keys("]");
+  await v.until("could not be drawn");
+  t.show({ source: `root = Text("the next doc")` });
+  await v.until("the next doc");
+  await quitsClean(v);
+});
