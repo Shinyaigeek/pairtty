@@ -4,6 +4,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
 ### Added
 
 - `pairtty show` validates an OpenUI Lang program and stores it as a doc. Errors give the line, and unknown components and names get a did-you-mean hint.
@@ -26,4 +28,5 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - The README lists four ways to install, npm, Homebrew, the release binary checked by hand, and `install.sh`, and `pairtty update` prints the package manager's own command for a binary npm or Homebrew installed instead of replacing it.
 - `pairtty licenses` prints the licenses of pairtty, the Bun runtime and the npm packages built into the binary. The same text, `THIRD_PARTY_LICENSES.md`, ships with each GitHub Release and in every npm package, which now carry pairtty's LICENSE too.
 
-[Unreleased]: https://github.com/Shinyaigeek/pairtty/commits/main
+[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Shinyaigeek/pairtty/releases/tag/v0.1.0
