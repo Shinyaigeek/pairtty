@@ -151,7 +151,7 @@ async function typingNeedle(t: Sandbox) {
   const v = t.viewer();
   await v.until("second needle");
   v.type("/needle");
-  await v.until("match 1/2");
+  await v.until((s) => s.includes("/needle") && s.includes("match 1/2"));
   return v;
 }
 
