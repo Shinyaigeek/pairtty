@@ -128,8 +128,8 @@ test("render_ui reports warnings after the statement ids, each with its line", a
 });
 
 test.each([
-  ["no source", {}, "render_ui needs a `source` string"],
-  ["a non-string replace", { source: 'root = Text("x")', replace: 3 }, "`replace` must be a doc id string"],
+  ["no source", {}, "render_ui needs the argument `source`."],
+  ["a non-string replace", { source: 'root = Text("x")', replace: 3 }, "render_ui argument `replace` must be a string, not a number."],
   ["a replace of a doc this session never drew", { source: 'root = Text("x")', replace: "20260101-000000-abcd" }, "Cannot replace: "],
   ["a program with errors", { source: "root = Nope()" }, "pairtty rejected the program. Fix these statements and call render_ui again:\nline 1: "],
 ])("render_ui refuses %s and stores nothing", async (_name, args, message) => {
@@ -220,7 +220,7 @@ test("an older binary than the plugin puts the update notice before render_ui an
   expect((await c.tool(1, "render_ui", { source: 'root = Text("x")' })).content[0]!.text).toStartWith(`${notice}`);
   expect((await c.tool(2, "get_ui_guide")).content[0]!.text).toStartWith(`${notice}`);
   const failed = (await c.tool(3, "render_ui", {})).content[0]!.text;
-  expect(failed).toStartWith("render_ui needs a `source` string\n");
+  expect(failed).toStartWith("render_ui needs the argument `source`.\n");
   expect(failed).toContain(notice);
   expect((await c.tool(4, "clear_ui")).content[0]!.text).toBe("Cleared session s.");
   await c.close();
