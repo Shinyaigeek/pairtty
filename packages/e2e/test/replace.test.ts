@@ -174,7 +174,7 @@ test("--replace and render_ui reject an empty id and an id longer than any doc i
   const blank = await m.tool("render_ui", { source: `root = Text("x")`, replace: "" });
   expect([blank.isError, blank.text]).toEqual([true, expect.stringContaining("the doc id is empty")]);
   const nul = await m.tool("render_ui", { source: `root = Text("x")`, replace: null });
-  expect([nul.isError, nul.text]).toEqual([true, expect.stringContaining("must be a doc id string")]);
+  expect([nul.isError, nul.text]).toEqual([true, expect.stringContaining("render_ui argument `replace` must be a string, not null")]);
   expect(t.docIds()).toEqual([]);
 });
 

@@ -1,0 +1,9 @@
+# An MCP tool call is checked against the tool's input schema
+
+Each tool read the argument keys it knew and ignored the rest, and a declared argument of the wrong type fell back to its default. An agent that wrote `id` for `replace` got `Rendered doc`, a new doc and no hint that nothing was replaced, and `timeout` for `timeout_s` waited the default 300 seconds. `tools/call` now checks the arguments against the tool's `inputSchema` before the tool runs. An undeclared key, a wrong type or a missing required argument returns a tool error (`isError: true`) that names the key, adds a did-you-mean from `didYouMean` in `lang.model.ts` when a declared name is close, and lists every argument the tool takes with its type and description. The tool does not run. The schema is the one place that declares the names: it drives the check, it types what `call` receives (`Arguments<S>` in `tool.model.ts`), and it carries `additionalProperties: false` for clients that validate before they send. The per-tool `typeof` checks are gone. Each tool's description also names its arguments, because some clients show an agent only names and descriptions.
+
+## Considered options
+
+- **A JSON Schema validator package**. The four tools use string, number and required, which is about twenty lines. A dependency would ship in the binary and need a license notice (ADR 0041) for features no tool uses. A tool that needs a new schema feature adds it to `tool.model.ts`.
+- **A JSON-RPC error (`-32602`)**. Clients show a protocol error to the user or drop it, while the text of a tool result reaches the agent, which is the one that can fix the call.
+- **Ignoring unknown keys and adding a warning to the result**. The call would still do something other than what the agent asked, such as adding a doc it meant to replace.

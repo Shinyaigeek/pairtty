@@ -65,7 +65,7 @@ class Server {
   }
 }
 
-test.failing("render_ui with an argument it does not declare is an error that names it and lists the arguments, and draws nothing", async () => {
+test("render_ui with an argument it does not declare is an error that names it and lists the arguments, and draws nothing", async () => {
   const s = new Server();
   const r = await s.tool("render_ui", { source: SOURCE, id: "x" });
   expect(r.isError).toBe(true);
@@ -74,7 +74,7 @@ test.failing("render_ui with an argument it does not declare is an error that na
   expect(s.docs()).toEqual([]);
 });
 
-test.failing("a misnamed argument close to a declared one gets a did-you-mean", async () => {
+test("a misnamed argument close to a declared one gets a did-you-mean", async () => {
   const s = new Server();
   const waited = await s.tool("await_feedback", { timeout: 5 });
   expect(waited.isError).toBe(true);
@@ -83,7 +83,7 @@ test.failing("a misnamed argument close to a declared one gets a did-you-mean", 
   expect(drawn.text).toContain("render_ui has no argument `baseDir` (did you mean base_dir?)");
 });
 
-test.failing("a declared argument of the wrong type is an error instead of a silent default", async () => {
+test("a declared argument of the wrong type is an error instead of a silent default", async () => {
   const s = new Server();
   const drawn = await s.tool("render_ui", { source: SOURCE, title: 5 });
   expect(drawn.isError).toBe(true);
@@ -94,7 +94,7 @@ test.failing("a declared argument of the wrong type is an error instead of a sil
   expect(waited.text).toContain("await_feedback argument `timeout_s` must be a number, not a string");
 });
 
-test.failing("a tool without arguments rejects one, and does not run", async () => {
+test("a tool without arguments rejects one, and does not run", async () => {
   const s = new Server();
   await s.tool("render_ui", { source: SOURCE });
   const r = await s.tool("clear_ui", { all: true });
@@ -104,14 +104,14 @@ test.failing("a tool without arguments rejects one, and does not run", async () 
   expect(s.docs()).toHaveLength(1);
 });
 
-test.failing("a missing required argument is an error that lists the arguments", async () => {
+test("a missing required argument is an error that lists the arguments", async () => {
   const r = await new Server().tool("render_ui", { title: "t" });
   expect(r.isError).toBe(true);
   expect(r.text).toContain("render_ui needs the argument `source`");
   expect(r.text).toContain("  source (string, required)");
 });
 
-test.failing("every tool's schema forbids undeclared arguments, and its description names each declared one", async () => {
+test("every tool's schema forbids undeclared arguments, and its description names each declared one", async () => {
   const tools = await new Server().tools();
   expect(tools.map((t) => t.name).sort()).toEqual(["await_feedback", "clear_ui", "get_ui_guide", "render_ui"]);
   for (const t of tools) {

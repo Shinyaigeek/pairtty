@@ -10,8 +10,9 @@ import type { Session } from "@pairtty/store/session/session.model";
 import { version } from "../package.json" with { type: "json" };
 import { pluginRootVersion } from "./version/version.repository.ts";
 import { staleNotice } from "./version/version.model.ts";
+import { argumentProblems, type Arguments, type InputSchema } from "./tool.model.ts";
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+type Json = null | boolean | number | string | readonly Json[] | { [k: string]: Json };
 type Request = { jsonrpc: "2.0"; id?: number | string | null; method: string; params?: Record<string, unknown> };
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -36,18 +37,22 @@ function withConfig(fn: (c: Config) => ToolResult): ToolResult {
   return r.ok ? fn(r.config) : text(`pairtty's config file has errors, which the user needs to fix:\n${formatConfigErrors(r)}`, true);
 }
 
-type Tool = {
+type Tool<S extends InputSchema = InputSchema> = {
   description: string;
-  inputSchema: Json;
+  inputSchema: S;
   withStaleNotice?: true;
-  call(args: Record<string, unknown>, ch: Session, stop: AbortSignal): Promise<ToolResult> | ToolResult;
+  call(args: Arguments<S>, ch: Session, stop: AbortSignal): Promise<ToolResult> | ToolResult;
 };
 
+// tools/call runs argumentProblems against inputSchema before call, which is what makes call's argument type true.
+const checked = <const S extends InputSchema>(t: Tool<S>) => t as unknown as Tool;
+
 const tools: Record<string, Tool> = {
-  render_ui: {
+  render_ui: checked({
     withStaleNotice: true,
     description:
       "Render an OpenUI Lang program in the user's pairtty viewer. Call get_ui_guide first for the components. " +
+      "Arguments: `source` (required, the program), `title`, `base_dir` (where relative Image paths resolve) and `replace`. " +
       "Errors come back as `line N: message`: fix those statements and call again. Statement names are the statementId in feedback. " +
       "To update a doc you drew earlier (progress, steps, a status table), pass its id as `replace`; it is redrawn in place instead of adding a doc.",
     inputSchema: {
@@ -63,23 +68,15 @@ const tools: Record<string, Tool> = {
         },
       },
       required: ["source"],
+      additionalProperties: false,
     },
-    call(args, ch) {
-      const source = args.source;
-      if (typeof source !== "string") return text("render_ui needs a `source` string", true);
-      const id = args.replace;
-      if (id !== undefined && typeof id !== "string") return text("`replace` must be a doc id string; leave it out to draw a new doc", true);
+    call({ source, title, base_dir: baseDir = process.cwd(), replace: id }, ch) {
       const found = id === undefined ? undefined : docToReplace(ch, id);
       if (found && "error" in found)
         return text(`Cannot replace: ${found.error}. Call render_ui without replace to draw a new doc, and pass the id it returns next time.`, true);
       const replace = found?.doc;
-      const opts = {
-        baseDir: typeof args.base_dir === "string" ? args.base_dir : process.cwd(),
-        title: typeof args.title === "string" ? args.title : undefined,
-        replace,
-      };
       return withConfig((config) => {
-        const r = showSource(ch, source, opts, config);
+        const r = showSource(ch, source, { baseDir, title, replace }, config);
         if (!r.ok)
           return text(`pairtty rejected the program. Fix these statements and call render_ui again:\n${formatErrors(r.errors).replace(/^/gm, "line ")}`, true);
         const warn = r.warnings.length ? `\nWarnings:\n${formatErrors(r.warnings).replace(/^/gm, "line ")}` : "";
@@ -88,36 +85,37 @@ const tools: Record<string, Tool> = {
         );
       });
     },
-  },
-  get_ui_guide: {
+  }),
+  get_ui_guide: checked({
     withStaleNotice: true,
-    description: "Return the pairtty guide: OpenUI Lang syntax, every component with its arguments, and examples.",
-    inputSchema: { type: "object", properties: {} },
+    description: "Return the pairtty guide: OpenUI Lang syntax, every component with its arguments, and examples. Takes no arguments.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: () => withConfig((c) => text(guide(c.components))),
-  },
-  await_feedback: {
+  }),
+  await_feedback: checked({
     description:
       "Wait for the user's response in the viewer: Choice answers, Input answers, comments on blocks, or free-form questions. " +
-      "Returns JSON lines with docId, statementId (the statement name), kind (choice, input, comment, ask), the text or chosen values, statement (that statement's source) and the doc's title.",
+      "Returns JSON lines with docId, statementId (the statement name), kind (choice, input, comment, ask), the text or chosen values, statement (that statement's source) and the doc's title. " +
+      "One optional argument: `timeout_s`, the seconds to wait (default 300).",
     inputSchema: {
       type: "object",
       properties: { timeout_s: { type: "number", description: "seconds to wait (default 300)" } },
+      additionalProperties: false,
     },
-    async call(args, ch, stop) {
-      const timeout = typeof args.timeout_s === "number" ? args.timeout_s : 300;
+    async call({ timeout_s: timeout = 300 }, ch, stop) {
       const items = await waitFeedback(ch, timeout * 1000, { signal: stop });
       if (items.length) return text(items.map((i) => JSON.stringify(i)).join("\n"));
       return text(stop.aborted ? "Stopped waiting: the request was cancelled or the client closed its input." : `No feedback within ${timeout}s.`);
     },
-  },
-  clear_ui: {
-    description: "Remove every document and pending feedback from this agent's session.",
-    inputSchema: { type: "object", properties: {} },
+  }),
+  clear_ui: checked({
+    description: "Remove every document and pending feedback from this agent's session. Takes no arguments.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call(_args, ch) {
       clearSession(ch);
       return text(`Cleared session ${ch.name}.`);
     },
-  },
+  }),
 };
 
 const PROTOCOL = "2025-06-18";
@@ -139,7 +137,9 @@ async function handle(req: Request, ch: Session, stop: AbortSignal, notice: stri
       const name = String(req.params?.name ?? "");
       const tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
       if (!tool) throw Object.assign(new Error(`unknown tool ${name}`), { code: -32602 });
-      const result = await tool.call((req.params?.arguments as Record<string, unknown>) ?? {}, ch, stop);
+      const args = req.params?.arguments ?? {};
+      const problems = argumentProblems(name, tool.inputSchema, args);
+      const result = problems ? text(problems, true) : await tool.call(args as Arguments<InputSchema>, ch, stop);
       if (notice && tool.withStaleNotice) {
         const t = result.content[0]!.text;
         result.content[0]!.text = result.isError ? `${t}\n${notice}` : `${notice}\n${t}`;
