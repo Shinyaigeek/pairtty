@@ -29,6 +29,7 @@ export function platformManifest(t: Target, version: string) {
     homepage: HOMEPAGE,
     os: [t.os],
     cpu: [t.arch],
+    ...(t.os === "linux" ? { libc: ["glibc"] } : {}),
     files: ["bin", ...NOTICES],
   };
 }

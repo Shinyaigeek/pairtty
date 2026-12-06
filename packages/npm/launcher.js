@@ -3,6 +3,12 @@
 const { spawn } = require("node:child_process");
 const { dirname, join } = require("node:path");
 
+// Node on musl reports no glibc version, and npm leaves out the platform packages there, which name glibc.
+if (process.platform === "linux" && !process.report.getReport().header.glibcVersionRuntime) {
+  console.error("pairtty: no build for musl libc (Alpine and the like), only for glibc. Build from source: https://github.com/Shinyaigeek/pairtty#from-source");
+  process.exit(1);
+}
+
 const name = `pairtty-${process.platform}-${process.arch}`;
 let bin;
 try {

@@ -14,7 +14,7 @@ By default pairtty never opens a pane, window or browser on its own. If no viewe
 
 ## Install
 
-pairtty is one binary, about 112 MB because the Bun runtime is inside it, built for Linux and macOS on x64 and arm64. Every path below puts the same binary from the latest [GitHub Release](https://github.com/Shinyaigeek/pairtty/releases) on your `PATH`; pick the one you trust.
+pairtty is one binary, about 112 MB because the Bun runtime is inside it, built for Linux and macOS on x64 and arm64. The Linux binary needs glibc 2.17 or newer. There is no build for musl, so on Alpine you build from source. Every path below puts the same binary from the latest [GitHub Release](https://github.com/Shinyaigeek/pairtty/releases) on your `PATH`; pick the one you trust.
 
 ### npm
 

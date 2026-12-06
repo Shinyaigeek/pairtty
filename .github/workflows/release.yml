@@ -57,6 +57,9 @@ jobs:
         run: |
           PAIRTTY_BASE_URL="file://$PWD/out" PAIRTTY_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
           echo 'root = Callout("ok", "success")' | PAIRTTY_HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP/bin/pairtty" show
+      - name: The Linux binary renders a doc on glibc 2.26, older than the runner's
+        if: runner.os == 'Linux'
+        run: docker run --rm -v "$PWD/out:/b:ro" amazonlinux:2 sh -c 'echo "root = Callout(\"ok\", \"success\")" | PAIRTTY_HOME=/tmp/home /b/${{ matrix.asset }} show'
       - name: npm installs the packed wrapper and platform package, and pairtty renders a doc through the launcher
         run: |
           bun scripts/npm-pack.ts out "$RUNNER_TEMP/npm-pack"
