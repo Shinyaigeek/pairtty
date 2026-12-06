@@ -16,7 +16,7 @@
     },
     "packages/cli": {
       "name": "pairtty",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "bin": {
         "pairtty": "./src/cli.command.ts",
       },
@@ -29,15 +29,15 @@
     },
     "packages/e2e": {
       "name": "@pairtty/e2e",
-      "version": "0.1.1",
+      "version": "0.1.2",
     },
     "packages/store": {
       "name": "@pairtty/store",
-      "version": "0.1.1",
+      "version": "0.1.2",
     },
     "packages/ui": {
       "name": "@pairtty/ui",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "dependencies": {
         "@openuidev/lang-core": "1.2.0",
         "@openuidev/react-lang": "1.2.0",
@@ -50,7 +50,7 @@
     },
     "packages/viewer": {
       "name": "@pairtty/viewer",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "dependencies": {
         "@pairtty/store": "workspace:*",
         "@pairtty/ui": "workspace:*",
