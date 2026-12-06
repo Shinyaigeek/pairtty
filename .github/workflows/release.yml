@@ -9,6 +9,7 @@ on:
       - install.sh
       - scripts/build.ts
       - scripts/npm-pack.ts
+      - scripts/npm-publish.ts
       - scripts/licenses.ts
       - THIRD_PARTY_LICENSES.md
       - packages/npm/**
@@ -62,6 +63,9 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/npm" --no-audit --no-fund "$RUNNER_TEMP"/npm-pack/*.tgz
           echo 'root = Callout("ok", "success")' | PAIRTTY_HOME="$RUNNER_TEMP/home-npm" "$RUNNER_TEMP/npm/bin/pairtty" show
           "$RUNNER_TEMP/npm/bin/pairtty" update 2>&1 | grep -F 'installed by npm' || { echo 'pairtty update did not hand an npm install back to npm'; exit 1; }
+      - name: The publish plan reads the real registry and names what the npm job would do
+        if: matrix.asset == 'pairtty-linux-x64'
+        run: bun scripts/npm-publish.ts out "$RUNNER_TEMP/npm-plan" --dry-run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.asset }}
@@ -84,12 +88,21 @@ jobs:
           merge-multiple: true
       - name: Pack the npm tarballs from the four binaries, so the release carries them too
         run: bun scripts/npm-pack.ts out out/npm
-      - run: gh release create "$GITHUB_REF_NAME" out/pairtty-* out/npm/*.tgz THIRD_PARTY_LICENSES.md --repo "$GITHUB_REPOSITORY" --generate-notes
+      - name: Create the release, or put the files on the one a run before this left behind
+        run: |
+          files=(out/pairtty-* out/npm/*.tgz THIRD_PARTY_LICENSES.md)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --draft=false --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # Publishes through npm trusted publishing (OIDC), which the five packages must already be set up for on npmjs.com.
-  # The first release of each package is published by hand from the tarballs attached to the GitHub Release.
+  # Publishes through npm trusted publishing (OIDC), which is set up per package on npmjs.com once the package exists.
+  # npm-publish.ts leaves a package npm has never seen to a hand publish and says so in a warning, and skips a
+  # version that is already there, so the first release passes and a rerun goes on from where the last run stopped.
   npm:
     if: github.ref_type == 'tag'
     needs: release
@@ -111,6 +124,4 @@ jobs:
         run: |
           flags=(--access public)
           if [ "${{ github.event.repository.private }}" = false ]; then flags+=(--provenance); fi
-          for tgz in $(bun scripts/npm-pack.ts out out/npm); do
-            npm publish "$tgz" "${flags[@]}"
-          done
+          bun scripts/npm-publish.ts out out/npm -- "${flags[@]}"
