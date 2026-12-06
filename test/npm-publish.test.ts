@@ -1,22 +1,22 @@
 import { afterAll, expect, test } from "bun:test";
-import { lookup, plan, report, served, waitUntilServed, type OnRegistry } from "../scripts/npm-publish.ts";
+import { lookup, plan, report, served, staged, waitUntilServed, type OnRegistry } from "../scripts/npm-publish.ts";
 
 const PACKAGES = ["pairtty-linux-x64", "pairtty-darwin-arm64", "pairtty"].map((name) => ({ name, tarball: `/out/${name}-1.2.3.tgz` }));
 const actions = (state: Record<string, OnRegistry>) => plan(PACKAGES, (name) => state[name]!).map((s) => s.action);
 
-test("a release after the first publishes every package", () => {
+test("a release after the first stages every package", () => {
   expect(actions({ "pairtty-linux-x64": "other-versions", "pairtty-darwin-arm64": "other-versions", pairtty: "other-versions" })).toEqual([
-    "publish",
-    "publish",
-    "publish",
+    "stage",
+    "stage",
+    "stage",
   ]);
 });
 
-test("a rerun after a partial publish skips what is on npm and publishes the rest", () => {
+test("a rerun after a partial publish skips what is on npm and stages the rest", () => {
   expect(actions({ "pairtty-linux-x64": "this-version", "pairtty-darwin-arm64": "other-versions", pairtty: "other-versions" })).toEqual([
     "skip",
-    "publish",
-    "publish",
+    "stage",
+    "stage",
   ]);
 });
 
@@ -26,7 +26,7 @@ test("the first release leaves every package to be published by hand", () => {
 
 test("the wrapper waits while a platform package it depends on is not on npm", () => {
   expect(actions({ "pairtty-linux-x64": "other-versions", "pairtty-darwin-arm64": "absent", pairtty: "other-versions" })).toEqual([
-    "publish",
+    "stage",
     "by-hand",
     "by-hand",
   ]);
@@ -93,4 +93,9 @@ test("the wait gives up after its tries and names the tarballs npm still does no
   expect(wait).rejects.toThrow("npm does not serve the tarball of b yet");
   await wait.catch(() => {});
   expect(pauses).toBe(2);
+});
+
+test("a version npm refuses because it is already staged counts as staged, and any other failure stops the run", () => {
+  expect(staged(0, "")).toBe("staged");
+  expect(staged(1, "npm error 403 OIDC permission denied for this action")).toBeUndefined();
 });

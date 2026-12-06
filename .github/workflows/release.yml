@@ -103,9 +103,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # Publishes through npm trusted publishing (OIDC), which is set up per package on npmjs.com once the package exists.
-  # npm-publish.ts leaves a package npm has never seen to a hand publish and says so in a warning, and skips a
-  # version that is already there, so the first release passes and a rerun goes on from where the last run stopped.
+  # Stages through npm trusted publishing (OIDC), which is set up per package on npmjs.com once the package exists.
+  # A staged version goes public when a maintainer approves it on npmjs.com with 2FA. npm-publish.ts stages the
+  # platform packages, waits until npm serves them, which is after their approval, and then stages the wrapper.
+  # It leaves a package npm has never seen to a hand publish and says so in a warning, and skips a version that
+  # is already there, so a rerun goes on from where the last run stopped.
   npm:
     if: github.ref_type == 'tag'
     needs: release
@@ -123,7 +125,7 @@ jobs:
           path: out
           merge-multiple: true
       - run: npm install -g npm@latest
-      - name: Publish the platform packages, then the wrapper that depends on them
+      - name: Stage the platform packages, then the wrapper once npm serves them
         run: |
           flags=(--access public)
           if [ "${{ github.event.repository.private }}" = false ]; then flags+=(--provenance); fi
