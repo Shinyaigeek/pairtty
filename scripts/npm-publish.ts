@@ -63,7 +63,7 @@ export const APPROVE = "in the Staged Packages tab of your account settings on n
 /** npm refuses a version that is staged and waits for approval, which is where a run that is run again finds it. */
 export function staged(exitCode: number, output: string): "staged" | "already-staged" | undefined {
   if (exitCode === 0) return "staged";
-  return /staged/i.test(output) ? "already-staged" : undefined;
+  return /\bE409\b|Cannot stage previously published version/.test(output) ? "already-staged" : undefined;
 }
 
 export function report(steps: Step[], version: string): string[] {

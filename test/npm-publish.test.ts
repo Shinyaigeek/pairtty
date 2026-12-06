@@ -97,5 +97,7 @@ test("the wait gives up after its tries and names the tarballs npm still does no
 
 test("a version npm refuses because it is already staged counts as staged, and any other failure stops the run", () => {
   expect(staged(0, "")).toBe("staged");
+  const refusal = `npm error code E409\nnpm error 409 Conflict - POST https://registry.npmjs.org/-/stage/package/pairtty-linux-x64 - Cannot stage previously published version "0.1.2".`;
+  expect(staged(1, refusal)).toBe("already-staged");
   expect(staged(1, "npm error 403 OIDC permission denied for this action")).toBeUndefined();
 });
