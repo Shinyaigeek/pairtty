@@ -16,6 +16,8 @@ By default pairtty never opens a pane, window or browser on its own. If no viewe
 
 pairtty is one binary, about 112 MB because the Bun runtime is inside it, built for Linux and macOS on x64 and arm64. The Linux binary needs glibc 2.17 or newer. There is no build for musl, so on Alpine you build from source. Every path below puts the same binary from the latest [GitHub Release](https://github.com/Shinyaigeek/pairtty/releases) on your `PATH`; pick the one you trust.
 
+Installing has two steps. First the binary, then the plugin or the skill that tells your agent to use it: see [Agents](#agents).
+
 ### npm
 
 ```sh
@@ -68,6 +70,29 @@ ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
 ```
 
 `bun packages/cli/src/cli.command.ts <command>` also works without building. It runs React's development build and transpiles on start, so it is about twice as slow.
+
+## Agents
+
+The binary alone draws nothing: an agent uses pairtty when it has the pairtty skill, which tells it when to draw and how. In Claude Code, install the plugin. It brings the skill and the MCP server:
+
+```
+/plugin install pairtty --marketplace Shinyaigeek/pairtty
+```
+
+Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add Shinyaigeek/pairtty`, then `/plugin install pairtty@pairtty`.
+
+The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, or the doc id and the statement ids, and takes `replace` to redraw a doc drawn earlier), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and to say a pane opened only when `render_ui` or `pairtty show` reports that pairtty opened one. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
+
+Claude Code updates the plugin, but not the binary. The plugin's MCP config passes its own directory to the server as `PAIRTTY_PLUGIN_ROOT`, and the server reads the plugin's version from there. When the binary is older, `get_ui_guide` and `render_ui` results carry one line that tells the agent to ask you whether to run `pairtty update`, run it only when you say yes, and tell you what it printed. The line comes first, except on an error result, where it follows the errors. A server started without the plugin never adds the line. The server keeps running the old binary until `/mcp` reconnects it or a new session starts.
+
+Other agents that read Agent Skills (Codex, Gemini CLI, opencode, pi) use the same skill through the CLI. Put [`skills/pairtty/SKILL.md`](skills/pairtty/SKILL.md) in the agent's skills directory, for example `~/.agents/skills/pairtty`:
+
+```sh
+mkdir -p ~/.agents/skills/pairtty
+curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/skills/pairtty/SKILL.md -o ~/.agents/skills/pairtty/SKILL.md
+```
+
+In a checkout of this repository, link `skills/pairtty` there instead, and `git pull` updates it. An agent that takes MCP servers and not skills can run `pairtty mcp` as a stdio server.
 
 ## Use
 
@@ -334,22 +359,6 @@ The viewer gets the same `PAIRTTY_HOME` as the agent: herdr through `--env`, the
 
 Ghostty, iTerm2, Windows Terminal and editors' terminals are not supported. Ghostty has no command-line split, and Windows Terminal has no Linux or macOS pairtty binary to run in it. There you run `pairtty view` in a pane yourself. Sessions still stay apart, named after the Claude Code process.
 
-## Agents
-
-In Claude Code, install the plugin. It brings the skill and the MCP server:
-
-```
-/plugin install pairtty --marketplace Shinyaigeek/pairtty
-```
-
-Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add Shinyaigeek/pairtty`, then `/plugin install pairtty@pairtty`.
-
-The plugin runs `pairtty mcp` from your `PATH`, so install the binary first. The server exposes `render_ui` (returns errors as `line N: message`, or the doc id and the statement ids, and takes `replace` to redraw a doc drawn earlier), `get_ui_guide`, `await_feedback` and `clear_ui`. The skill tells the agent to use pairtty only when you ask to see something, and to say a pane opened only when `render_ui` or `pairtty show` reports that pairtty opened one. If the binary is missing, the skill tells the agent to give you the install command instead of drawing.
-
-Claude Code updates the plugin, but not the binary. The plugin's MCP config passes its own directory to the server as `PAIRTTY_PLUGIN_ROOT`, and the server reads the plugin's version from there. When the binary is older, `get_ui_guide` and `render_ui` results carry one line that tells the agent to ask you whether to run `pairtty update`, run it only when you say yes, and tell you what it printed. The line comes first, except on an error result, where it follows the errors. A server started without the plugin never adds the line. The server keeps running the old binary until `/mcp` reconnects it or a new session starts.
-
-Other agents that read Agent Skills (Codex, Gemini CLI, opencode, pi) use the same skill through the CLI. Copy or link `skills/pairtty` into the agent's skills directory, for example `~/.agents/skills/pairtty`.
-
 ## Images
 
 Inside a terminal with kitty graphics (herdr with `kitty_graphics = true`, kitty, Ghostty, WezTerm) `Image` transmits the PNG once and draws it with unicode placeholders. The placeholders are ordinary characters inside an Ink `<Text>` whose truecolor foreground encodes the image id, so they take part in layout, scroll and clip like any text. The encoding is in `packages/ui/src/kitty.model.ts`. The viewer asks the terminal at startup and reads the cell size in pixels to keep the aspect ratio. Other terminals see a labelled box with the file name and size. `PAIRTTY_IMAGES=0` or `1` overrides the detection.
@@ -411,7 +420,7 @@ bun run fmt                          # oxfmt rewrites code and JSON in place (`b
 
 `bun test` on its own runs both the unit tests and the e2e suite.
 
-To release, rename the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) to the new version and add a CHANGELOG entry for anything it misses, set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`, merge, and push the tag `v<version>`. `.github/workflows/release.yml` builds the four binaries on native runners, writes a `.sha256` file for each, installs each through `install.sh` and through the npm packages `scripts/npm-pack.ts` packs from it, renders a doc with each, then attaches the binaries and the npm tarballs to a GitHub Release and publishes the tarballs to npm. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts`, the npm packaging or the plugin run the same builds without releasing. npm publishing uses trusted publishing, which npmjs.com sets up per package once it exists, so the first release of the five packages is published by hand from the tarballs on the GitHub Release: `scripts/npm-publish.ts` leaves a package npm has never seen alone and names it in a warning on the run. It also skips a version that is already on npm, and the release job puts its files on a release that is already there, so a failed release run can be run again. The Homebrew tap rewrites its formula from the release's `.sha256` files within the hour, or right away on `workflow_dispatch` in that repository.
+To release, follow [Release](CONTRIBUTING.md#release) in CONTRIBUTING.md. `.github/workflows/release.yml` builds the four binaries on native runners, writes a `.sha256` file for each, installs each through `install.sh` and through the npm packages `scripts/npm-pack.ts` packs from it, renders a doc with each, then attaches the binaries and the npm tarballs to a GitHub Release. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts`, the npm packaging or the plugin run the same builds without releasing. The `npm` job stages the packages through trusted publishing, and a maintainer approves each one on npmjs.com: `scripts/npm-publish.ts` stages the four platform packages, waits until npm serves them, and then stages `pairtty`. It skips a version that is already on npm and leaves a package npm has never seen to a hand publish, and the release job puts its files on a release that is already there, so a failed release run can be run again. The Homebrew tap rewrites its formula from the release's `.sha256` files within the hour, or right away on `workflow_dispatch` in that repository.
 
 Every pull request that changes code adds an ADR. See [docs/adr](docs/adr/README.md).
 

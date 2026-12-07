@@ -4,6 +4,10 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+### Changed
+
+- `install.sh` and the npm package's README end by naming the next step, the Claude Code plugin or the skill for another agent. The README has `Agents` right after `Install`, with a `curl` command that fetches the skill without a clone.
+
 ## [0.1.2] - 2026-12-06
 
 ### Changed
