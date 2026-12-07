@@ -6,7 +6,7 @@ The first image of the README was `pairtty view` alone. It shows what pairtty dr
 
 ## Considered options
 
-- Capture a real agent session. Its output depends on the model, the agent's version and its interface, so the image would differ on every run and could not be regenerated. The README says which half is real.
+- Capture a real agent session. Its output depends on the model, the agent's version and its interface, so the image would differ on every run and could not be regenerated.
 - A screen recording. ADR 0019 left recordings out of scope, and a still image of both panes carries the point.
 - Draw the left half in the look of one agent. pairtty works with several, and a copy of one product's interface goes stale when that interface changes.
 
