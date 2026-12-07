@@ -51,7 +51,7 @@ describe("the built site", () => {
 
   test("every SVG the README shows is in screenshots/", () => {
     const svgs = [...README.matchAll(/docs\/screenshots\/([\w.-]+\.svg)/g)].map((m) => m[1]!);
-    expect(svgs).toContain("hero.svg");
+    expect(svgs).toContain("pair.svg");
     for (const svg of svgs) expect(existsSync(join(out, "screenshots", svg))).toBe(true);
   });
 
@@ -101,7 +101,7 @@ describe("README to pages", () => {
     const { intro } = splitReadme(README);
     expect(intro.startsWith("<picture>")).toBe(true);
     expect(intro).toContain("site/src/logo-light.svg");
-    expect(intro).toContain("docs/screenshots/hero.svg");
+    expect(intro).toContain("docs/screenshots/pair.svg");
     expect(intro).not.toContain("## Install");
   });
 

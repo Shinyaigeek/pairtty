@@ -6,6 +6,7 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ### Changed
 
+- The README opens with a picture of both panes: a request typed to the agent on the left, and `pairtty view` drawing the answer on the right. The site's first picture shows the same exchange.
 - `install.sh` and the npm package's README end by naming the next step, the Claude Code plugin or the skill for another agent. The README has `Agents` right after `Install`, with a `curl` command that fetches the skill without a clone.
 
 ## [0.1.2] - 2026-12-06

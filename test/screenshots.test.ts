@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parse, svg } from "../scripts/screenshots.ts";
+import { beside, parse, svg } from "../scripts/screenshots.ts";
 
 const draw = (ansi: string, name = "shot") => svg(parse(ansi), name);
 const texts = (out: string) => [...out.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)].map((m) => ({ attrs: m[1]!, text: m[2]! }));
@@ -62,5 +62,24 @@ describe("ANSI capture to SVG", () => {
       ["Ｗ", "16.8"],
       ["Ｉ", "16.8"],
     ]);
+  });
+
+  test("two panes side by side: the left one padded to its width, a border, then the right one, as tall as the taller", () => {
+    const out = svg(beside(parse("ab\nc", 4), 4, parse("xy", 6)), "pair", 12, "two panes");
+    expect(out).toStartWith(`<svg xmlns="http://www.w3.org/2000/svg" width="132.8" height="68" viewBox="0 0 132.8 68" role="img" aria-label="two panes">`);
+    expect(
+      texts(out).map((t) => [
+        t.text,
+        t.attrs
+          .match(/x="([\d.]+)" y="([\d.]+)"/)!
+          .slice(1)
+          .join(","),
+      ]),
+    ).toEqual([
+      ["ab", "16,29.5"],
+      ["xy", "66.4,29.5"],
+      ["c", "16,47.5"],
+    ]);
+    expect(out.match(/<path /g)).toHaveLength(2);
   });
 });

@@ -10,9 +10,42 @@ const MEASURE_ROWS = 200;
 const HOME = join(tmpdir(), `pairtty-screenshots-${process.getuid!()}`);
 const SOCK = `pairtty-screenshots-${process.pid}`;
 
-type Shot = { name: string; file: string; keys?: string[] };
+type Shot = { name: string; file: string; keys?: string[]; cols?: number };
+const HERO: Shot = { name: "hero", file: join(OUT, "hero.oui"), keys: ["BTab", "Down", "Space"] };
+
+const PAIR_AGENT_COLS = 46;
+const PAIR_VIEW_COLS = 86;
+const USER = "\x1b[1m";
+const TOOL = "\x1b[35m";
+const SAID = "\x1b[32m";
+const DIM = "\x1b[2m";
+const OFF = "\x1b[0m";
+// What a person types to their agent and what the agent answers, for the pane next to the viewer in pair.svg.
+// The words are written here; the viewer half is captured. The doc id is the one the site's hero shows.
+const PAIR_AGENT = [
+  `${DIM}your coding agent${OFF}`,
+  ``,
+  `${USER}> Sessions need a store. Draw the request${OFF}`,
+  `${USER}  path, compare Redis, Postgres and DynamoDB${OFF}`,
+  `${USER}  in a table, and ask me which to wire up.${OFF}`,
+  ``,
+  `${TOOL}●${OFF} pairtty ${TOOL}render_ui${OFF}`,
+  `${DIM}  └ shown 0mw21ani8-0hxa7 in the open viewer${OFF}`,
+  ``,
+  `${SAID}●${OFF} The path and the three options are in`,
+  `  the pane on the right. Postgres is already`,
+  `  running, so it adds no service. Pick one`,
+  `  there.`,
+  ``,
+  `${TOOL}●${OFF} pairtty ${TOOL}await_feedback${OFF}`,
+  `${DIM}  └ pick_db: Postgres${OFF}`,
+  ``,
+  `${SAID}●${OFF} Postgres it is. I'll add a sessions table`,
+  `  and a cron job for the TTL.`,
+].join("\n");
+
 const SHOTS: Shot[] = [
-  { name: "hero", file: join(OUT, "hero.oui"), keys: ["BTab", "Down", "Space"] },
+  HERO,
   ...readdirSync(join(ROOT, "examples"))
     .filter((f) => f.endsWith(".oui"))
     .sort()
@@ -62,9 +95,10 @@ async function capture(shot: Shot): Promise<string> {
   for (const k of Object.keys(env)) if (/^(TMUX|HERDR|ZELLIJ|WEZTERM|KITTY)/.test(k)) delete env[k];
   run([BIN, "show", shot.file], { cwd, env });
   const vars = Object.entries(own).map(([k, v]) => `${k}=${v}`);
-  tmux("new-session", "-d", "-s", "v", "-x", String(COLS), "-y", String(MEASURE_ROWS), `env ${vars.join(" ")} ${BIN} view`);
+  const cols = String(shot.cols ?? COLS);
+  tmux("new-session", "-d", "-s", "v", "-x", cols, "-y", String(MEASURE_ROWS), `env ${vars.join(" ")} ${BIN} view`);
   try {
-    tmux("resize-window", "-t", "v", "-x", String(COLS), "-y", String(fittedRows(await settle())));
+    tmux("resize-window", "-t", "v", "-x", cols, "-y", String(fittedRows(await settle())));
     await settle();
     for (const k of shot.keys ?? []) tmux("send-keys", "-t", "v", k);
     await settle();
@@ -127,7 +161,7 @@ function applySgr(style: Style, params: number[]): Style {
 }
 
 // tmux drops trailing spaces even when they have a background, so a row whose last style has one is padded back to the pane width.
-export function parse(ansi: string): Cell[][] {
+export function parse(ansi: string, cols = COLS): Cell[][] {
   let style: Style = {};
   return ansi
     .replace(/\n$/, "")
@@ -139,7 +173,7 @@ export function parse(ansi: string): Cell[][] {
         else for (const ch of text!) cells.push({ ch, w: Bun.stringWidth(ch), style });
       }
       let width = cells.reduce((w, c) => w + c.w, 0);
-      if (style.bg) for (; width < COLS; width++) cells.push({ ch: " ", w: 1, style });
+      if (style.bg) for (; width < cols; width++) cells.push({ ch: " ", w: 1, style });
       return cells;
     });
 }
@@ -239,8 +273,19 @@ function text(cells: Placed[], y: number): string {
   return `<text ${attrs.filter(Boolean).join(" ")}>${esc(cells.map((c) => c.ch).join(""))}</text>`;
 }
 
-export function svg(rows: Cell[][], name: string): string {
-  const width = COLS * CW + 2 * PAD;
+/** Two panes in one picture: `left` padded to `leftCols`, a border, then `right`. The shorter pane is padded with empty rows. */
+export function beside(left: Cell[][], leftCols: number, right: Cell[][]): Cell[][] {
+  const blank: Cell = { ch: " ", w: 1, style: {} };
+  const border: Cell = { ch: "│", w: 1, style: { fg: BRIGHT[0] } };
+  return Array.from({ length: Math.max(left.length, right.length) }, (_, r) => {
+    const cells = left[r] ?? [];
+    const width = cells.reduce((w, c) => w + c.w, 0);
+    return [...cells, ...Array.from({ length: Math.max(0, leftCols - width) }, () => blank), border, blank, ...(right[r] ?? [])];
+  });
+}
+
+export function svg(rows: Cell[][], name: string, cols = COLS, label = `pairtty view showing ${name}`): string {
+  const width = cols * CW + 2 * PAD;
   const height = rows.length * LH + 2 * PAD;
   const back: string[] = [];
   const front: string[] = [];
@@ -268,7 +313,7 @@ export function svg(rows: Cell[][], name: string): string {
     for (const [, run] of groups(cells, textKey)) front.push(text(run, y));
   });
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${px(width)}" height="${px(height)}" viewBox="0 0 ${px(width)} ${px(height)}" role="img" aria-label="pairtty view showing ${esc(name)}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${px(width)}" height="${px(height)}" viewBox="0 0 ${px(width)} ${px(height)}" role="img" aria-label="${esc(label)}">`,
     `<rect width="100%" height="100%" rx="8" fill="${BG}"/>`,
     `<g shape-rendering="crispEdges">`,
     ...back,
@@ -293,6 +338,11 @@ if (import.meta.main) {
       writeFileSync(path, svg(parse(await capture(shot)), shot.name));
       console.log(`wrote ${path}`);
     }
+    const view = parse(await capture({ ...HERO, cols: PAIR_VIEW_COLS }), PAIR_VIEW_COLS);
+    const pair = beside(parse(PAIR_AGENT, PAIR_AGENT_COLS), PAIR_AGENT_COLS, view);
+    const label = "A coding agent's pane, where a person asks for a diagram and a table, next to pairtty view showing them";
+    writeFileSync(join(OUT, "pair.svg"), svg(pair, "pair", PAIR_AGENT_COLS + 2 + PAIR_VIEW_COLS, label));
+    console.log(`wrote ${join(OUT, "pair.svg")}`);
   } finally {
     rmSync(HOME, { recursive: true, force: true });
     rmSync(join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${process.getuid!()}`, SOCK), { force: true });
