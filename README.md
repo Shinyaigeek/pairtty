@@ -2,7 +2,9 @@
 
 pairtty is a screen you and your coding agent share in the terminal. The agent draws diagrams, tables, charts, diffs and questions in a pane next to it. You click an answer, comment on a block or ask something back, and the agent gets it right away.
 
-![pairtty view showing a diagram, a table and a question with the second answer picked](docs/screenshots/hero.svg)
+![On the left, a person asks their coding agent to draw a request path and a table and to ask which option to wire up. On the right, pairtty view shows the diagram, the table and the question with Postgres picked.](docs/screenshots/pair.svg)
+
+You type on the left, in your agent. The agent draws on the right, in `pairtty view`, and reads back what you click there. The right half is the real viewer; the left half is put together to show the exchange.
 
 The same content, one page per section, is at [shinyaigeek.github.io/pairtty](https://shinyaigeek.github.io/pairtty/).
 
