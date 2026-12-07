@@ -58,6 +58,12 @@ A screen you and your coding agent share in the terminal. This package installs 
     npm install -g pairtty
     pairtty view
 
+Then give your agent the pairtty skill, which tells it when to draw and how. In Claude Code:
+
+    /plugin install pairtty --marketplace Shinyaigeek/pairtty
+
+Other agents: https://github.com/Shinyaigeek/pairtty#agents
+
 Documentation: ${HOMEPAGE}
 `;
 

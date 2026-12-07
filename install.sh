@@ -51,6 +51,8 @@ fi
 chmod +x "$tmp"
 mv -f "$tmp" "$dir/pairtty"
 echo "installed $dir/pairtty"
+echo "next, give your agent the pairtty skill. In Claude Code: /plugin install pairtty --marketplace Shinyaigeek/pairtty"
+echo "other agents: https://github.com/Shinyaigeek/pairtty#agents"
 
 case ":$PATH:" in
   *":$dir:"*) ;;
