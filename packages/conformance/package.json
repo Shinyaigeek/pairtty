@@ -7,6 +7,8 @@
   "dependencies": {
     "@openuidev/lang-core": "1.3.0",
     "@pairtty/viewer": "workspace:*",
+    "ink": "8.0.0",
+    "react": "19",
     "zod": "^4"
   }
 }
