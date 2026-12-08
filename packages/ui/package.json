@@ -7,6 +7,7 @@
   "exports": {
     "./config/config.model": "./src/config/config.model.ts",
     "./config/config.usecase": "./src/config/config.usecase.ts",
+    "./expand.model": "./src/expand.model.ts",
     "./guide.view": "./src/guide.view.ts",
     "./image.repository": "./src/image.repository.ts",
     "./kitty.model": "./src/kitty.model.ts",

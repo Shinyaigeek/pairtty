@@ -5,7 +5,7 @@ import { expand } from "../expand.model.ts";
 import { imageFiles } from "../image.repository.ts";
 import { library, registry } from "../registry.view.tsx";
 import { renderDoc } from "../render/render.view.tsx";
-import { didYouMean, issuePath, scan, type Checked, type LangError } from "./lang.model.ts";
+import { didYouMean, issuePath, scan, titleOf, type Checked, type LangError } from "./lang.model.ts";
 
 let parser: ReturnType<typeof createParser> | undefined;
 const parse = (src: string): ParseResult => (parser ??= createParser(library.toJSONSchema(), "Stack")).parse(src);
@@ -98,13 +98,12 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
     return { ok: false, errors: [{ line: at("root"), message: `the program is valid but pairtty could not draw it: ${why}` }] };
   }
 
-  const titleM = /^title[ \t]*=[ \t]*("(?:[^"\\\n]|\\.)*")[ \t]*$/m.exec(src);
   const warnings = r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` }));
   const statements = elements(r.root).flatMap(({ el }) => (el.statementId ? [el.statementId] : []));
   return {
     ok: true,
     source: expanded.src,
-    title: titleM ? (JSON.parse(titleM[1]!) as string) : undefined,
+    title: titleOf(src),
     statements: [...new Set(statements)],
     warnings,
   };

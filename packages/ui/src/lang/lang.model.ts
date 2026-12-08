@@ -79,6 +79,11 @@ export function statementSource(src: string, id: string): string | undefined {
     .trimEnd();
 }
 
+export function titleOf(src: string): string | undefined {
+  const m = /^title[ \t]*=[ \t]*("(?:[^"\\\n]|\\.)*")[ \t]*$/m.exec(src);
+  return m ? (JSON.parse(m[1]!) as string) : undefined;
+}
+
 function distance(a: string, b: string): number {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j++) d[0]![j] = j;
