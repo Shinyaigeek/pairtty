@@ -234,6 +234,28 @@ export class Sandbox {
       return { code: await proc.exited, out, err };
     })();
   }
+  stream(args: string[] = []): { write(chunk: string): void; end(): Promise<Result>; interrupt(): Promise<Result> } {
+    const proc = Bun.spawn([...PAIRTTY, "show", "--stream", ...args], { env: this.env, cwd: ROOT, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+    this.procs.push(proc);
+    const result = async (): Promise<Result> => {
+      const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+      return { code: await proc.exited, out, err };
+    };
+    return {
+      write(chunk) {
+        proc.stdin.write(chunk);
+        proc.stdin.flush();
+      },
+      async end() {
+        await proc.stdin.end();
+        return result();
+      },
+      interrupt() {
+        proc.kill("SIGINT");
+        return result();
+      },
+    };
+  }
   show(doc: { file: string } | { source: string }, opts: { session?: string; title?: string; replace?: string } = {}): Result {
     const flags = [
       ...(opts.session ? ["--session", opts.session] : []),
