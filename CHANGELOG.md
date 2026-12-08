@@ -6,11 +6,14 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ### Added
 
+- `pairtty show --stream` draws a program as it arrives on stdin, chunk by chunk, for example a model's output piped in. Every frame shows what has arrived with no placeholder for what has not, the header shows `▸ streaming`, and an unknown component or a component that throws costs only its own block and is named under the doc. When stdin ends the program is validated as `show` validates it.
 - `bun run conformance` runs the OpenUI spec's conformance fixtures from a pinned commit of `thesysdev/openui`. The README has a table of the result. Level 1 measures `@openuidev/lang-core`, the parser pairtty ships, and 59 of 59 cases pass.
 - `bun run conformance` also runs level 2 of the fixtures, the 12 interaction cases, against a test host: a live Ink mount of the fixtures' test components that takes mouse reports and keys as terminal bytes. Each case runs once by mouse and once by keys alone, and 12 of 12 pass. The column does not measure `pairtty view`.
 
 ### Changed
 
+- The viewer writes only the rows that changed since its last paint, where it wrote the whole pane on every key, click and new doc.
+- A doc replaced while you read it keeps the statement at the top of the pane at the top, where it kept the row number. A replace that adds or removes rows above your place no longer moves it.
 - The README opens with a picture of both panes: a request typed to the agent on the left, and `pairtty view` drawing the answer on the right. The site's first picture shows the same exchange.
 - `install.sh` and the npm package's README end by naming the next step, the Claude Code plugin or the skill for another agent. The README has `Agents` right after `Install`, with a `curl` command that fetches the skill without a clone.
 

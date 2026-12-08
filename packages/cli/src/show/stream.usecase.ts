@@ -8,7 +8,7 @@ import type { Config } from "../config/config.model.ts";
 import type { Shown, Viewer } from "./show.model.ts";
 import { pruneDaily, replacedAs, viewerFor } from "./show.usecase.ts";
 
-// The viewer waits 25 ms after a change in docs/ before it reads, then draws for 10 to 13 ms (README, Numbers), so it uses one write in about 40 ms. A shorter interval writes docs no viewer draws.
+// From a write to the frame on screen the viewer takes about 36 ms, 25 of them waiting for docs/ to settle (scripts/stream-bench.ts), so writes closer together than this store docs no viewer draws.
 export const STREAM_WRITE_INTERVAL_MS = 50;
 
 type Identity = Pick<Doc, "id" | "createdAt">;
