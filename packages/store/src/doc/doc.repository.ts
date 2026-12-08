@@ -41,7 +41,8 @@ export function loadDoc(ch: Session, id: DocId): Doc | null {
       typeof doc.source === "string" &&
       typeof doc.baseDir === "string" &&
       typeof doc.createdAt === "string" &&
-      (doc.title === undefined || typeof doc.title === "string")
+      (doc.title === undefined || typeof doc.title === "string") &&
+      (doc.streaming === undefined || doc.streaming === true)
       ? (doc as Doc)
       : null;
   } catch {

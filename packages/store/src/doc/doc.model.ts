@@ -10,6 +10,7 @@ export type Doc = {
   source: string;
   baseDir: string;
   createdAt: string;
+  streaming?: true;
 };
 
 const MAX_DOC_ID = 64;
