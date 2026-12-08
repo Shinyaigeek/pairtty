@@ -10,7 +10,8 @@
   ],
   "type": "module",
   "scripts": {
-    "test": "bun test --path-ignore-patterns='packages/e2e/**'",
+    "test": "bun test --path-ignore-patterns='packages/{e2e,conformance}/**'",
+    "conformance": "bun scripts/conformance.ts",
     "golden": "PAIRTTY_UPDATE_GOLDEN=1 bun test packages/ui/test/golden.test.ts",
     "e2e": "bun test packages/e2e --parallel",
     "e2e:coverage": "bun scripts/e2e-coverage.ts",

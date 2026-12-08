@@ -27,6 +27,14 @@
         "zod": "^4",
       },
     },
+    "packages/conformance": {
+      "name": "@pairtty/conformance",
+      "version": "0.1.2",
+      "dependencies": {
+        "@openuidev/lang-core": "1.2.0",
+        "zod": "^4",
+      },
+    },
     "packages/e2e": {
       "name": "@pairtty/e2e",
       "version": "0.1.2",
@@ -164,6 +172,8 @@
     "@oxlint/binding-win32-ia32-msvc": ["@oxlint/binding-win32-ia32-msvc@1.96.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-Sl6tX5MdGZ886jSHmeg71ijhtsELauPl4ii4pfAtrQV3W7uj+v5QF1eAZB74KySWt6sdZuNDyjfhaKGaCf6NWA=="],
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.96.0", "", { "os": "win32", "cpu": "x64" }, "sha512-gLx6y/CsxfNZdfBfSLbVHB75AHDfV2/XdilDqPgh7oNRL6y72s75TCbMt500km+Mk5izFYNYXX8+LYR6U4n/zA=="],
+
+    "@pairtty/conformance": ["@pairtty/conformance@workspace:packages/conformance"],
 
     "@pairtty/e2e": ["@pairtty/e2e@workspace:packages/e2e"],
 
