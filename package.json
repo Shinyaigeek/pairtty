@@ -16,6 +16,7 @@
     "e2e": "bun test packages/e2e --parallel",
     "e2e:coverage": "bun scripts/e2e-coverage.ts",
     "bench": "bun scripts/bench.ts",
+    "bench:stream": "bun scripts/stream-bench.ts",
     "screenshots": "bun scripts/screenshots.ts",
     "site": "bun scripts/site.ts",
     "build": "bun scripts/build.ts",

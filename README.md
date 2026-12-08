@@ -102,6 +102,7 @@ In a checkout of this repository, link `skills/pairtty` there instead, and `git 
 pairtty view                     # in the pane where you want to see things
 pairtty show examples/diagram.oui
 echo 'root = Callout("Deploy finished", "success")' | pairtty show
+cat examples/diagram.oui | pairtty show --stream   # drawn chunk by chunk as it arrives on stdin
 pairtty feedback --wait          # block until you answer, comment or ask in the viewer
 ```
 
@@ -109,6 +110,7 @@ pairtty feedback --wait          # block until you answer, comment or ask in the
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `pairtty show [file\|-] [--title T]`               | Validate and store a doc. Errors go to stderr as `file:line: message` and exit 1.                                                  |
 | `pairtty show --replace ID [file\|-]`              | Redraw doc `ID` in place with a new program. It keeps its id and its place in history.                                             |
+| `pairtty show --stream [--title T] [--replace ID]` | Draw a program as it arrives on stdin, chunk by chunk, and validate it when stdin ends. See [below](#streaming).                   |
 | `pairtty view`                                     | The viewer. Shows the newest doc and follows new ones.                                                                             |
 | `pairtty feedback [--wait] [--timeout S] [--peek]` | Print unconsumed feedback as JSON lines. `--wait` blocks until one arrives (exit 2 on timeout).                                    |
 | `pairtty guide`                                    | The OpenUI Lang guide, generated from the component library.                                                                       |
@@ -129,6 +131,18 @@ A viewer shows one session at a time, and several viewers can run, for example o
 State lives in `~/.pairtty/<session>/` (`PAIRTTY_HOME` moves it): `docs/<docId>.json`, `feedback.jsonl`, the consumed-feedback `cursor`, and `meta.json` (the agent's directory, for the label). `~/.pairtty/viewers/<pid>-<token>.json` records which session each running viewer shows. There is no daemon; the filesystem is the bus.
 
 A session's last activity is the newest mtime of its docs, `feedback.jsonl` and `meta.json`. `pairtty prune` removes each session idle for longer than `--older-than` (the config's `[store] prune`, else 7 days), and in the sessions it keeps, removes the docs older than that which no unconsumed feedback refers to. It never touches a session a running viewer shows, and it keeps a `claude-<pid>` session whose process still runs and the current session while it has unconsumed feedback. It looks only in a directory whose `meta.json` pairtty wrote, does not follow a symbolic link, and removes only the files pairtty writes there. `--dry-run` prints what it would remove and changes nothing. Once a day, `pairtty show` and `render_ui` run the same prune in a detached process after they store the doc, so the agent never waits for it; `~/.pairtty/last-prune` records when, and on other days the check is one `stat`. `PAIRTTY_PRUNE=0` or `prune = false` turns the daily prune off.
+
+### Streaming
+
+`pairtty show --stream` draws a program while it is still being written, for example the output of a model piped in. To watch it with a file, feed the file a line at a time:
+
+```sh
+while IFS= read -r line; do printf '%s\n' "$line"; sleep 0.1; done < examples/structured.oui | pairtty show --stream
+```
+
+The first chunk creates a doc and each later one replaces it under the same id, so the viewer redraws it in place and the header shows `▸ streaming`. Every frame is a valid page of what has arrived. A statement that refers to one not yet written is drawn without it, with no placeholder, and a statement that does not parse yet is not drawn. An unknown component or a component that throws costs only its own block, and the viewer names it under the doc, in a block that starts `⚠ 1 problem in what has arrived`. When stdin ends, the whole text goes through the same validation as `show`. A valid program prints the line `show` prints and exits 0. An invalid one prints the same `<stdin>:line: message` errors and exits 1, and its doc stays, since the viewer has already drawn it; the viewer then draws it as any stored doc that fails. Ctrl-C ends the stream the same way. `--stream` reads only stdin, and naming a file with it is an error.
+
+While a doc streams, a reader who sees its last row follows it: each chunk leaves the newest row at the bottom of the pane. Scrolling up stops that, and the statement at the top of the pane then stays where it is while chunks arrive above or below it. `G` goes back to the end and follows again. The viewer writes only the rows of the pane that changed.
 
 ### Viewer: mouse and keys
 
@@ -238,7 +252,7 @@ Interactive, `examples/interactive.oui`:
 
 </details>
 
-`pairtty guide` lists every argument with its type, description and an example, generated from the zod schemas. react-lang's own `library.prompt()` was not used: it drops the per-argument descriptions, prints tuples as `any[]`, and spends most of its length on streaming, forms and tool calls, which a terminal viewer does not have.
+`pairtty guide` lists every argument with its type, description and an example, generated from the zod schemas. react-lang's own `library.prompt()` was not used: it drops the per-argument descriptions, prints tuples as `any[]`, and spends most of its length on forms and tool calls, which a terminal viewer does not have, and on streaming, which an agent that sends a whole program does not need.
 
 `Markdown` draws a Markdown string with the renderers of `Heading`, `Text`, `List`, `Code`, `Table` and `Separator`, so the output matches the equivalent statements. It knows ATX and setext headings (levels 4 to 6 draw like level 3), paragraphs, bullet and numbered lists with nesting and start numbers, fenced code with a language, blockquotes, horizontal rules, pipe tables with `\|` in a cell, and inline bold, code, em and links, which draw as `text (url)`. A backslash before `*`, `_`, `` ` `` or a backslash writes the character itself, in `Markdown` and in every other text argument, and `Markdown` takes the same escape before any other ASCII punctuation, such as `\#` or `1\.`. Soft line breaks join, so prose wrapped in the source rewraps at the pane width, and a line that ends in a backslash or two spaces breaks. A fenced code block inside a list item is drawn after the list, at the left margin, and the next item continues the numbering. A Markdown statement is one statement: the user focuses and comments on the whole block, as with `Text`, not on a heading or a row inside it. Content the user may want to discuss per row still goes in `Table`, `List` or `Choice` statements.
 
@@ -430,6 +444,17 @@ What dominates, from `bun scripts/build.ts scripts/breakdown.ts dist/breakdown &
 
 So `show` is runtime and bundle load plus Ink's import: the components import Ink at module top, and validation needs the component modules for their zod schemas. The viewer's first frame adds one cold React render with Yoga layout, which is also where the extra RSS comes from: the first render grows the heap by about 38 MB.
 
+A stream, from `bun run bench:stream` on the same box: `examples/structured.oui` written to `pairtty show --stream` one line at a time (59 chunks) into a 120x40 viewer.
+
+|                                                                          | Whole frame per chunk | Rows that differ            |
+| ------------------------------------------------------------------------ | --------------------- | --------------------------- |
+| Bytes painted per chunk, median                                          | 2044                  | 73                          |
+| Bytes painted for the whole stream, reader following the end             | 116 KB                | 13.7 KB                     |
+| Bytes painted for the whole stream, reader at the top                    | 117 KB                | 8.1 KB                      |
+| A chunk written to stdin until tmux shows it, chunks 300 ms apart (n=30) |                       | 35.9 ms median, 40.5 ms max |
+
+25 ms of that time is the viewer waiting for `docs/` to settle after a change, and one look at the tmux pane takes 2.3 ms, which bounds how exactly it is measured. `show --stream` writes at most once in 50 ms, so the viewer draws every write.
+
 Two fixes are already in these numbers. Ink measures every cell through the `string-width` package, whose per-grapheme `\p{RGI_Emoji}` regex was half of a frame's CPU time under Bun; aliasing it to `Bun.stringWidth` cut a warm render of the example from 23 ms to 7 ms when run from source. And `bun build --compile` alone bundles and runs React's development build; `scripts/build.ts` defines `NODE_ENV=production` and turns off development JSX together, and emits bytecode. The define alone crashes the viewer, because Bun still emits `jsxDEV` calls that production React does not export.
 
 ## Development
@@ -444,6 +469,7 @@ PAIRTTY_BIN=$PWD/dist/pairtty bun run e2e   # the same suite against the compile
 bun run e2e:coverage                 # the e2e suite under a launcher that records which source lines it reaches
 bun run herdr-kitty                  # kitty images inside a throwaway herdr session (needs herdr and dist/pairtty)
 bun run bench                        # the numbers above (run `bun run build` first)
+bun run bench:stream                 # bytes painted per chunk of a stream, and the time from a chunk to the frame in tmux
 bun run typecheck
 bun run lint                         # oxlint; warnings fail it, and so does an import against the role direction below
 bun run fmt                          # oxfmt rewrites code and JSON in place (`bun run fmt:check` only checks, as CI does)
@@ -464,9 +490,9 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 ```
 
 - `packages/store` is the filesystem bus. `session/`, `doc/` and `feedback/` each hold a model (the types and what is pure) and a repository (the files under `~/.pairtty`), `viewers.repository.ts` is the registry of running viewers, and `home.repository.ts` is where the files live and how one is written whole. `prune/` decides what `pairtty prune` removes as a pure function over a listing of the sessions (`prune.model.ts`), lists and removes the files (`prune.repository.ts`), and joins the two (`prune.usecase.ts`).
-- `packages/ui` is the language and the components. `registry.view.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang/` is validation: `lang.model.ts` scans a program for line numbers and hints, and `lang.usecase.ts` runs lang-core, zod and the component checks. `config/` parses the `[components]` config section into the components an agent may call, and `expand.model.ts` expands custom components. `render/render.view.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers, the Markdown block parser and the width table. `kitty.model.ts` is the kitty placeholder encoding, `palette.model.ts` the two themes, and `image.repository.ts` the only file in the package that opens a file.
-- `packages/viewer` is the viewer. `state/state.model.ts` is the state, and `state/state.usecase.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `doc.view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.view.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.model.ts` is the text field and `keys.model.ts` parses raw input. `tui.command.ts` is the loop, and with `terminal.repository.ts` the only part that touches the terminal.
-- `packages/cli` is the `pairtty` command: `cli.command.ts`, `mcp.command.ts` the MCP server, and `show/show.usecase.ts`, which both use to validate and store a doc. `config/` finds, reads and checks the config file, and `panes/panes.repository.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update/` is `pairtty update`, and `version/` compares versions and finds the plugin's.
+- `packages/ui` is the language and the components. `registry.view.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang/` is validation: `lang.model.ts` scans a program for line numbers and hints, and `lang.usecase.ts` runs lang-core, zod and the component checks. `config/` parses the `[components]` config section into the components an agent may call, and `expand.model.ts` expands custom components. `render/render.view.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. Its `renderDoc` throws on any error, and its `renderStream` draws a program that is still arriving and returns diagnostics instead. `text/` holds the pure text renderers, the Markdown block parser and the width table. `kitty.model.ts` is the kitty placeholder encoding, `palette.model.ts` the two themes, and `image.repository.ts` the only file in the package that opens a file.
+- `packages/viewer` is the viewer. `state/state.model.ts` is the state, and `state/state.usecase.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `doc.view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.view.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.model.ts` is the text field and `keys.model.ts` parses raw input. `paint.view.ts` turns the frame on screen and the next frame into the bytes for the rows that differ. `tui.command.ts` is the loop, and with `terminal.repository.ts` the only part that touches the terminal.
+- `packages/cli` is the `pairtty` command: `cli.command.ts`, `mcp.command.ts` the MCP server, and `show/show.usecase.ts`, which both use to validate and store a doc. `show/stream.usecase.ts` is `show --stream`: it stores the text so far as chunks arrive and validates it at the end. `config/` finds, reads and checks the config file, and `panes/panes.repository.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update/` is `pairtty update`, and `version/` compares versions and finds the plugin's.
 - `packages/conformance` runs the OpenUI spec fixtures and ships nothing. `fixtures.repository.ts` fetches them at a pinned commit. For level 2, `host.model.ts` is a pure reducer from an input event to focus, drafts and effects, `host.usecase.tsx` mounts a program with Ink's `render()` and feeds it terminal bytes, and `components.view.tsx` draws the fixtures' test library. It imports `@pairtty/ui` and `@pairtty/viewer`, and no package imports it.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
 
@@ -491,6 +517,14 @@ A model, a view and a usecase import no `node:fs`, `node:os`, `node:child_proces
 - A paste that stalls for more than a second counts as one whose end marker was lost. What arrived is pasted, and the rest then arrives as keys.
 - A process that dies holding a session's cursor lock blocks its readers for 2 seconds, then a reader removes the lock. Checking its age and removing it are two steps, so if a second reader takes the lock between them, one item can reach two readers. It takes a crash inside a few milliseconds of work plus concurrent readers.
 - Every key or click that changes interactive state re-renders the whole doc through React and Yoga, 10 to 13 ms in the binary. Scrolling, hover and typing in a field do not; the rendered lines are memoized.
+- Every chunk of a stream parses and draws the whole text so far, 10 to 13 ms in the binary. The viewer keeps no React tree between frames, so react-lang's cache of completed statements is not used.
+- A stream is drawn leniently only while it is open. A stream that ends as an invalid program is drawn as one error block, like any stored doc that fails, and what it showed before is gone from the pane.
+- `render_ui` does not stream, because an MCP tool call delivers its arguments whole. Streaming is `pairtty show --stream` only.
+- With custom components in the config, a streamed statement that calls one is drawn when its line ends, not while it arrives. The viewer does not read the config, so a component the config turns off is drawn while the stream is open.
+- A statement cut off inside an enum argument, such as `Callout("hi", "wa`, disappears for that chunk, because lang-core checks enums only when the stream ends and the component throws on the half value.
+- A `show --stream` ended by SIGKILL leaves its doc marked as streaming until the doc is replaced or cleared. A `pairtty clear` while a stream is open is undone by the next chunk.
+- A reader who follows a streaming doc longer than the pane gets every row rewritten by each chunk that adds a row, because every row moves. The viewer does not use the terminal's scroll regions.
+- The viewer assumes the terminal still shows what it last painted. Text another program writes into the pane stays until a resize or until those rows change.
 - A comment box goes under the statement's outermost enclosing block that is not a Stack, so a comment on a Text inside a Card or a Row opens under the whole Card or Row.
 - The e2e types wide characters (fullwidth forms) with `tmux send-keys`, including one character split across two reads. A macOS IME over SSH and herdr was only checked by hand.
 - `show` loads Ink, because the zod schemas live next to the Ink renderers. Splitting schemas from renderers would likely cut `show` by the 11 ms Ink import (an estimate from the breakdown, not measured), at the price of two files per component instead of one.
