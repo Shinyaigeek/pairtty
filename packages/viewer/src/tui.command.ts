@@ -6,6 +6,7 @@ import { listDocs, loadDoc } from "@pairtty/store/doc/doc.repository";
 import { listSessions, session } from "@pairtty/store/session/session.repository";
 import type { Session } from "@pairtty/store/session/session.model";
 import { frame } from "./frame.view.ts";
+import { paint, type Painted } from "./paint.view.ts";
 import { imageBase64, imageFiles } from "@pairtty/ui/image.repository";
 import { deleteImage, transmit } from "@pairtty/ui/kitty.model";
 import { inputReader } from "./keys.model.ts";
@@ -66,7 +67,9 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
   let trace = process.env.PAIRTTY_TRACE;
   let quitting = false;
 
-  const paint = () => {
+  // What the terminal shows, as far as the viewer knows. Null where it cannot know: before the first paint and after a resize.
+  let painted: Painted | null = null;
+  const draw = () => {
     const f = frame(state);
     let pre = "";
     for (const im of f.images) {
@@ -76,8 +79,10 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
         sent.add(im.id);
       } catch {}
     }
-    const caret = f.cursor ? `\x1b[${f.cursor.row + 1};${f.cursor.col + 1}H\x1b[?25h` : "\x1b[?25l";
-    out(pre + "\x1b[?2026h\x1b[?25l\x1b[H" + f.lines.join("\r\n") + caret + "\x1b[?2026l");
+    const next: Painted = { cols: state.cols, lines: f.lines, cursor: f.cursor };
+    const bytes = pre + paint(painted, next);
+    painted = next;
+    if (bytes) out(bytes);
     if (trace && state.doc) {
       appendFileSync(trace, `first-paint-ms ${performance.now().toFixed(1)}\n`);
       trace = undefined;
@@ -109,7 +114,7 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
     const changed = r.state !== state;
     state = r.state;
     run(r.effects);
-    if (!quitting && (changed || r.effects.length)) paint();
+    if (!quitting && (changed || r.effects.length)) draw();
   };
 
   const quit = (code: number, error?: unknown) => {
@@ -137,7 +142,10 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
         for (const ev of reader.flush()) dispatch(ev);
       }, wait);
   });
-  process.stdout.on("resize", () => dispatch({ type: "resize", cols: process.stdout.columns, rows: process.stdout.rows }));
+  process.stdout.on("resize", () => {
+    painted = null;
+    dispatch({ type: "resize", cols: process.stdout.columns, rows: process.stdout.rows });
+  });
   for (const sig of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.on(sig, () => quit(0));
   process.on("uncaughtException", (e) => quit(1, e));
   process.on("unhandledRejection", (e) => quit(1, e));
@@ -182,6 +190,6 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
   }
   watchDocs();
   setInterval(refresh, 1000);
-  paint();
+  draw();
   refresh();
 }
