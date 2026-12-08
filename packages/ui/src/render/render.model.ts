@@ -20,3 +20,8 @@ export type RenderOpts = {
 export type Collector = { anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
 
 export type Layout = { lines: string[]; anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
+
+export type Diagnostic = { code: string; statement?: string; message: string };
+export type Thrown = { component: string; statement?: string; message: string };
+
+export type Drawn = { layout: Layout; diagnostics: Diagnostic[] };

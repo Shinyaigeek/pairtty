@@ -1,6 +1,6 @@
 import { createLibrary } from "@openuidev/react-lang";
 import type { ComponentRenderer } from "@openuidev/react-lang";
-import { StatementAnchor } from "./context.view.tsx";
+import { Contained, StatementAnchor } from "./context.view.tsx";
 import { BarChart, LineChart, Sparkline } from "./components/charts.view.tsx";
 import { Code, Diff } from "./components/code.view.tsx";
 import { Flow } from "./components/diagram.view.tsx";
@@ -47,11 +47,16 @@ export const DEFAULTS: Components = { from: "the defaults", enabled: new Set(COM
 
 const anchored = (name: string, Inner: ComponentRenderer<any>): ComponentRenderer<any> =>
   function Statement(p) {
-    if (!p.statementId) return <Inner {...p} />;
     return (
-      <StatementAnchor id={p.statementId as StatementId} kind={name} props={p.props}>
-        <Inner {...p} />
-      </StatementAnchor>
+      <Contained component={name} statement={p.statementId}>
+        {p.statementId ? (
+          <StatementAnchor id={p.statementId as StatementId} kind={name} props={p.props}>
+            <Inner {...p} />
+          </StatementAnchor>
+        ) : (
+          <Inner {...p} />
+        )}
+      </Contained>
     );
   };
 
