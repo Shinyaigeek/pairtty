@@ -51,15 +51,14 @@ To run pairtty on a changed Bun, take pairtty's source from <https://github.com/
 | Package | Version | License |
 | --- | --- | --- |
 | @alcalzone/ansi-tokenize | 0.3.1 | MIT |
-| @openuidev/lang-core | 1.2.0 | MIT |
+| @openuidev/lang-core | 1.3.0 | MIT |
 | @openuidev/observability | 0.0.4 | MIT |
-| @openuidev/react-lang | 1.2.0 | MIT |
+| @openuidev/react-lang | 1.3.0 | MIT |
 | ansi-escapes | 7.3.0 | MIT |
 | ansi-styles | 6.2.3 | MIT |
 | ansi-styles | 7.0.0 | MIT |
 | auto-bind | 5.0.1 | MIT |
 | chalk | 6.0.1 | MIT |
-| ci-info | 4.4.0 | MIT |
 | cli-boxes | 4.0.1 | MIT |
 | cli-cursor | 4.0.0 | MIT |
 | cli-truncate | 6.2.0 | MIT |
@@ -119,7 +118,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @openuidev/lang-core 1.2.0
+### @openuidev/lang-core 1.3.0
 
 License: MIT
 
@@ -183,7 +182,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### @openuidev/react-lang 1.2.0
+### @openuidev/react-lang 1.3.0
 
 License: MIT
 
@@ -313,38 +312,6 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### ci-info 4.4.0
-
-License: MIT
-
-Repository: https://github.com/watson/ci-info
-
-LICENSE:
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2016 Thomas Watson Steen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 ### cli-boxes 4.0.1
