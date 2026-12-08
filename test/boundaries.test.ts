@@ -10,6 +10,7 @@ const ALLOWED_INTERNAL: Record<string, string[]> = {
   viewer: ["@pairtty/store", "@pairtty/ui"],
   cli: ["@pairtty/store", "@pairtty/ui", "@pairtty/viewer"],
   e2e: [],
+  conformance: [],
 };
 // The binary embeds the generated notices, which live at the repository root next to LICENSE.
 const ROOT_FILES: Record<string, string[]> = { cli: ["THIRD_PARTY_LICENSES.md"] };

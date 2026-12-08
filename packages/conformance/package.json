@@ -1,0 +1,11 @@
+{
+  "name": "@pairtty/conformance",
+  "version": "0.1.2",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@openuidev/lang-core": "1.2.0",
+    "zod": "^4"
+  }
+}

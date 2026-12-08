@@ -4,6 +4,10 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- `bun run conformance` runs the OpenUI spec's conformance fixtures from a pinned commit of `thesysdev/openui`. The README has a table of the result: 59 of 59 level 1 cases pass.
+
 ### Changed
 
 - The README opens with a picture of both panes: a request typed to the agent on the left, and `pairtty view` drawing the answer on the right. The site's first picture shows the same exchange.

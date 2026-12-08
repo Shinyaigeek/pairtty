@@ -242,6 +242,32 @@ Interactive, `examples/interactive.oui`:
 
 `Markdown` draws a Markdown string with the renderers of `Heading`, `Text`, `List`, `Code`, `Table` and `Separator`, so the output matches the equivalent statements. It knows ATX and setext headings (levels 4 to 6 draw like level 3), paragraphs, bullet and numbered lists with nesting and start numbers, fenced code with a language, blockquotes, horizontal rules, pipe tables with `\|` in a cell, and inline bold, code, em and links, which draw as `text (url)`. A backslash before `*`, `_`, `` ` `` or a backslash writes the character itself, in `Markdown` and in every other text argument, and `Markdown` takes the same escape before any other ASCII punctuation, such as `\#` or `1\.`. Soft line breaks join, so prose wrapped in the source rewraps at the pane width, and a line that ends in a backslash or two spaces breaks. A fenced code block inside a list item is drawn after the list, at the left margin, and the next item continues the numbering. A Markdown statement is one statement: the user focuses and comments on the whole block, as with `Text`, not on a heading or a row inside it. Content the user may want to discuss per row still goes in `Table`, `List` or `Choice` statements.
 
+## OpenUI conformance
+
+The OpenUI spec says a client claims conformance by passing the fixtures for its version ([language.md, Appendix B](https://github.com/thesysdev/openui/blob/41b22dd83c86d4745ef11a7e20262d50be08acba/spec/language.md#appendix-b-conformance-fixtures)). `bun run conformance` fetches those fixtures from `thesysdev/openui` at one pinned commit, runs them, and prints this table. CI runs it on every pull request and fails when a case fails or when the table below is stale.
+
+<!-- conformance:start -->
+
+Fixtures: [`spec/fixtures/1.0`](https://github.com/thesysdev/openui/tree/41b22dd83c86d4745ef11a7e20262d50be08acba/spec/fixtures/1.0) of `thesysdev/openui` at commit `41b22dd`.
+
+| Area       | Level 1: program |
+| ---------- | ---------------- |
+| actions    | 10 / 10          |
+| editing    | 5 / 5            |
+| entry      | 7 / 7            |
+| errors     | 12 / 12          |
+| evaluation | 9 / 9            |
+| grammar    | 7 / 7            |
+| state      | 5 / 5            |
+| streaming  | 4 / 4            |
+| **Total**  | **59 / 59**      |
+
+<!-- conformance:end -->
+
+Level 1 reads each program and compares the canonical JSON the fixtures' README describes: the tree, the errors, unresolved names, orphans, `incomplete`, state, and for streamed cases the chunked result against a batch parse. pairtty has no parser or evaluator of its own. The parsing, evaluation, streaming and edit merge in this column are thesys' `@openuidev/lang-core`, the version in `packages/ui/package.json`, and `packages/conformance/test/program.test.ts` is a port of upstream's runner. The column shows that the lang-core pairtty ships passes the suite. pairtty's own work is what happens after the tree exists: drawing it in terminal cells, and input.
+
+`OPENUI_FIXTURES=<dir> bun run conformance` runs another copy of the fixtures, as it does for upstream's runners. The commit is `COMMIT` in `packages/conformance/src/fixtures.repository.ts`.
+
 ## Adding a component
 
 Write one react-lang `defineComponent` whose renderer is an Ink component, wrap it with `pairtty()` for the guide group and an example, and add it to `COMPONENTS` in `packages/ui/src/registry.view.tsx`. This is `Progress`:
@@ -408,6 +434,7 @@ Two fixes are already in these numbers. Ink measures every cell through the `str
 
 ```sh
 bun run test                         # everything except e2e: lang errors, guide, seams, reducer, input parsing, text field, golden renders, package boundaries
+bun run conformance                  # the OpenUI spec fixtures at a pinned upstream commit (needs git and the network once)
 bun run golden                       # rewrite the golden renders after an intended rendering change
 bun run screenshots                  # redraw the README images in docs/screenshots (needs tmux and dist/pairtty)
 bun run e2e                          # the real CLI, MCP server and viewer, driven in private tmux servers (needs tmux)

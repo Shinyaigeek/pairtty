@@ -14,6 +14,7 @@ export const REGISTRY: readonly Entry[] = [
   { heading: "Use", slug: "use", group: "Use" },
   { heading: "Viewer: mouse and keys", slug: "viewer", group: "Use", liftedFrom: "use" },
   { heading: "OpenUI Lang", slug: "openui-lang", group: "Language" },
+  { heading: "OpenUI conformance", slug: "conformance", group: "Language" },
   { heading: "Adding a component", slug: "adding-a-component", group: "Extend" },
   { heading: "Feedback", slug: "feedback", group: "Use" },
   { heading: "Config", slug: "config", group: "Extend" },
