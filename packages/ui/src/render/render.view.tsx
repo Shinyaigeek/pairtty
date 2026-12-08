@@ -1,21 +1,56 @@
 import { Renderer } from "@openuidev/react-lang";
+import type { OpenUIError, ParseResult, ValidationError } from "@openuidev/lang-core";
 import { renderToString } from "ink";
 import { Provide } from "../context.view.tsx";
-import type { Collector, Layout, RenderOpts } from "./render.model.ts";
+import { scan } from "../lang/lang.model.ts";
+import type { Collector, Diagnostic, Drawn, Layout, RenderOpts, Thrown } from "./render.model.ts";
 import { library } from "../registry.view.tsx";
 
-export function renderDoc(source: string, width: number, opts: Pick<RenderOpts, "baseDir" | "files"> & Partial<RenderOpts>): Layout {
+type Opts = Pick<RenderOpts, "baseDir" | "files"> & Partial<RenderOpts>;
+type Drawing = { layout: Layout; errors: OpenUIError[]; parsed: ParseResult | null; thrown: Thrown[] };
+
+function draw(source: string, width: number, opts: Opts, streaming: boolean): Drawing {
   const w = Math.max(1, Math.floor(width));
   const collector: Collector = { anchors: [], images: [], regions: [] };
-  const errors: string[] = [];
+  const drawing: Omit<Drawing, "layout"> = { errors: [], parsed: null, thrown: [] };
   const full: RenderOpts = { images: false, local: () => undefined, typing: () => false, ...opts };
   const out = renderToString(
-    <Provide opts={full} collector={collector} width={w}>
-      <Renderer response={source} library={library} onError={(es) => errors.push(...es.map((e) => e.message))} />
+    <Provide opts={full} collector={collector} width={w} onThrow={streaming ? (t) => drawing.thrown.push(t) : null}>
+      <Renderer
+        response={source}
+        library={library}
+        isStreaming={streaming}
+        onError={(es) => drawing.errors.push(...es)}
+        onParseResult={(r) => (drawing.parsed = r)}
+      />
     </Provide>,
     { columns: w },
   );
-  if (errors.length) throw new Error(errors.join("\n"));
   const anchors = collector.anchors.sort((a, b) => a.start - b.start || b.end - a.end);
-  return { lines: out === "" ? [] : out.split("\n"), anchors, images: collector.images, regions: collector.regions };
+  return { ...drawing, layout: { lines: out === "" ? [] : out.split("\n"), anchors, images: collector.images, regions: collector.regions } };
+}
+
+export function renderDoc(source: string, width: number, opts: Opts): Layout {
+  const { layout, errors } = draw(source, width, opts, false);
+  if (errors.length) throw new Error(errors.map((e) => e.message).join("\n"));
+  return layout;
+}
+
+const invalid = (e: ValidationError): Diagnostic => ({
+  code: e.code,
+  statement: e.statementId,
+  message:
+    e.code === "unknown-component" ? `unknown component \`${e.component}\`` : e.message.startsWith(e.component) ? e.message : `${e.component}: ${e.message}`,
+});
+
+const threw = (t: Thrown): Diagnostic => ({ code: "render-error", statement: t.statement, message: `${t.component} could not be drawn: ${t.message}` });
+
+// lang-core closes the statement still arriving and validates it as if it were whole, so its errors may be gone with the next chunk.
+const arriving = (source: string, parsed: ParseResult): string | undefined => (parsed.meta.incomplete ? scan(source).defs.at(-1)?.name : undefined);
+
+export function renderStream(source: string, width: number, opts: Opts): Drawn {
+  const { layout, parsed, thrown } = draw(source, width, opts, true);
+  const pending = parsed && arriving(source, parsed);
+  const settled = <T extends { statement?: string }>(d: T) => !pending || d.statement !== pending;
+  return { layout, diagnostics: [...(parsed?.meta.errors ?? []).map(invalid), ...thrown.map(threw)].filter(settled) };
 }

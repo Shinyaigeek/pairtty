@@ -1,11 +1,13 @@
 import { Box, type DOMElement } from "ink";
-import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Component, createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
-import type { Collector, RenderOpts } from "./render/render.model.ts";
+import type { Collector, RenderOpts, Thrown } from "./render/render.model.ts";
 
 const Opts = createContext<RenderOpts | null>(null);
 const Collect = createContext<Collector>({ anchors: [], images: [], regions: [] });
 const Width = createContext(80);
+type Report = (thrown: Thrown) => void;
+const Throws = createContext<Report | null>(null);
 
 export function useRenderOpts(): RenderOpts {
   const opts = useContext(Opts);
@@ -15,13 +17,54 @@ export function useRenderOpts(): RenderOpts {
 
 export const useWidth = () => useContext(Width);
 
-export function Provide({ opts, collector, width, children }: { opts: RenderOpts; collector: Collector; width: number; children: ReactNode }) {
+export function Provide({
+  opts,
+  collector,
+  width,
+  onThrow,
+  children,
+}: {
+  opts: RenderOpts;
+  collector: Collector;
+  width: number;
+  onThrow: Report | null;
+  children: ReactNode;
+}) {
   return (
     <Opts.Provider value={opts}>
       <Collect.Provider value={collector}>
-        <Width.Provider value={width}>{children}</Width.Provider>
+        <Throws.Provider value={onThrow}>
+          <Width.Provider value={width}>{children}</Width.Provider>
+        </Throws.Provider>
       </Collect.Provider>
     </Opts.Provider>
+  );
+}
+
+type ContainProps = { component: string; statement: string | undefined; report: Report; children: ReactNode };
+
+class Contain extends Component<ContainProps, { threw: boolean }> {
+  override state = { threw: false };
+  static getDerivedStateFromError = () => ({ threw: true });
+  override componentDidCatch(e: Error) {
+    this.props.report({ component: this.props.component, statement: this.props.statement, message: e.message });
+  }
+  override render() {
+    return this.state.threw ? null : this.props.children;
+  }
+}
+
+const Owner = createContext<string | undefined>(undefined);
+
+// react-lang reports no render error while isStreaming is set, so a lenient draw catches the throw itself to name it.
+export function Contained({ component, statement, children }: { component: string; statement: string | undefined; children: ReactNode }) {
+  const report = useContext(Throws);
+  const owner = useContext(Owner);
+  if (!report) return children;
+  return (
+    <Contain component={component} statement={statement ?? owner} report={report}>
+      <Owner.Provider value={statement ?? owner}>{children}</Owner.Provider>
+    </Contain>
   );
 }
 
