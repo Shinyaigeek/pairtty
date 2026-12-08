@@ -1,12 +1,12 @@
 import type { Anchor } from "@pairtty/ui/render/render.model";
 import type { FieldState } from "@pairtty/ui/library.model";
 import { registry } from "@pairtty/ui/registry.view";
-import { renderDoc } from "@pairtty/ui/render/render.view";
-import type { Layout } from "@pairtty/ui/render/render.model";
+import { renderDoc, renderStream } from "@pairtty/ui/render/render.view";
+import type { Diagnostic, Layout, RenderOpts } from "@pairtty/ui/render/render.model";
 import { wrapSpans } from "@pairtty/ui/text/inline.model";
 import { span, type Line } from "@pairtty/ui/text/span.model";
 import { strWidth, truncate } from "@pairtty/ui/text/width.model";
-import type { StatementId } from "@pairtty/store/doc/doc.model";
+import type { Doc, StatementId } from "@pairtty/store/doc/doc.model";
 import { lineToAnsi } from "./ansi.view.ts";
 import { fieldWidth, layoutEditor, type EditorLayout } from "./editor.model.ts";
 import { fieldKey, type FieldKey, type State, type Target } from "./state/state.model.ts";
@@ -31,6 +31,25 @@ function failure(e: unknown, width: number): Layout {
   return { lines: lines.map((l) => lineToAnsi([span("▌ ", { fg: "red" }), ...l])), anchors: [], images: [], regions: [] };
 }
 
+// Built from spans like `failure`: a message such as `Table(columns*: array)` would lose its asterisks to a component's inline markup.
+function problems(diagnostics: Diagnostic[], width: number, below: boolean): string[] {
+  if (!diagnostics.length) return [];
+  const inner = Math.max(1, width - 2);
+  const count = `⚠ ${diagnostics.length} problem${diagnostics.length > 1 ? "s" : ""} in what has arrived`;
+  const lines = [
+    ...wrapSpans([span(count, { fg: "yellow", bold: true })], inner),
+    ...diagnostics.flatMap((d) => wrapSpans([span(d.statement ? `${d.statement}: ` : "", { fg: "muted" }), span(d.message)], inner)),
+  ];
+  return [...(below ? [""] : []), ...lines.map((l) => lineToAnsi([span("▌ ", { fg: "yellow" }), ...l]))];
+}
+
+function drawn(doc: Doc, width: number, opts: Omit<RenderOpts, "baseDir" | "onOverflow">): Layout {
+  const all = { baseDir: doc.baseDir, ...opts };
+  if (!doc.streaming) return renderDoc(doc.source, width, all);
+  const { layout, diagnostics } = renderStream(doc.source, width, all);
+  return { ...layout, lines: [...layout.lines, ...problems(diagnostics, width, layout.lines.length > 0)] };
+}
+
 export function view(s: State): View | null {
   if (!s.doc) return null;
   const typing = new Set(Object.values(s.drafts).flatMap((d) => (d.target.kind === "input" ? [d.target.id] : [])));
@@ -41,13 +60,7 @@ export function view(s: State): View | null {
   let layout: Layout;
   // The only call into the renderer: a doc show never checked, or a component bug, is drawn as an error instead of ending the viewer.
   try {
-    layout = renderDoc(s.doc.source, contentWidth(s), {
-      baseDir: s.doc.baseDir,
-      files: s.files,
-      images: s.images,
-      local: (id) => local[id],
-      typing: (id) => typing.has(id),
-    });
+    layout = drawn(s.doc, contentWidth(s), { files: s.files, images: s.images, local: (id) => local[id], typing: (id) => typing.has(id) });
   } catch (e) {
     layout = failure(e, contentWidth(s));
   }

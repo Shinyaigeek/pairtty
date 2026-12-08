@@ -104,7 +104,7 @@ export function frame(s: State): Frame {
   const title = s.doc ? (s.doc.title ?? `untitled · ${s.doc.createdAt.slice(11, 19)}`) : "waiting for a doc";
   const fresh = unread(s).length;
   const sessionText = `[⇄ ${truncate(labelOf(s), Math.max(8, Math.floor(s.cols / 3)))}${fresh ? ` ● ${fresh}` : ""}]`;
-  const right = `${s.follow ? "" : "◀ history  "}${pos}  `;
+  const right = `${s.doc?.streaming ? "▸ streaming  " : ""}${s.follow ? "" : "◀ history  "}${pos}  `;
   const left = ` pairtty  ${truncate(title, Math.max(1, s.cols - strWidth(right) - strWidth(sessionText) - 10))}`;
   const gap = Math.max(1, s.cols - strWidth(left) - strWidth(right) - strWidth(sessionText) - 1);
   const header = bar(
