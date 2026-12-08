@@ -35,12 +35,17 @@ export function showSource(
     createdAt: opts.replace?.createdAt ?? new Date().toISOString(),
   };
   saveDoc(ch, doc);
-  let viewer = where(ch);
-  if (viewer !== "here" && config.viewer.open !== "never") viewer = openViewer(ch, config.viewer) ?? viewer;
+  const viewer = viewerFor(ch, config);
   pruneDaily(ch, config);
-  const replaced: Replaced = !opts.replace ? null : listDocs(ch).at(-1) === doc.id ? "newest" : "older";
-  return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer, replaced };
+  return { ok: true, doc, statements: r.statements, warnings: r.warnings, viewer, replaced: replacedAs(ch, doc, opts.replace) };
 }
+
+export function viewerFor(ch: Session, config: Config): Viewer {
+  const viewer = where(ch);
+  return viewer !== "here" && config.viewer.open !== "never" ? (openViewer(ch, config.viewer) ?? viewer) : viewer;
+}
+
+export const replacedAs = (ch: Session, doc: Doc, replace: unknown): Replaced => (!replace ? null : listDocs(ch).at(-1) === doc.id ? "newest" : "older");
 
 function where(ch: Session): Viewer {
   const shown = new Set(liveViewers().map((v) => v.session));
@@ -48,7 +53,7 @@ function where(ch: Session): Viewer {
   return shown.size ? { other: [...shown].sort() } : "none";
 }
 
-function pruneDaily(ch: Session, config: Config) {
+export function pruneDaily(ch: Session, config: Config) {
   if (!config.store.dailyPrune || dailyPruneOff() || !claimDailyPrune()) return;
   spawnPrune(formatDuration(config.store.olderThanMs), ch.name);
 }

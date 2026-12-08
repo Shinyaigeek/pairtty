@@ -138,6 +138,38 @@ export function expand(src: string, defines: ReadonlyMap<string, Define>): { ok:
   return errors.length ? { ok: false, errors } : { ok: true, src: out };
 }
 
+function arrivingFrom(src: string): number {
+  let depth = 0;
+  let from = 0;
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i]!;
+    if (c === '"' || c === "'") {
+      i = skipString(src, i);
+      continue;
+    }
+    if (isComment(src, i)) {
+      i = skipComment(src, i);
+      continue;
+    }
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth = Math.max(0, depth - 1);
+    else if (c === "\n" && depth === 0) from = i + 1;
+    i++;
+  }
+  return from;
+}
+
+// A call is expanded as text, so one cut off inside an argument would expand into a body that closes around half a value. The statement still arriving is left out while it calls a custom component.
+export function expandArrived(src: string, defines: ReadonlyMap<string, Define>): string {
+  if (!defines.size) return src;
+  const from = arrivingFrom(src);
+  const arriving = src.slice(from);
+  const errors: ExpandError[] = [];
+  const untouched = expandIn(arriving, defines, [], errors) === arriving && !errors.length;
+  return expandIn(src.slice(0, from), defines, [], []) + (untouched ? arriving : "");
+}
+
 export function expandBody(def: Define, defines: ReadonlyMap<string, Define>): ExpandError[] {
   const errors: ExpandError[] = [];
   expandIn(def.body, defines, [def.name], errors, 1);

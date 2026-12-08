@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { agentSessionName, clearSession, session } from "@pairtty/store/session/session.repository";
 import { takeFeedback, waitFeedback } from "@pairtty/store/feedback/feedback.repository";
 import type { Session } from "@pairtty/store/session/session.model";
+import type { Shown } from "./show/show.model.ts";
 import { version } from "../package.json" with { type: "json" };
 
 const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang drawn in the terminal
@@ -11,6 +12,9 @@ const USAGE = `pairtty ${version}: generative UI for coding agents, OpenUI Lang 
   pairtty show [file|-] [--title T] [--replace ID]
                                     validate and store a doc (shown in a running viewer),
                                     or with --replace redraw doc ID in place instead of adding one
+  pairtty show --stream [--title T] [--replace ID]
+                                    draw a program as it arrives on stdin, chunk by chunk,
+                                    and validate it when stdin ends
   pairtty view                        open the viewer in this terminal (s switches session)
   pairtty feedback [--wait] [--timeout S] [--peek]
                                     print unconsumed feedback as JSON lines
@@ -66,8 +70,13 @@ async function config() {
 }
 
 // Commands that render or validate load React, Ink and react-lang; feedback and clear do not.
-const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> = {
-  async show(f, ch) {
+type Stdin = () => AsyncIterable<Uint8Array>;
+
+// A stream that is killed would leave its doc marked as streaming for good, so a signal ends the input and the doc is stored as it ends.
+const interrupted = () => new Promise<void>((resolve) => (["SIGINT", "SIGTERM", "SIGHUP"] as const).forEach((sig) => process.once(sig, () => resolve())));
+
+const commands: Record<string, (f: Flags, ch: Session, stdin: Stdin) => Promise<void> | void> = {
+  async show(f, ch, stdin) {
     const { docToReplace, showSource } = await import("./show/show.usecase.ts");
     const { showLine } = await import("./show/show.view.ts");
     const { formatErrors } = await import("@pairtty/ui/lang/lang.model");
@@ -78,25 +87,30 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
     const replace = found?.doc;
     const file = f.positional[0] ?? "-";
     const name = file === "-" ? "<stdin>" : file;
-    let source: string;
-    try {
-      source = readFileSync(file === "-" ? 0 : file, "utf8");
-    } catch (e) {
-      fail(`cannot read ${name}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
-    }
     const title = f.flags.get("title");
-    const r = showSource(
-      ch,
-      source,
-      { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined, replace },
-      await config(),
-    );
+    const opts = { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined, replace };
+    let r: Shown;
+    if (f.flags.has("stream")) {
+      if (file !== "-") fail(`--stream draws a program as it arrives on stdin, and ${file} is already whole; run \`pairtty show ${file}\` or pipe it in`);
+      const { endedBy, showStream } = await import("./show/stream.usecase.ts");
+      r = await showStream(ch, endedBy(stdin(), interrupted()), opts, await config());
+    } else {
+      let source: string;
+      try {
+        source = readFileSync(file === "-" ? 0 : file, "utf8");
+      } catch (e) {
+        fail(`cannot read ${name}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`);
+      }
+      r = showSource(ch, source, opts, await config());
+    }
     if (!r.ok) {
       console.error(formatErrors(r.errors).replace(/^/gm, `${name}:`));
       process.exit(1);
     }
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
     console.log(showLine(ch, r.doc.id, r.viewer, r.replaced));
+    // After a signal ended the stream, stdin is still open and would keep the process alive.
+    if (f.flags.has("stream")) process.exit(0);
   },
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui.command");
@@ -160,7 +174,7 @@ const commands: Record<string, (f: Flags, ch: Session) => Promise<void> | void> 
   },
 };
 
-export async function main(argv: string[]) {
+export async function main(argv: string[], stdin: Stdin = () => Bun.stdin.stream()) {
   const [cmd, ...rest] = argv;
   if (cmd === "--version" || cmd === "-v") {
     const { compareVersions } = await import("./version/version.model.ts");
@@ -183,7 +197,7 @@ export async function main(argv: string[]) {
   } catch (e) {
     fail((e as Error).message);
   }
-  await run(f, ch);
+  await run(f, ch, stdin);
 }
 
 if (import.meta.main) await main(process.argv.slice(2));

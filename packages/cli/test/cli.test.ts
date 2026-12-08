@@ -22,6 +22,14 @@ class Exit extends Error {
 }
 
 async function run(...argv: string[]) {
+  return runWith(undefined, ...argv);
+}
+
+async function* chunks(...texts: string[]) {
+  for (const t of texts) yield new TextEncoder().encode(t);
+}
+
+async function runWith(stdin: (() => AsyncIterable<Uint8Array>) | undefined, ...argv: string[]) {
   const out: string[] = [];
   const err: string[] = [];
   const spies = [
@@ -34,7 +42,7 @@ async function run(...argv: string[]) {
   ];
   let code = 0;
   try {
-    await main(argv);
+    await main(argv, stdin);
   } catch (e) {
     if (!(e instanceof Exit)) throw e;
     code = e.code;
@@ -103,6 +111,37 @@ test("show --replace redraws a doc in place, and refuses a missing or unknown id
   expect(unknown.code).toBe(1);
   expect(unknown.err).toStartWith("pairtty: ");
   expect(listDocs(ch())).toEqual([id!]);
+});
+
+test("show --stream draws stdin as it arrives and ends with the line and exit code show gives the same program", async () => {
+  const r = await runWith(() => chunks("root = Te", 'xt("hi")\n'), "show", "--stream", "--title", "Plan");
+  const [id] = listDocs(ch());
+  expect(r).toEqual({ code: 0, out: `stored ${id} and no viewer is open (run \`pairtty view\` in a pane to see it)\n`, err: "" });
+  expect(loadDoc(ch(), id!)).toEqual({
+    id: id!,
+    session: "s",
+    title: "Plan",
+    source: 'root = Text("hi")\n',
+    baseDir: process.cwd(),
+    createdAt: expect.any(String),
+  });
+});
+
+test("show --stream reports a program that ends invalid as show does, exits 1, and keeps what it drew", async () => {
+  const r = await runWith(() => chunks("root = Stack([a])\n", 'a = Nope("x")\n'), "show", "--stream", "-");
+  expect(r).toEqual({ code: 1, out: "", err: "<stdin>:2: unknown component `Nope` (did you mean Code?); run `pairtty guide` for the list\n" });
+  expect(listDocs(ch()).map((id) => loadDoc(ch(), id))).toMatchObject([{ source: 'root = Stack([a])\na = Nope("x")\n' }]);
+});
+
+test("show --stream with a file is an error that names both ways to show it, and reads nothing", async () => {
+  const path = file("a.oui", 'root = Text("hi")');
+  const r = await runWith(() => chunks("root = Text(1)"), "show", "--stream", path);
+  expect(r).toEqual({
+    code: 1,
+    out: "",
+    err: `pairtty: --stream draws a program as it arrives on stdin, and ${path} is already whole; run \`pairtty show ${path}\` or pipe it in\n`,
+  });
+  expect(listDocs(ch())).toEqual([]);
 });
 
 test("show reports an unreadable file, program errors with the file name, and warnings", async () => {
