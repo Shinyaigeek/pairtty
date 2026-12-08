@@ -68,9 +68,35 @@ function enterDoc(s: State, doc: Doc): State {
 // The probe render and a replace that keeps no answers share this object, so `view`'s memo renders the new doc once.
 const NO_LOCAL: State["local"] = {};
 
+const atEnd = (s: State) => s.scroll + viewHeight(s) >= display(s).rows.length;
+
+type Held = { id: StatementId; offset: number };
+
+function topStatement(s: State): Held | null {
+  const row = display(s).rows[s.scroll];
+  if (row?.kind !== "doc") return null;
+  const statements = view(s)!.layout.anchors.filter((a) => a.id !== "root");
+  const around = statements.filter((a) => a.start <= row.line && row.line < a.end).sort((a, b) => a.end - a.start - (b.end - b.start))[0];
+  const a = around ?? statements.find((x) => x.start > row.line);
+  return a ? { id: a.id, offset: row.line - a.start } : null;
+}
+
+// What to hold is read before the new doc is drawn, because `view` remembers one doc.
+function holdScroll(before: State, streaming: boolean): (next: State) => State {
+  if (streaming && atEnd(before)) return (next) => clampScroll({ ...next, scroll: Number.MAX_SAFE_INTEGER });
+  const top = topStatement(before);
+  return (next) => {
+    const a = top && view(next)!.layout.anchors.find((x) => x.id === top.id);
+    if (!top || !a) return clampScroll(next);
+    const line = a.start + Math.min(top.offset, Math.max(0, a.end - a.start - 1));
+    return clampScroll({ ...next, scroll: display(next).rowOfLine[Math.max(0, line)]! });
+  };
+}
+
 function replaceDoc(s: State, doc: Doc): State {
   const old = s.doc!;
-  if (doc.source === old.source && doc.title === old.title && doc.baseDir === old.baseDir) return s;
+  if (doc.source === old.source && doc.title === old.title && doc.baseDir === old.baseDir && doc.streaming === old.streaming) return s;
+  const held = holdScroll(s, !!(old.streaming || doc.streaming));
   // The new doc is probed with no interactive state: a statement that changed kind under its id would render state of the wrong shape.
   const before = new Map(view(s)!.layout.anchors.map((a) => [a.id as string, a]));
   const after = new Map(view({ ...s, doc, local: NO_LOCAL })!.layout.anchors.map((a) => [a.id as string, a]));
@@ -83,7 +109,7 @@ function replaceDoc(s: State, doc: Doc): State {
   const local = !kept.length ? NO_LOCAL : kept.length === Object.keys(s.local).length ? s.local : Object.fromEntries(kept.map((id) => [id, s.local[id]]));
   const next = { ...s, doc, local };
   const drafts = liveDrafts(next, s.drafts);
-  const t = clampScroll({
+  const t = held({
     ...next,
     drafts,
     active: s.active && drafts[s.active] ? s.active : null,
