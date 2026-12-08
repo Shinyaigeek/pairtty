@@ -22,8 +22,8 @@
     "./text/width.model": "./src/text/width.model.ts"
   },
   "dependencies": {
-    "@openuidev/lang-core": "1.2.0",
-    "@openuidev/react-lang": "1.2.0",
+    "@openuidev/lang-core": "1.3.0",
+    "@openuidev/react-lang": "1.3.0",
     "@pairtty/store": "workspace:*",
     "chalk": "6.0.1",
     "ink": "8.0.0",
