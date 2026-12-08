@@ -9,6 +9,7 @@ import { session } from "@pairtty/store/session/session.repository";
 import type { Doc, DocId } from "@pairtty/store/doc/doc.model";
 import { PALETTE, setTheme, THEMES } from "@pairtty/ui/palette.model";
 import { runViewer } from "../src/tui.command.ts";
+import { shownAfter } from "./terminal.ts";
 
 const REPO = join(import.meta.dir, "../../..");
 const ENTER_SCREEN = "\x1b[?1049h\x1b[?25l\x1b[2J";
@@ -123,7 +124,7 @@ function viewer(env: Partial<Record<(typeof ENV)[number], string>> = {}, tty = t
     }
   });
 
-  const screen = () => stripAnsi(written.findLast((w) => w.includes("\x1b[?2026h")) ?? "");
+  const screen = () => stripAnsi(written.reduce(shownAfter, []).join("\r\n"));
   return {
     home,
     written,
