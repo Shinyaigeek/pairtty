@@ -86,6 +86,16 @@ test("a doc file that is not JSON, or not shaped like a doc, loads as nothing", 
   expect(["torn", "untitled", "fine"].map((id) => store.loadDoc(ch, id as DocId)?.id ?? null)).toEqual([null, null, "fine" as DocId]);
 });
 
+test("a doc saved while its stream is open loads as streaming, one saved after it does not, and any other value of the field loads as nothing", () => {
+  const ch = freshSession();
+  store.saveDoc(ch, { ...doc(ch.name, "d"), streaming: true });
+  expect(store.loadDoc(ch, "d" as DocId)?.streaming).toBe(true);
+  store.saveDoc(ch, doc(ch.name, "d"));
+  expect(store.loadDoc(ch, "d" as DocId)).toEqual(doc(ch.name, "d"));
+  real.writeFileSync(join(ch.docs, "odd.json"), JSON.stringify({ ...doc(ch.name, "odd"), streaming: false }));
+  expect(store.loadDoc(ch, "odd" as DocId)).toBeNull();
+});
+
 test("reading feedback from a session whose path is a file reports the error instead of reading as empty", () => {
   freshSession();
   real.writeFileSync(join(home(), "flat"), "");
