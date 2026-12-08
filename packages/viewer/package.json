@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./keys.model": "./src/keys.model.ts",
     "./theme.model": "./src/theme.model.ts",
     "./tui.command": "./src/tui.command.ts"
   },
