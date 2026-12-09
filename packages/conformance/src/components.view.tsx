@@ -145,7 +145,7 @@ function propsOf({ properties = {} }: Params, bindable = new Set<string>()) {
   return z.object(Object.fromEntries(shape));
 }
 
-/** The fixtures' library.json as a library of Ink components. Only the prop keys and the bindable mark come from the file, as in upstream's runner. */
+// The fixtures' library.json as a library of Ink components. Only the prop keys and the bindable mark come from the file, as in upstream's runner.
 export function fixtureLibrary(spec: LibrarySpec): Library {
   const missing = Object.keys(spec.components).filter((name) => !COMPONENTS[name]);
   if (missing.length) throw new Error(`library.json has components this package does not draw: ${missing.join(", ")}`);

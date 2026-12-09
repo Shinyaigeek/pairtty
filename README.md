@@ -250,23 +250,23 @@ The OpenUI spec says a client claims conformance by passing the fixtures for its
 
 Fixtures: [`spec/fixtures/1.0`](https://github.com/thesysdev/openui/tree/41b22dd83c86d4745ef11a7e20262d50be08acba/spec/fixtures/1.0) of `thesysdev/openui` at commit `41b22dd`.
 
-| Area       | Level 1: program (lang-core) |
-| ---------- | ---------------------------- |
-| actions    | 10 / 10                      |
-| editing    | 5 / 5                        |
-| entry      | 7 / 7                        |
-| errors     | 12 / 12                      |
-| evaluation | 9 / 9                        |
-| grammar    | 7 / 7                        |
-| state      | 5 / 5                        |
-| streaming  | 4 / 4                        |
-| **Total**  | **59 / 59**                  |
+| Area       | Level 1: program (lang-core) | Level 2: interaction (test host) |
+| ---------- | ---------------------------- | -------------------------------- |
+| actions    | 10 / 10                      | 9 / 9                            |
+| editing    | 5 / 5                        |                                  |
+| entry      | 7 / 7                        |                                  |
+| errors     | 12 / 12                      |                                  |
+| evaluation | 9 / 9                        |                                  |
+| grammar    | 7 / 7                        |                                  |
+| state      | 5 / 5                        | 3 / 3                            |
+| streaming  | 4 / 4                        |                                  |
+| **Total**  | **59 / 59**                  | **12 / 12**                      |
 
 <!-- conformance:end -->
 
 Level 1 reads each program and compares the canonical JSON the fixtures' README describes: the tree, the errors, unresolved names, orphans, `incomplete`, state, and for streamed cases the chunked result against a batch parse. pairtty has no parser or evaluator of its own. The parsing, evaluation, streaming and edit merge in this column are thesys' `@openuidev/lang-core`, the version in `packages/ui/package.json` (a test fails if the suite runs another), and `packages/conformance/test/program.test.ts` is a port of upstream's runner. The column shows that the lang-core pairtty ships passes the suite. pairtty's own work is what happens after the tree exists: drawing it in terminal cells, and input.
 
-Level 2 replays the clicks and typing in each case's `interactions.json` and compares the events the host receives, the state and the tool calls, by the rules of upstream's runner. The fixtures use their own library of 12 components. `packages/conformance` draws those as Ink components that exist only for this check, and they are not in the binary. It mounts each program once with Ink's `render()` into a terminal that is a fixed-size buffer, and every interaction goes in as the bytes a terminal sends, through the same input parser `pairtty view` uses. Each case runs twice. One run clicks with an SGR mouse press and release on a cell of the button or the input. The other uses keys alone: `Tab` to the statement, then `Enter`. Typed text arrives as key bytes and is committed by `Enter`. A case counts only when both runs pass. The column measures that live host and the test components. It does not measure the viewer's own loop, which redraws each frame from nothing and runs no action, query or mutation ([ADR 0059](docs/adr/0059-level-2-of-the-fixtures-runs-in-a-live-ink-mount-and-takes-its-input-as-terminal-bytes.md)).
+Level 2 replays the clicks and typing in each case's `interactions.json` and compares the events the host receives, the state and the tool calls, by the rules of upstream's runner. The fixtures use their own library of 12 components. `packages/conformance` draws those as Ink components that exist only for this check, and they are not in the binary. It mounts each program once with Ink's `render()` into an 80 by 24 screen buffer, and stops a program that draws past it, and every interaction goes in as the bytes a terminal sends, through the same input parser `pairtty view` uses. Each case runs twice. One run clicks with an SGR mouse press and release on a cell of the button or the input. The other uses keys alone: `Tab` to the statement, then `Enter`. Typed text arrives as key bytes and is committed by `Enter`. A case counts only when both runs pass. The column measures that live host and the test components. It does not measure the viewer's own loop, which redraws each frame from nothing and runs no action, query or mutation ([ADR 0059](docs/adr/0059-level-2-of-the-fixtures-runs-in-a-live-ink-mount-and-takes-its-input-as-terminal-bytes.md)).
 
 `OPENUI_FIXTURES=<dir> bun run conformance` runs another copy of the fixtures, as it does for upstream's runners. The commit is `COMMIT` in `packages/conformance/src/fixtures.repository.ts`.
 
@@ -467,7 +467,7 @@ Dependencies point one way, and `test/boundaries.test.ts` fails on an import tha
 - `packages/ui` is the language and the components. `registry.view.tsx` lists every component and builds the react-lang library, wrapping each renderer in a statement anchor. `lang/` is validation: `lang.model.ts` scans a program for line numbers and hints, and `lang.usecase.ts` runs lang-core, zod and the component checks. `config/` parses the `[components]` config section into the components an agent may call, and `expand.model.ts` expands custom components. `render/render.view.tsx` renders a program to ANSI lines with `ink`'s `renderToString`, and returns statement row ranges and image placements from the layout. `text/` holds the pure text renderers, the Markdown block parser and the width table. `kitty.model.ts` is the kitty placeholder encoding, `palette.model.ts` the two themes, and `image.repository.ts` the only file in the package that opens a file.
 - `packages/viewer` is the viewer. `state/state.model.ts` is the state, and `state/state.usecase.ts` is a pure reducer from state and an event (a key, a mouse report, a paste, a doc) to a new state and effects. `doc.view.ts` renders the doc and splices text-field boxes in between its lines, so scrolling, painting and clicks count the same rows. `frame.view.ts` composes header, gutter, fields and footer and returns the click regions it drew, and `hitAt` maps a cell to what is there. `editor.model.ts` is the text field and `keys.model.ts` parses raw input. `tui.command.ts` is the loop, and with `terminal.repository.ts` the only part that touches the terminal.
 - `packages/cli` is the `pairtty` command: `cli.command.ts`, `mcp.command.ts` the MCP server, and `show/show.usecase.ts`, which both use to validate and store a doc. `config/` finds, reads and checks the config file, and `panes/panes.repository.ts` opens a viewer pane in each multiplexer it knows, one table entry per multiplexer. `update/` is `pairtty update`, and `version/` compares versions and finds the plugin's.
-- `packages/conformance` runs the OpenUI spec fixtures and ships nothing. `fixtures.repository.ts` fetches them at a pinned commit. For level 2, `host.model.ts` is a pure reducer from an input event to focus, drafts and effects, `host.usecase.tsx` mounts a program with Ink's `render()` and feeds it terminal bytes, and `components.view.tsx` draws the fixtures' test library. It imports `@pairtty/ui` and `@pairtty/viewer`, and nothing imports it.
+- `packages/conformance` runs the OpenUI spec fixtures and ships nothing. `fixtures.repository.ts` fetches them at a pinned commit. For level 2, `host.model.ts` is a pure reducer from an input event to focus, drafts and effects, `host.usecase.tsx` mounts a program with Ink's `render()` and feeds it terminal bytes, and `components.view.tsx` draws the fixtures' test library. It imports `@pairtty/ui` and `@pairtty/viewer`, and no package imports it.
 - `packages/e2e` is the black-box suite. It imports no other package, so it can only do what a user or agent can do. `src/harness.ts` gives each test its own `PAIRTTY_HOME` and tmux server, and fails with the screen attached when an expected state never appears.
 
 A package's `exports` in its `package.json` is its public surface. There are no barrel files, because `pairtty feedback` must not load React and Ink just to read a file, so each entry is one module, and its subpath keeps the role suffix (`@pairtty/store/doc/doc.repository`) so the lint below can read it.
