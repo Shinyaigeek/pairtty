@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "pairtty",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Draw diagrams, tables, charts and clickable questions for the user in a pairtty terminal pane, and read their answers back.",
   "author": {
     "name": "Shinyaigeek"

@@ -134,7 +134,7 @@ A session's last activity is the newest mtime of its docs, `feedback.jsonl` and 
 
 ### Streaming
 
-`pairtty show --stream` draws a program while it is still being written, for example the output of a model piped in. It is not in 0.1.2, the latest release: until the next one, [build from source](#from-source). To watch it with a file, feed the file a line at a time:
+`pairtty show --stream` draws a program while it is still being written, for example the output of a model piped in. It is in 0.2.0 and later. To watch it with a file, feed the file a line at a time:
 
 ```sh
 while IFS= read -r line; do printf '%s\n' "$line"; sleep 0.1; done < examples/structured.oui | pairtty show --stream
