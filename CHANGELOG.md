@@ -4,6 +4,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - `pairtty show --stream` draws a program as it arrives on stdin, chunk by chunk, for example a model's output piped in. Every frame shows what has arrived with no placeholder for what has not, the header shows `▸ streaming`, and an unknown component or a component that throws costs only its own block and is named under the doc. When stdin ends the program is validated as `show` validates it.
@@ -60,7 +62,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - The README lists four ways to install, npm, Homebrew, the release binary checked by hand, and `install.sh`, and `pairtty update` prints the package manager's own command for a binary npm or Homebrew installed instead of replacing it.
 - `pairtty licenses` prints the licenses of pairtty, the Bun runtime and the npm packages built into the binary. The same text, `THIRD_PARTY_LICENSES.md`, ships with each GitHub Release and in every npm package, which now carry pairtty's LICENSE too.
 
-[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Shinyaigeek/pairtty/releases/tag/v0.1.0

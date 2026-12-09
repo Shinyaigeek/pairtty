@@ -1,6 +1,6 @@
 {
   "name": "pairtty",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "The pairtty command: show, view, feedback, guide, clear, config and the MCP server.",
   "license": "MIT",
