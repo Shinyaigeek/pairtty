@@ -84,6 +84,8 @@ function topStatement(s: State): Held | null {
 // What to hold is read before the new doc is drawn, because `view` remembers one doc.
 function holdScroll(before: State, streaming: boolean): (next: State) => State {
   if (streaming && atEnd(before)) return (next) => clampScroll({ ...next, scroll: Number.MAX_SAFE_INTEGER });
+  // A reader at the top sees what a replace puts above the first statement.
+  if (before.scroll === 0) return clampScroll;
   const top = topStatement(before);
   return (next) => {
     const a = top && view(next)!.layout.anchors.find((x) => x.id === top.id);

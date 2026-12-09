@@ -1,6 +1,6 @@
 import type { ImagePlacement } from "@pairtty/ui/render/render.model";
 import { registry } from "@pairtty/ui/registry.view";
-import { clipLine, padLine, span, type Line } from "@pairtty/ui/text/span.model";
+import { clipLine, padLine, span, withoutControls, type Line } from "@pairtty/ui/text/span.model";
 import { strWidth, truncate } from "@pairtty/ui/text/width.model";
 import type { StatementId } from "@pairtty/store/doc/doc.model";
 import { invert, lineToAnsi, sgr } from "./ansi.view.ts";
@@ -101,7 +101,7 @@ export function frame(s: State): Frame {
   const regions: Region[] = [];
   let cursor: Frame["cursor"] = null;
   const pos = s.ids.length ? `${s.index + 1}/${s.ids.length}` : "0/0";
-  const title = s.doc ? (s.doc.title ?? `untitled · ${s.doc.createdAt.slice(11, 19)}`) : "waiting for a doc";
+  const title = s.doc ? withoutControls(s.doc.title ?? `untitled · ${s.doc.createdAt.slice(11, 19)}`) : "waiting for a doc";
   const fresh = unread(s).length;
   const sessionText = `[⇄ ${truncate(labelOf(s), Math.max(8, Math.floor(s.cols / 3)))}${fresh ? ` ● ${fresh}` : ""}]`;
   const right = `${s.doc?.streaming ? "▸ streaming  " : ""}${s.follow ? "" : "◀ history  "}${pos}  `;

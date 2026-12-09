@@ -109,3 +109,19 @@ test("while a stream is open a component that throws leaves the rest of the doc 
   expect(body(s).filter(Boolean)).toEqual(["one", "three", "▌ ⚠ 1 problem in what has arrived", "▌ b: Image could not be drawn: EACCES"]);
   expect(reduce(s, { type: "key", key: ch("q") }).effects).toEqual([{ type: "quit" }]);
 });
+
+test("a reader at the top of a doc sees what a replace puts above its first statement", () => {
+  const s = opened("root = Stack([first])\n" + items("first", 20));
+  expect(s.scroll).toBe(0);
+  const next = ended(s, 'root = Stack([intro, first])\nintro = Text("new at the top")\n' + items("first", 20));
+  expect(next.scroll).toBe(0);
+  expect(body(next)[0]).toBe("new at the top");
+});
+
+test("a control character in a title or in a problem's message is not written to the terminal", () => {
+  const s = reduce(opened('root = Stack([a])\na = Nope("x")\n'), {
+    type: "loaded",
+    doc: { ...doc('root = Stack([a])\na = Nope("x")\n', true), title: "a\x1b[2Jb" },
+  }).state;
+  expect(frame(s).lines[0]).toContain("a�[2Jb");
+});

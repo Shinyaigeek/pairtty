@@ -166,3 +166,21 @@ test("input that is stopped ends where it is, so the doc is stored as it ends in
   expect(r.ok && r.doc.source).toBe('root = Text("so far")\n');
   expect(stored().streaming).toBeUndefined();
 });
+
+test("a stream into --replace that ends invalid puts the old doc back, as show --replace of a bad program leaves it", async () => {
+  const first = showSource(ch(), 'root = Text("v1")', { baseDir: dir }, config());
+  if (!first.ok) throw new Error("show rejected a valid program");
+  const found = docToReplace(ch(), first.doc.id);
+  if ("error" in found) throw new Error(found.error);
+  const seen: Doc[] = [];
+  const r = await stream(["root = Stack([a])\n", () => void seen.push(stored()), 'a = Nope("x")\n'], { replace: found.doc });
+  expect(seen[0]).toMatchObject({ source: "root = Stack([a])\n", streaming: true });
+  expect(r.ok).toBe(false);
+  expect(stored()).toEqual(JSON.parse(JSON.stringify(first.doc)));
+});
+
+test("a title with an escape JSON does not have costs the title and not the stream", async () => {
+  const r = await stream(['root = Text("x")\n', () => Bun.sleep(LONGER_THAN_THE_INTERVAL), 'title = "It\\\'s done"\n']);
+  expect(r).toMatchObject({ ok: true, doc: { title: undefined } });
+  expect(stored().streaming).toBeUndefined();
+});

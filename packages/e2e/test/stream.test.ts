@@ -60,7 +60,7 @@ test("a stream that names an unknown component says so under what it drew, and e
   expect(await v.exit()).toBe(0);
 });
 
-test("a stream stopped with Ctrl-C ends its doc where it is, and the viewer stops marking it as streaming", async () => {
+test("a stream stopped with Ctrl-C ends its doc where it is, says it was cut with exit 130, and the viewer stops marking it as streaming", async () => {
   const t = box.current;
   const v = t.viewer();
   await v.until("No document yet");
@@ -68,7 +68,11 @@ test("a stream stopped with Ctrl-C ends its doc where it is, and the viewer stop
   s.write('root = Text("all that arrived")\n');
   await v.until((screen) => screen.includes("all that arrived") && header(screen).includes("▸ streaming"));
   const r = await s.interrupt();
-  expect(r).toEqual({ code: 0, out: `shown ${t.docIds()[0]} in the open viewer\n`, err: "" });
+  expect(r).toEqual({
+    code: 130,
+    out: `shown ${t.docIds()[0]} in the open viewer\n`,
+    err: "pairtty: SIGINT ended the stream before stdin did; the doc holds what had arrived\n",
+  });
   const after = await v.until((screen) => !header(screen).includes("streaming"));
   expect(after).toContain("all that arrived");
   expect(stored(t)[0].streaming).toBeUndefined();

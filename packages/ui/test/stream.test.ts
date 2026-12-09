@@ -82,3 +82,15 @@ test("every example file cut anywhere draws without throwing, and whole it draws
     expect(whole.layout.lines, name).toEqual(renderDoc(src, 80, opts).lines);
   }
 });
+
+test("a stream whose root has not arrived, or is cut inside its name, shows no problem", () => {
+  expect(stream('title = "Plan"\n').diagnostics).toEqual([]);
+  expect(stream('a = Text("one")\nroot = Sta').diagnostics).toEqual([]);
+  expect(stream('a = Text("one")\n').diagnostics).toEqual([]);
+});
+
+test("an example cut at any seventh character shows no problem, since every cut is a healthy stream", () => {
+  const src = exampleFiles().find((f) => f.name === "structured")!.src;
+  const withProblems = Array.from({ length: Math.ceil(src.length / 7) }, (_, i) => src.slice(0, (i + 1) * 7)).filter((cut) => stream(cut).diagnostics.length);
+  expect(withProblems).toEqual([]);
+});

@@ -44,7 +44,7 @@ export async function* endedBy<T>(input: AsyncIterable<T>, stop: Promise<unknown
 export async function showStream(
   ch: Session,
   input: AsyncIterable<Uint8Array>,
-  opts: { baseDir: string; title?: string; replace?: Identity },
+  opts: { baseDir: string; title?: string; replace?: Doc },
   config: Config,
 ): Promise<Shown> {
   const defines = config.components.defines;
@@ -69,22 +69,29 @@ export async function showStream(
   const decoder = new TextDecoder();
   const chunks = input[Symbol.asyncIterator]();
   let next = chunks.next();
-  for (;;) {
-    const r = stream.unwritten ? await within(next, stream.wroteAt + STREAM_WRITE_INTERVAL_MS - Date.now()) : await next;
-    if (r?.done) break;
-    if (r) {
-      stream.text += decoder.decode(r.value, { stream: true });
-      stream.unwritten = true;
+  try {
+    for (;;) {
+      const r = stream.unwritten ? await within(next, stream.wroteAt + STREAM_WRITE_INTERVAL_MS - Date.now()) : await next;
+      if (r?.done) break;
+      if (r) {
+        stream.text += decoder.decode(r.value, { stream: true });
+        stream.unwritten = true;
+      }
+      if (Date.now() - stream.wroteAt >= STREAM_WRITE_INTERVAL_MS) write();
+      if (r) next = chunks.next();
     }
-    if (Date.now() - stream.wroteAt >= STREAM_WRITE_INTERVAL_MS) write();
-    if (r) next = chunks.next();
+  } catch (e) {
+    // The doc must not stay marked as streaming after its writer is gone.
+    if (stream.open) saveDoc(ch, doc(stream.open.identity, stream.text, undefined));
+    throw e;
   }
   const text = stream.text + decoder.decode();
 
   const r = check(text, { baseDir: opts.baseDir, components: config.components });
   // A plain show stores nothing on an error. A stream has already shown its text, so its doc ends as the whole text and the viewer draws it as it draws any stored doc (ADR 0060).
   if (!r.ok) {
-    if (stream.open) saveDoc(ch, doc(stream.open.identity, expandArrived(text, defines), titleOf(text)));
+    // A doc that was replaced gets its old content back, as a plain `show --replace` of a bad program leaves it.
+    if (stream.open) saveDoc(ch, opts.replace ?? doc(stream.open.identity, expandArrived(text, defines), titleOf(text)));
     return r;
   }
   const last = doc(stream.open?.identity ?? fresh(), r.source, r.title);
