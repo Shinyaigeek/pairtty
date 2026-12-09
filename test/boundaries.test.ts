@@ -76,7 +76,7 @@ const MAY_IMPORT: Record<Role, readonly Role[]> = {
   command: ROLES,
 };
 const TOUCHES_THE_WORLD: readonly Role[] = ["repository", "command"];
-const ROLE_PACKAGES = ["store", "ui", "viewer", "cli"];
+const ROLE_PACKAGES = ["store", "ui", "viewer", "cli", "conformance"];
 // A bundler shim stands in for another package under the file name tsconfig.json gives it, so it carries no role.
 const shims = () =>
   Object.values(JSON.parse(readFileSync(join(ROOT, "tsconfig.json"), "utf8")).compilerOptions.paths as Record<string, string[]>)

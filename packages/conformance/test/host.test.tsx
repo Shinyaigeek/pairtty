@@ -120,3 +120,20 @@ test("actions/002-one-action: a click on Pick B is drawn in the text that reads 
     expect(host.lines().at(-1)).toBe("b");
   });
 });
+
+test("a program that draws past the screen stops the host, because the layout's cells are then not the terminal's", async () => {
+  const many = Array.from({ length: 30 }, (_, i) => `b${i}`);
+  const host = mountHost(
+    <Renderer
+      response={`root = Stack([${many.join(", ")}])\n${many.map((b) => `${b} = Button("${b}", @ToAssistant("${b}"))`).join("\n")}\n`}
+      library={library}
+      isStreaming={false}
+    />,
+  );
+  try {
+    await settle();
+    expect(() => host.state()).toThrow("draws past the 80x24 screen");
+  } finally {
+    host.unmount();
+  }
+});

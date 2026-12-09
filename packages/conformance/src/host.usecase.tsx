@@ -3,7 +3,8 @@ import { render } from "ink";
 import { PassThrough, Writable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import type { ReactNode } from "react";
-import { initial, step, type Effect, type HostState } from "./host.model.ts";
+import { strWidth } from "@pairtty/ui/text/width.model";
+import { initial, step, type Effect, type HostState, type Target } from "./host.model.ts";
 import { HostContext, measure, type HostPort, type Mounted } from "./host.view.tsx";
 
 export type Size = { columns: number; rows: number };
@@ -30,7 +31,7 @@ export async function settle() {
 }
 
 export type Host = {
-  /** Terminal input as the terminal sends it: UTF-8 key bytes and SGR mouse reports. Resolves when what the input started has run. */
+  // Terminal input as the terminal sends it: UTF-8 key bytes and SGR mouse reports. Resolves when what the input started has run.
   feed(bytes: Uint8Array | string): Promise<void>;
   state(): HostState;
   lines(): string[];
@@ -56,7 +57,16 @@ export function mountHost(tree: ReactNode, size: Size = { columns: 80, rows: 24 
       return () => void (mounted.get(id) === target && mounted.delete(id));
     },
   };
-  const drawn = () => step(state, { type: "frame", targets: [...mounted].flatMap(([id, m]) => measure(id, m) ?? []) }).state;
+  const lines = () => stripVTControlCharacters(screen.frame).split("\n");
+  // Ink lays out past the edges of the stream it is given. A real terminal would wrap or scroll there, and a cell read from the layout would no longer be the cell on screen.
+  const onScreen = (targets: Target[]) => {
+    const frame = lines();
+    const over =
+      frame.length > size.rows || frame.some((l) => strWidth(l) > size.columns) || targets.some((t) => t.bottom > size.rows || t.right > size.columns);
+    if (over) throw new Error(`the program draws past the ${size.columns}x${size.rows} screen, where the layout's cells are not the terminal's`);
+    return targets;
+  };
+  const drawn = () => step(state, { type: "frame", targets: onScreen([...mounted].flatMap(([id, m]) => measure(id, m) ?? [])) }).state;
   const perform = (effect: Effect) => {
     const target = mounted.get(effect.id);
     if (effect.kind === "activate" && target?.kind === "button") return target.activate();
@@ -84,7 +94,7 @@ export function mountHost(tree: ReactNode, size: Size = { columns: 80, rows: 24 
       }
     },
     state: drawn,
-    lines: () => stripVTControlCharacters(screen.frame).split("\n"),
+    lines,
     unmount: () => ink.unmount(),
   };
 }
