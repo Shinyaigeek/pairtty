@@ -73,7 +73,9 @@ async function config() {
 type Stdin = () => AsyncIterable<Uint8Array>;
 
 // A stream that is killed would leave its doc marked as streaming for good, so a signal ends the input and the doc is stored as it ends.
-const interrupted = () => new Promise<void>((resolve) => (["SIGINT", "SIGTERM", "SIGHUP"] as const).forEach((sig) => process.once(sig, () => resolve())));
+const SIGNAL_EXIT = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
+type Signal = keyof typeof SIGNAL_EXIT;
+const interrupted = () => new Promise<Signal>((resolve) => (Object.keys(SIGNAL_EXIT) as Signal[]).forEach((sig) => process.once(sig, () => resolve(sig))));
 
 const commands: Record<string, (f: Flags, ch: Session, stdin: Stdin) => Promise<void> | void> = {
   async show(f, ch, stdin) {
@@ -90,10 +92,13 @@ const commands: Record<string, (f: Flags, ch: Session, stdin: Stdin) => Promise<
     const title = f.flags.get("title");
     const opts = { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), title: typeof title === "string" ? title : undefined, replace };
     let r: Shown;
+    let cut: Signal | undefined;
     if (f.flags.has("stream")) {
       if (file !== "-") fail(`--stream draws a program as it arrives on stdin, and ${file} is already whole; run \`pairtty show ${file}\` or pipe it in`);
       const { endedBy, showStream } = await import("./show/stream.usecase.ts");
-      r = await showStream(ch, endedBy(stdin(), interrupted()), opts, await config());
+      const signal = interrupted();
+      void signal.then((sig) => (cut = sig));
+      r = await showStream(ch, endedBy(stdin(), signal), opts, await config());
     } else {
       let source: string;
       try {
@@ -109,8 +114,9 @@ const commands: Record<string, (f: Flags, ch: Session, stdin: Stdin) => Promise<
     }
     for (const w of r.warnings) console.error(`${name}:${w.line}: warning: ${w.message}`);
     console.log(showLine(ch, r.doc.id, r.viewer, r.replaced));
+    if (cut) console.error(`pairtty: ${cut} ended the stream before stdin did; the doc holds what had arrived`);
     // After a signal ended the stream, stdin is still open and would keep the process alive.
-    if (f.flags.has("stream")) process.exit(0);
+    if (f.flags.has("stream")) process.exit(cut ? SIGNAL_EXIT[cut] : 0);
   },
   async view(f) {
     const { runViewer } = await import("@pairtty/viewer/tui.command");

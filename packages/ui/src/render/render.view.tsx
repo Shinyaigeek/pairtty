@@ -45,12 +45,16 @@ const invalid = (e: ValidationError): Diagnostic => ({
 
 const threw = (t: Thrown): Diagnostic => ({ code: "render-error", statement: t.statement, message: `${t.component} could not be drawn: ${t.message}` });
 
-// lang-core closes the statement still arriving and validates it as if it were whole, so its errors may be gone with the next chunk.
-const arriving = (source: string, parsed: ParseResult): string | undefined => (parsed.meta.incomplete ? scan(source).defs.at(-1)?.name : undefined);
+// A statement has arrived once its line has ended. lang-core closes the one still arriving and validates it as if it were whole, so its errors may be gone with the next chunk.
+const arriving = (source: string, parsed: ParseResult): string | undefined =>
+  parsed.meta.incomplete || !source.endsWith("\n") ? scan(source).defs.at(-1)?.name : undefined;
+
+// A program whose root has not arrived yet is a stream at its start, not a fault (spec section 2.2). `check` reports a missing root when the stream ends.
+const expectedMidStream = (d: Diagnostic) => d.code === "no-root";
 
 export function renderStream(source: string, width: number, opts: Opts): Drawn {
   const { layout, parsed, thrown } = draw(source, width, opts, true);
   const pending = parsed && arriving(source, parsed);
-  const settled = <T extends { statement?: string }>(d: T) => !pending || d.statement !== pending;
+  const settled = (d: Diagnostic) => !expectedMidStream(d) && (!pending || d.statement !== pending);
   return { layout, diagnostics: [...(parsed?.meta.errors ?? []).map(invalid), ...thrown.map(threw)].filter(settled) };
 }

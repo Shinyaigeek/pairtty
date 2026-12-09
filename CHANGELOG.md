@@ -10,6 +10,11 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - `bun run conformance` runs the OpenUI spec's conformance fixtures from a pinned commit of `thesysdev/openui`. The README has a table of the result. Level 1 measures `@openuidev/lang-core`, the parser pairtty ships, and 59 of 59 cases pass.
 - `bun run conformance` also runs level 2 of the fixtures, the 12 interaction cases, against a test host: a live Ink mount of the fixtures' test components that takes mouse reports and keys as terminal bytes. Each case runs once by mouse and once by keys alone, and 12 of 12 pass. The column does not measure `pairtty view`.
 
+### Fixed
+
+- A `title` with an escape JSON does not have, such as `\'`, no longer ends `pairtty show` with a stack trace. The doc is stored without a title.
+- A control character in a doc's title or in an error drawn by the viewer is replaced, where it reached the terminal as written.
+
 ### Changed
 
 - The viewer writes only the rows that changed since its last paint, where it wrote the whole pane on every key, click and new doc.

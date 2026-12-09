@@ -81,7 +81,13 @@ export function statementSource(src: string, id: string): string | undefined {
 
 export function titleOf(src: string): string | undefined {
   const m = /^title[ \t]*=[ \t]*("(?:[^"\\\n]|\\.)*")[ \t]*$/m.exec(src);
-  return m ? (JSON.parse(m[1]!) as string) : undefined;
+  if (!m) return undefined;
+  // The pattern admits escapes JSON does not have, such as \q or \', and a title is not worth refusing a program for.
+  try {
+    return JSON.parse(m[1]!) as string;
+  } catch {
+    return undefined;
+  }
 }
 
 function distance(a: string, b: string): number {

@@ -49,3 +49,6 @@ export function clipLine(line: Line, width: number): Line {
   }
   return out;
 }
+
+// Text from a program or an error message reaches the terminal as written, so a control character in it would be a terminal command.
+export const withoutControls = (text: string) => text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, "\ufffd");

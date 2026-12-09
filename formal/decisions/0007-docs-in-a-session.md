@@ -9,6 +9,7 @@ governs:
   - packages/store/src/session/session.repository.ts
   - packages/store/src/home.repository.ts
   - packages/cli/src/show/show.usecase.ts
+  - packages/cli/src/show/stream.usecase.ts
 checks:
   - tlc tla/DocStore/DocStore.tla tla/DocStore/InPlace.cfg violates NoTornRead
   - tlc tla/DocStore/DocStore.tla tla/DocStore/RenameHolds.cfg holds TypeOK NoTornRead

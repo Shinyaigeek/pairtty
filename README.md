@@ -134,13 +134,13 @@ A session's last activity is the newest mtime of its docs, `feedback.jsonl` and 
 
 ### Streaming
 
-`pairtty show --stream` draws a program while it is still being written, for example the output of a model piped in. To watch it with a file, feed the file a line at a time:
+`pairtty show --stream` draws a program while it is still being written, for example the output of a model piped in. It is not in 0.1.2, the latest release: until the next one, [build from source](#from-source). To watch it with a file, feed the file a line at a time:
 
 ```sh
 while IFS= read -r line; do printf '%s\n' "$line"; sleep 0.1; done < examples/structured.oui | pairtty show --stream
 ```
 
-The first chunk creates a doc and each later one replaces it under the same id, so the viewer redraws it in place and the header shows `▸ streaming`. Every frame is a valid page of what has arrived. A statement that refers to one not yet written is drawn without it, with no placeholder, and a statement that does not parse yet is not drawn. An unknown component or a component that throws costs only its own block, and the viewer names it under the doc, in a block that starts `⚠ 1 problem in what has arrived`. When stdin ends, the whole text goes through the same validation as `show`. A valid program prints the line `show` prints and exits 0. An invalid one prints the same `<stdin>:line: message` errors and exits 1, and its doc stays, since the viewer has already drawn it; the viewer then draws it as any stored doc that fails. Ctrl-C ends the stream the same way. `--stream` reads only stdin, and naming a file with it is an error.
+The first chunk creates a doc and each later one replaces it under the same id, so the viewer redraws it in place and the header shows `▸ streaming`. Every frame is a valid page of what has arrived. A statement that refers to one not yet written is drawn without it, with no placeholder, and a statement that does not parse yet is not drawn. An unknown component or a component that throws costs only its own block, and the viewer names it under the doc, in a block that starts `⚠ 1 problem in what has arrived`. When stdin ends, the whole text goes through the same validation as `show`. A valid program prints the line `show` prints and exits 0. An invalid one prints the same `<stdin>:line: message` errors and exits 1, and its doc stays, since the viewer has already drawn it; the viewer then draws it as any stored doc that fails. Ctrl-C ends the stream the same way, except that the command then says the stream was cut and exits 130 (129 for SIGHUP, 143 for SIGTERM), so a caller can tell a cut doc from a finished one. With `--replace`, a stream that ends invalid puts the old doc back. `--stream` reads only stdin, and naming a file with it is an error.
 
 While a doc streams, a reader who sees its last row follows it: each chunk leaves the newest row at the bottom of the pane. Scrolling up stops that, and the statement at the top of the pane then stays where it is while chunks arrive above or below it. `G` goes back to the end and follows again. The viewer writes only the rows of the pane that changed.
 
@@ -444,7 +444,7 @@ What dominates, from `bun scripts/build.ts scripts/breakdown.ts dist/breakdown &
 
 So `show` is runtime and bundle load plus Ink's import: the components import Ink at module top, and validation needs the component modules for their zod schemas. The viewer's first frame adds one cold React render with Yoga layout, which is also where the extra RSS comes from: the first render grows the heap by about 38 MB.
 
-A stream, from `bun run bench:stream` on the same box: `examples/structured.oui` written to `pairtty show --stream` one line at a time (59 chunks) into a 120x40 viewer.
+A stream, from `bun run bench:stream` on the same box: `examples/structured.oui` one line at a time (59 chunks) into a 120x40 viewer. The byte counts come from the viewer's reducer and paint run in the benchmark's own process, and the latency from the compiled binary and a viewer in tmux.
 
 |                                                                          | Whole frame per chunk | Rows that differ            |
 | ------------------------------------------------------------------------ | --------------------- | --------------------------- |
@@ -453,7 +453,7 @@ A stream, from `bun run bench:stream` on the same box: `examples/structured.oui`
 | Bytes painted for the whole stream, reader at the top                    | 117 KB                | 8.1 KB                      |
 | A chunk written to stdin until tmux shows it, chunks 300 ms apart (n=30) |                       | 35.9 ms median, 40.5 ms max |
 
-25 ms of that time is the viewer waiting for `docs/` to settle after a change, and one look at the tmux pane takes 2.3 ms, which bounds how exactly it is measured. `show --stream` writes at most once in 50 ms, so the viewer draws every write.
+25 ms of that time is the viewer waiting for `docs/` to settle after a change, and one look at the tmux pane takes 2.3 ms, which bounds how exactly it is measured. `show --stream` writes at most once in 50 ms while the stream is open, so the viewer draws every write for as long as one draw fits in that time, which holds up to about 12 KB of program.
 
 Two fixes are already in these numbers. Ink measures every cell through the `string-width` package, whose per-grapheme `\p{RGI_Emoji}` regex was half of a frame's CPU time under Bun; aliasing it to `Bun.stringWidth` cut a warm render of the example from 23 ms to 7 ms when run from source. And `bun build --compile` alone bundles and runs React's development build; `scripts/build.ts` defines `NODE_ENV=production` and turns off development JSX together, and emits bytecode. The define alone crashes the viewer, because Bun still emits `jsxDEV` calls that production React does not export.
 
@@ -519,6 +519,8 @@ A model, a view and a usecase import no `node:fs`, `node:os`, `node:child_proces
 - Every key or click that changes interactive state re-renders the whole doc through React and Yoga, 10 to 13 ms in the binary. Scrolling, hover and typing in a field do not; the rendered lines are memoized.
 - Every chunk of a stream parses and draws the whole text so far, 10 to 13 ms in the binary. The viewer keeps no React tree between frames, so react-lang's cache of completed statements is not used.
 - A stream is drawn leniently only while it is open. A stream that ends as an invalid program is drawn as one error block, like any stored doc that fails, and what it showed before is gone from the pane.
+- A program of about 0.1 MB takes the viewer 240 ms to draw for each chunk, and one of 1.2 MB takes 2.2 s and 2.3 GB, so the viewer does not keep up with a stream that large.
+- A chunk clears a text selection in the pane, so text cannot be dragged over while its doc streams. The history list keeps the title a streamed doc had at its first chunk until that doc is opened.
 - `render_ui` does not stream, because an MCP tool call delivers its arguments whole. Streaming is `pairtty show --stream` only.
 - With custom components in the config, a streamed statement that calls one is drawn when its line ends, not while it arrives. The viewer does not read the config, so a component the config turns off is drawn while the stream is open.
 - A statement cut off inside an enum argument, such as `Callout("hi", "wa`, disappears for that chunk, because lang-core checks enums only when the stream ends and the component throws on the half value.
