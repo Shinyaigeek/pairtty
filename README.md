@@ -250,21 +250,21 @@ The OpenUI spec says a client claims conformance by passing the fixtures for its
 
 Fixtures: [`spec/fixtures/1.0`](https://github.com/thesysdev/openui/tree/41b22dd83c86d4745ef11a7e20262d50be08acba/spec/fixtures/1.0) of `thesysdev/openui` at commit `41b22dd`.
 
-| Area       | Level 1: program |
-| ---------- | ---------------- |
-| actions    | 10 / 10          |
-| editing    | 5 / 5            |
-| entry      | 7 / 7            |
-| errors     | 12 / 12          |
-| evaluation | 9 / 9            |
-| grammar    | 7 / 7            |
-| state      | 5 / 5            |
-| streaming  | 4 / 4            |
-| **Total**  | **59 / 59**      |
+| Area       | Level 1: program (lang-core) |
+| ---------- | ---------------------------- |
+| actions    | 10 / 10                      |
+| editing    | 5 / 5                        |
+| entry      | 7 / 7                        |
+| errors     | 12 / 12                      |
+| evaluation | 9 / 9                        |
+| grammar    | 7 / 7                        |
+| state      | 5 / 5                        |
+| streaming  | 4 / 4                        |
+| **Total**  | **59 / 59**                  |
 
 <!-- conformance:end -->
 
-Level 1 reads each program and compares the canonical JSON the fixtures' README describes: the tree, the errors, unresolved names, orphans, `incomplete`, state, and for streamed cases the chunked result against a batch parse. pairtty has no parser or evaluator of its own. The parsing, evaluation, streaming and edit merge in this column are thesys' `@openuidev/lang-core`, the version in `packages/ui/package.json`, and `packages/conformance/test/program.test.ts` is a port of upstream's runner. The column shows that the lang-core pairtty ships passes the suite. pairtty's own work is what happens after the tree exists: drawing it in terminal cells, and input.
+Level 1 reads each program and compares the canonical JSON the fixtures' README describes: the tree, the errors, unresolved names, orphans, `incomplete`, state, and for streamed cases the chunked result against a batch parse. pairtty has no parser or evaluator of its own. The parsing, evaluation, streaming and edit merge in this column are thesys' `@openuidev/lang-core`, the version in `packages/ui/package.json` (a test fails if the suite runs another), and `packages/conformance/test/program.test.ts` is a port of upstream's runner. The column shows that the lang-core pairtty ships passes the suite. pairtty's own work is what happens after the tree exists: drawing it in terminal cells, and input.
 
 `OPENUI_FIXTURES=<dir> bun run conformance` runs another copy of the fixtures, as it does for upstream's runners. The commit is `COMMIT` in `packages/conformance/src/fixtures.repository.ts`.
 
@@ -433,7 +433,7 @@ Two fixes are already in these numbers. Ink measures every cell through the `str
 ## Development
 
 ```sh
-bun run test                         # everything except e2e: lang errors, guide, seams, reducer, input parsing, text field, golden renders, package boundaries
+bun run test                         # everything except e2e and conformance: lang errors, guide, seams, reducer, input parsing, text field, golden renders, package boundaries
 bun run conformance                  # the OpenUI spec fixtures at a pinned upstream commit (needs git and the network once)
 bun run golden                       # rewrite the golden renders after an intended rendering change
 bun run screenshots                  # redraw the README images in docs/screenshots (needs tmux and dist/pairtty)
@@ -447,7 +447,7 @@ bun run lint                         # oxlint; warnings fail it, and so does an 
 bun run fmt                          # oxfmt rewrites code and JSON in place (`bun run fmt:check` only checks, as CI does)
 ```
 
-`bun test` on its own runs both the unit tests and the e2e suite.
+`bun test` on its own runs the unit tests, the e2e suite and the conformance suite, which fetches the fixtures.
 
 To release, follow [Release](CONTRIBUTING.md#release) in CONTRIBUTING.md. `.github/workflows/release.yml` builds the four binaries on native runners, writes a `.sha256` file for each, installs each through `install.sh` and through the npm packages `scripts/npm-pack.ts` packs from it, renders a doc with each, then attaches the binaries and the npm tarballs to a GitHub Release. Pull requests that touch the workflow, `install.sh`, `scripts/build.ts`, the npm packaging or the plugin run the same builds without releasing. The `npm` job stages the packages through trusted publishing, and a maintainer approves each one on npmjs.com: `scripts/npm-publish.ts` stages the four platform packages, waits until npm serves them, and then stages `pairtty`. It skips a version that is already on npm and leaves a package npm has never seen to a hand publish, and the release job puts its files on a release that is already there, so a failed release run can be run again. The Homebrew tap rewrites its formula from the release's `.sha256` files within the hour, or right away on `workflow_dispatch` in that repository.
 
