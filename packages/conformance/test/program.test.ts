@@ -1,3 +1,4 @@
+// A port of packages/lang-core/src/__tests__/conformance.test.ts of thesysdev/openui (MIT, Copyright Thesys Inc.) to bun:test. The summary and the comparison rules are upstream's, unchanged.
 import { afterAll, expect, test } from "bun:test";
 import { isDeepStrictEqual } from "node:util";
 import * as z from "zod";
@@ -165,9 +166,9 @@ function runProgram(id: string, files: Record<string, string>): string[] {
   if (files["chunks.json"]) {
     const chunks = JSON.parse(files["chunks.json"]) as string[];
     const parser = createStreamingParser(schema, spec.root);
-    chunks.forEach((chunk, i) => (parser.push as (c: string, last?: boolean) => unknown)(chunk, i === chunks.length - 1));
+    chunks.forEach((chunk, i) => parser.push(chunk, i === chunks.length - 1));
     return [
-      ...check(id, expected, (parser.getResult as (final?: boolean) => ParseResult)(true)).map((d) => `streamed ${d}`),
+      ...check(id, expected, parser.getResult(true)).map((d) => `streamed ${d}`),
       ...check(id, expected, parse(chunks.join(""))).map((d) => `batch ${d}`),
     ];
   }
@@ -190,9 +191,16 @@ const passed: Record<string, boolean> = {};
 
 for (const c of fixtures.cases)
   test(c.id, () => {
+    // A case that throws still gets its row, as a failure.
+    passed[c.id] = false;
     const diffs = c.files["validation.json"] ? runValidation(c.files) : runProgram(c.id, c.files);
     passed[c.id] = diffs.length === 0;
     expect(diffs).toEqual([]);
   });
 
 afterAll(() => writeReport("program", passed));
+
+test("the suite runs the lang-core that pairtty ships", async () => {
+  const pin = async (pkg: string) => (await Bun.file(new URL(`../../${pkg}/package.json`, import.meta.url)).json()).dependencies["@openuidev/lang-core"];
+  expect(await pin("conformance")).toBe(await pin("ui"));
+});
