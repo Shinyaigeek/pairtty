@@ -122,3 +122,25 @@ export function didYouMean(name: string, candidates: Iterable<string>): string {
 export const issuePath = (path: PropertyKey[]) => path.map((p, i) => (typeof p === "number" ? `[${p}]` : i ? `.${String(p)}` : String(p))).join("");
 
 export const formatErrors = (errors: LangError[]) => errors.map((e) => `${e.line}: ${e.message}`).join("\n");
+
+export const MAX_EXPANDED = 1_000_000;
+
+// lang-core inlines every statement where it is used and shares the node, so a program of a few lines can name a value far larger than itself. This sizes the tree as if each use were a copy, which is what evaluating it builds, and stops counting past the limit.
+export function expandedSize(node: unknown, limit = MAX_EXPANDED): number {
+  const sizes = new WeakMap<object, number>();
+  const size = (v: unknown): number => {
+    if (typeof v === "string") return v.length + 1;
+    if (typeof v !== "object" || v === null) return 1;
+    const known = sizes.get(v);
+    if (known !== undefined) return known;
+    sizes.set(v, 1);
+    const n = v as { k?: string; name?: string; args?: unknown[] };
+    let total = 1;
+    if (n.k === "Comp" && n.name === "Each" && n.args) total += size(n.args[0]) * (1 + size(n.args[2]));
+    else for (const x of Object.values(v)) if ((total += size(x)) > limit) break;
+    total = Math.min(total, limit + 1);
+    sizes.set(v, total);
+    return total;
+  };
+  return size(node);
+}

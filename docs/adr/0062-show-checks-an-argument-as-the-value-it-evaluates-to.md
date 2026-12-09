@@ -4,7 +4,11 @@
 
 `check` in `lang.usecase.ts` now evaluates the program the way the renderer does, with lang-core's `evaluateRoot` over a store at its declared defaults, and runs each component's schema on the evaluated props. An error lang-core reports while it evaluates, such as an unknown `@` function, is an error of the statement's line. The scan in `lang.model.ts` calls `name:` a named argument only where the innermost open bracket is a `(` and the token before the name is that `(` or a `,`. That is the one place a call takes an argument, and neither an object key nor a ternary branch can stand there. The scan now refuses one fixture program, `streaming/006-truncated-string-escape`, which ends inside a string, and `packages/conformance/test/gate.test.ts` holds it to that.
 
-pairtty still runs no action and calls no tool. A `$state` variable is read at its default, and a `Query` or `Mutation` is accepted with a warning that names it, since its value never changes. The check and the drawing use the same defaults, so what `show` accepts is what the viewer draws.
+pairtty still runs no action and calls no tool. A `$state` variable is read at its default, and a `Query` or `Mutation` is accepted with a warning that names it, since its value never changes. The check and the drawing use the same defaults, so what `show` accepts is what the viewer draws. react-lang reads a `Query` as null in its first render, before the effect that seeds its defaults, and reports a component that fails on that null. It renders again with the defaults, and reports the errors again. The trial render now keeps only the latest report, where it kept every one, so `Text(q.s)` is not refused for a value it never draws.
+
+Evaluation makes values the source only names. lang-core inlines every statement where it is used, sharing the node, so 30 lines that each add the line before to itself name a string of 2^29 characters, and evaluating it ran the check out of memory. `expandedSize` in `lang.model.ts` sizes the parsed tree as if every use were a copy, and multiplies an `@Each` template by its list. `check` refuses a program past 1,000,000 before it evaluates anything. The bound costs about 2 ms. A 200-row `@Each` measures 88,067 and `examples/structured.oui` 1,173.
+
+A `Choice` or `Input` that `@Each` or a ternary draws has no statement of its own, so the viewer cannot tie an answer to it. `check` warns about each one, and about one written inline, which already had this gap.
 
 ## Considered options
 
@@ -15,4 +19,7 @@ pairtty still runs no action and calls no tool. A `$state` variable is read at i
 ## Consequences
 
 - An argument whose type depends on state is checked at the default only. Nothing changes state in the viewer, so the default is the only value it has.
+- An error in a statement that `@Each` or a ternary draws is reported on the line of the statement that holds it, because lang-core drops the statement id of what those return.
+- A `Query` whose defaults read the same `Query` evaluates its inner read as null.
+- `show --stream` draws each chunk without the check, so a program past the bound still reaches the viewer while it streams. `show` refuses it when the stream ends.
 - When the viewer learns to run actions, the check has to cover the values state can take, or validate again as it draws.

@@ -20,7 +20,7 @@ function draw(source: string, width: number, opts: Opts, streaming: boolean): Dr
         response={source}
         library={library}
         isStreaming={streaming}
-        onError={(es) => drawing.errors.push(...es)}
+        onError={(es) => (drawing.errors = es)}
         onParseResult={(r) => (drawing.parsed = r)}
       />
     </Provide>,
