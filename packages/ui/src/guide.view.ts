@@ -87,6 +87,9 @@ Syntax:
 - Values: "strings", numbers, true/false, null, [lists], statement names, and Component(...) calls. A one-line
   string follows JSON escapes: \\n is a line break and \\\\* a literal star. A string that spans lines is taken
   as written: real line breaks and \\* for a literal star.
+- A value may also be an expression: + - * / %, comparisons, && and ||, \`cond ? a : b\`, \`name.field\`, {key: value}
+  objects, $state variables and @ built-ins such as @Count, @Filter and @Each. pairtty evaluates it once, when it
+  draws, and checks the argument as that value. It calls no tools and runs no actions: a Query keeps its defaults.
 - Arguments are positional, in the order listed below. There are no named arguments: write
   \`Callout("Deploy done", "success")\`, not \`Callout("Deploy done", kind: "success")\`. Use null to skip an
   optional argument, and leave trailing optional arguments out.

@@ -1,4 +1,14 @@
-import { createParser, type ElementNode, type ParseResult } from "@openuidev/lang-core";
+import {
+  createParser,
+  createStore,
+  evaluate,
+  evaluateRoot,
+  type ElementNode,
+  type EvaluationContext,
+  type Library,
+  type OpenUIError,
+  type ParseResult,
+} from "@openuidev/lang-core";
 import type { z } from "zod";
 import type { Components } from "../config/config.model.ts";
 import { expand } from "../expand.model.ts";
@@ -27,6 +37,23 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
   };
   walk(root, root.statementId);
   return out;
+}
+
+// Arguments are checked as the values the viewer will draw: state at its defaults, a query at its defaults, a mutation idle. The viewer calls no tools, so these are also the values it keeps.
+function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIError[] } {
+  const store = createStore();
+  store.initialize(r.stateDeclarations ?? {}, {});
+  const ctx: EvaluationContext = {
+    getState: (name) => store.get(name) ?? null,
+    resolveRef: (name) => {
+      const q = r.queryStatements.find((s) => s.statementId === name);
+      if (q) return q.defaultsAST ? evaluate(q.defaultsAST, ctx) : null;
+      return r.mutationStatements.some((s) => s.statementId === name) ? { status: "idle", data: null, error: null } : null;
+    },
+  };
+  const errors: OpenUIError[] = [];
+  const root = evaluateRoot(r, { ctx, library: library as unknown as Library, store, errors });
+  return { root, errors };
 }
 
 const TRIAL_WIDTH = 80;
@@ -77,7 +104,11 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
   if (!s.statements.has("root") && !errors.length) errors.push({ line: 1, message: "no `root = Component(...)` statement" });
   if (errors.length || !r.root) return { ok: false, errors: dedupe(errors) };
 
-  for (const { el, owner } of elements(r.root)) {
+  const tree = evaluated(r);
+  for (const e of tree.errors) errors.push({ line: at(e.statementId), message: e.message });
+  if (errors.length || !tree.root) return { ok: false, errors: dedupe(errors) };
+
+  for (const { el, owner } of elements(tree.root)) {
     const c = registry[el.typeName]!;
     const props = Object.fromEntries(Object.entries(el.props).filter(([, v]) => v != null));
     const parsed = (c.props as z.ZodType).safeParse(props);
@@ -98,8 +129,15 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
     return { ok: false, errors: [{ line: at("root"), message: `the program is valid but pairtty could not draw it: ${why}` }] };
   }
 
-  const warnings = r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` }));
-  const statements = elements(r.root).flatMap(({ el }) => (el.statementId ? [el.statementId] : []));
+  const idle = [...r.queryStatements.map((q) => [q.statementId, "Query"]), ...r.mutationStatements.map((m) => [m.statementId, "Mutation"])] as [
+    string,
+    string,
+  ][];
+  const warnings = [
+    ...r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` })),
+    ...idle.map(([id, kind]) => ({ line: at(id), message: `\`${id}\` is a ${kind}, and pairtty calls no tools, so it keeps the value it starts with` })),
+  ].sort((a, b) => a.line - b.line);
+  const statements = elements(tree.root).flatMap(({ el }) => (el.statementId ? [el.statementId] : []));
   return {
     ok: true,
     source: expanded.src,

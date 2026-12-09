@@ -12,6 +12,7 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ### Fixed
 
+- `pairtty show` and `render_ui` accept an argument that is an expression: an operator, a ternary, `name.field`, a `{key: value}` object, a `$state` variable or an `@` built-in. They refused these as named arguments or as the wrong type, although the renderer drew them. An argument is now checked as the value it evaluates to. A `Query` or `Mutation` is accepted with a warning that pairtty calls no tools.
 - A `title` with an escape JSON does not have, such as `\'`, no longer ends `pairtty show` with a stack trace. The doc is stored without a title.
 - A control character in a doc's title or in an error drawn by the viewer is replaced, where it reached the terminal as written.
 
