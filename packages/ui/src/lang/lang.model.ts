@@ -15,7 +15,9 @@ type Scan = {
 // lang-core's tokens carry no offsets, so statements, references and common mistakes are located by rescanning.
 export function scan(src: string): Scan {
   const out: Scan = { statements: new Map(), defs: [], uses: new Map(), calls: new Map() };
-  const opens: number[] = [];
+  const opens: { line: number; bracket: string }[] = [];
+  // The last character outside a string that is not white space: a named argument's key starts an argument, so it follows `(` or `,`.
+  let before = "";
   let line = 1;
   let quote = "";
   let quoteLine = 0;
@@ -24,7 +26,10 @@ export function scan(src: string): Scan {
     const c = src[i]!;
     if (quote) {
       if (c === "\\") i++;
-      else if (c === quote) quote = "";
+      else if (c === quote) {
+        quote = "";
+        before = c;
+      }
       if (src[i] === "\n") line++;
       continue;
     }
@@ -45,25 +50,30 @@ export function scan(src: string): Scan {
       }
     }
     lineStart = false;
+    if (c === " " || c === "\t" || c === "\r") continue;
     if (c === '"' || c === "'") {
       if (src.startsWith('"""', i)) out.tripleQuote ??= line;
       quote = c;
       quoteLine = line;
-    } else if (c === "(" || c === "[" || c === "{") opens.push(line);
+    } else if (c === "(" || c === "[" || c === "{") opens.push({ line, bracket: c });
     else if (c === ")" || c === "]" || c === "}") opens.pop();
-    else if (c === "#" || (c === "/" && src[i + 1] === "/")) while (i + 1 < src.length && src[i + 1] !== "\n") i++;
-    else if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] ?? "")) {
+    else if (c === "#" || (c === "/" && src[i + 1] === "/")) {
+      while (i + 1 < src.length && src[i + 1] !== "\n") i++;
+      continue;
+    } else if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] ?? "")) {
       const word = /^[A-Za-z_$][\w$]*/.exec(src.slice(i))![0];
       const after = src.slice(i + word.length).match(/^[ \t]*(.)/)?.[1];
-      if (after === ":" && opens.length) out.namedArg ??= line;
+      // `{ rows: [] }` is an object and `(ok ? yes : no)` a ternary. Only `Callout("x", kind: "warn")` is the mistake.
+      if (after === ":" && opens.at(-1)?.bracket === "(" && (before === "(" || before === ",")) out.namedArg ??= line;
       else if (after === "(") {
         if (!out.calls.has(word)) out.calls.set(word, line);
       } else if (!out.uses.has(word)) out.uses.set(word, line);
       i += word.length - 1;
     }
+    before = src[i]!;
   }
   if (quote) out.unclosed = quoteLine;
-  else if (opens.length) out.unclosed = opens[0];
+  else if (opens.length) out.unclosed = opens[0]!.line;
   return out;
 }
 

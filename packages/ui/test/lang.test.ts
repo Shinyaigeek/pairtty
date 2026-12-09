@@ -126,3 +126,35 @@ test("errors come back sorted by line and at most 12", () => {
   expect(r.errors).toHaveLength(12);
   expect(r.errors.map((e) => e.line)).toEqual(Array.from({ length: 12 }, (_, i) => i + 2));
 });
+
+test.each([
+  ["string concatenation", `root = Text("a" + "b")`, "ab"],
+  ["a state variable at its default", `root = Stack([t])\n$n = 3\nt = Text("n is " + $n)`, "n is 3"],
+  ["a ternary", `root = Text(1 > 0 ? "yes" : "no")`, "yes"],
+  ["an object with bare keys and member access", `root = Stack([t])\nd = {a: 1}\nt = Text("v " + d.a)`, "v 1"],
+  ["@Each over a list of objects", `root = Stack(@Each(items, "it", Text(it.name)))\nitems = [{name: "a"}, {name: "b"}]`, "a\n\nb"],
+])("an expression is checked and drawn as its value: %s", (_name, src, drawn) => {
+  const r = check(src, { baseDir: ROOT });
+  if (!r.ok) throw new Error(formatErrors(r.errors));
+  expect(plainRender(r.source, 40).trim()).toBe(drawn);
+});
+
+test("an argument is checked as the value it evaluates to", () => {
+  expect(check(`root = Callout("x", 1 > 0 ? "warn" : "fatal")`, { baseDir: ROOT }).ok).toBe(true);
+  expect(errs(`root = Callout("x", 1 < 0 ? "warn" : "fatal")`)).toContain("1: Callout argument `kind`: Invalid option");
+  expect(errs(`root = Text(1 + 2)`)).toContain("1: Text argument `text`: Invalid input: expected string, received number");
+  expect(errs(`root = Text(@Nope("x"))`)).toContain('1: Nope: Unknown function "@Nope"');
+});
+
+test("a named argument is still refused after a comment and next to an object or a ternary", () => {
+  expect(errs(`root = Stack([a])\na = Callout("x", // the kind\n  kind: "warn")`)).toContain("3: OpenUI Lang has no named arguments");
+  expect(errs(`root = Stack([a])\nd = {kind: "warn"}\na = Callout(1 > 0 ? "x" : "y", kind: d.kind)`)).toContain("3: OpenUI Lang has no named arguments");
+});
+
+test("a Query is accepted at its defaults, with a warning that pairtty calls no tools", () => {
+  const src = `root = KV([["Open", "" + @Count(tickets.rows)]])\ntickets = Query("listTickets", {}, { rows: [] })`;
+  const r = check(src, { baseDir: ROOT });
+  if (!r.ok) throw new Error(formatErrors(r.errors));
+  expect(r.warnings).toEqual([{ line: 2, message: "`tickets` is a Query, and pairtty calls no tools, so it keeps the value it starts with" }]);
+  expect(plainRender(r.source, 40).trim()).toBe("Open  0");
+});
