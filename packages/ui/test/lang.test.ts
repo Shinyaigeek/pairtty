@@ -158,3 +158,38 @@ test("a Query is accepted at its defaults, with a warning that pairtty calls no 
   expect(r.warnings).toEqual([{ line: 2, message: "`tickets` is a Query, and pairtty calls no tools, so it keeps the value it starts with" }]);
   expect(plainRender(r.source, 40).trim()).toBe("Open  0");
 });
+
+test("a Query member is drawn at its default, also as a whole string argument", () => {
+  const r = check(`root = Stack([a, b])\nq = Query("t", {}, {s: "hello", rows: ["r0"]})\na = Text(q.s)\nb = Text(q.rows[0])`, { baseDir: ROOT });
+  if (!r.ok) throw new Error(formatErrors(r.errors));
+  expect(plainRender(r.source, 40).trim()).toBe("hello\n\nr0");
+});
+
+test("a program that grows past the limit once its statements are copied out is refused before it is evaluated", () => {
+  const doubled = [`a0 = "x"`, ...Array.from({ length: 29 }, (_, i) => `a${i + 1} = a${i} + a${i}`), `root = Text(a29 == "" ? "empty" : "ok")`].join("\n");
+  expect(errs(doubled)).toContain(
+    "31: the program grows past 1000000 characters once every statement is copied to where it is used; use a statement fewer times",
+  );
+  const stacked = [`b0 = Text("x")`, ...Array.from({ length: 30 }, (_, i) => `b${i + 1} = Stack([b${i}, b${i}])`), `root = b30`].join("\n");
+  expect(errs(stacked)).toStartWith("32: the program grows past");
+  const rows = `root = Stack(@Each(items, "i", Text("row " + i)))\nitems = [${Array.from({ length: 200 }, (_, i) => i).join(", ")}]`;
+  expect(check(rows, { baseDir: ROOT }).ok).toBe(true);
+});
+
+test("a Query whose defaults read itself is an error, not a stack overflow", () => {
+  expect(errs(`root = Text(q.a)\nq = Query("t", {}, {a: q.a})`)).toBe("1: Text argument `text`: Invalid input: expected string, received undefined");
+});
+
+test("a Choice or Input that is not a statement of its own is drawn with a warning that it cannot be answered", () => {
+  const warned = (src: string) => {
+    const r = check(src, { baseDir: ROOT });
+    if (!r.ok) throw new Error(formatErrors(r.errors));
+    return r.warnings.map((w) => `${w.line}: ${w.message}`);
+  };
+  const w =
+    "1: this `Choice` is not a statement of its own, so the user cannot answer it; write `name = Choice(...)` and use `name` directly, not inside @Each or a ternary";
+  expect(warned(`root = Stack(@Each(items, "i", c))\nitems = [1, 2]\nc = Choice("Pick?", ["a", "b"])`)).toEqual([w]);
+  expect(warned(`root = Stack([1 > 0 ? c : d])\nc = Choice("Pick?", ["a", "b"])\nd = Text("no")`)).toEqual([w]);
+  expect(warned(`root = Stack([Choice("Pick?", ["a", "b"])])`)).toEqual([w]);
+  expect(warned(`root = Stack([c])\nc = Choice("Pick?", ["a", "b"])`)).toEqual([]);
+});

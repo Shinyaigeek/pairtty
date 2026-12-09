@@ -15,7 +15,7 @@ import { expand } from "../expand.model.ts";
 import { imageFiles } from "../image.repository.ts";
 import { library, registry } from "../registry.view.tsx";
 import { renderDoc } from "../render/render.view.tsx";
-import { didYouMean, issuePath, scan, titleOf, type Checked, type LangError } from "./lang.model.ts";
+import { didYouMean, expandedSize, issuePath, MAX_EXPANDED, scan, titleOf, type Checked, type LangError } from "./lang.model.ts";
 
 let parser: ReturnType<typeof createParser> | undefined;
 const parse = (src: string): ParseResult => (parser ??= createParser(library.toJSONSchema(), "Stack")).parse(src);
@@ -42,12 +42,21 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
 // Arguments are checked as the values the viewer will draw: state at its defaults, a query at its defaults, a mutation idle. The viewer calls no tools, so these are also the values it keeps.
 function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIError[] } {
   const store = createStore();
+  const resolving = new Set<string>();
   store.initialize(r.stateDeclarations ?? {}, {});
   const ctx: EvaluationContext = {
     getState: (name) => store.get(name) ?? null,
     resolveRef: (name) => {
       const q = r.queryStatements.find((s) => s.statementId === name);
-      if (q) return q.defaultsAST ? evaluate(q.defaultsAST, ctx) : null;
+      if (q && !resolving.has(name)) {
+        resolving.add(name);
+        try {
+          return q.defaultsAST ? evaluate(q.defaultsAST, ctx) : null;
+        } finally {
+          resolving.delete(name);
+        }
+      }
+      if (q) return null;
       return r.mutationStatements.some((s) => s.statementId === name) ? { status: "idle", data: null, error: null } : null;
     },
   };
@@ -57,6 +66,7 @@ function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIEr
 }
 
 const TRIAL_WIDTH = 80;
+const ANSWERED = new Set(["Choice", "Input"]);
 
 // Every lang-core error is fatal: lang-core would silently drop the element.
 export function check(src: string, opts: { baseDir: string; components?: Components }): Checked {
@@ -104,6 +114,17 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
   if (!s.statements.has("root") && !errors.length) errors.push({ line: 1, message: "no `root = Component(...)` statement" });
   if (errors.length || !r.root) return { ok: false, errors: dedupe(errors) };
 
+  if (expandedSize([r.root, r.stateDeclarations, r.queryStatements.map((q) => q.defaultsAST)]) > MAX_EXPANDED)
+    return {
+      ok: false,
+      errors: [
+        {
+          line: at("root"),
+          message: `the program grows past ${MAX_EXPANDED} characters once every statement is copied to where it is used; use a statement fewer times`,
+        },
+      ],
+    };
+
   const tree = evaluated(r);
   for (const e of tree.errors) errors.push({ line: at(e.statementId), message: e.message });
   if (errors.length || !tree.root) return { ok: false, errors: dedupe(errors) };
@@ -133,10 +154,16 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
     string,
     string,
   ][];
-  const warnings = [
+  const warnings = dedupe([
     ...r.meta.orphaned.filter((o) => o !== "title").map((o) => ({ line: at(o), message: `\`${o}\` is defined but not reachable from root` })),
+    ...elements(tree.root)
+      .filter(({ el }) => ANSWERED.has(el.typeName) && !el.statementId)
+      .map(({ el, owner }) => ({
+        line: at(owner),
+        message: `this \`${el.typeName}\` is not a statement of its own, so the user cannot answer it; write \`name = ${el.typeName}(...)\` and use \`name\` directly, not inside @Each or a ternary`,
+      })),
     ...idle.map(([id, kind]) => ({ line: at(id), message: `\`${id}\` is a ${kind}, and pairtty calls no tools, so it keeps the value it starts with` })),
-  ].sort((a, b) => a.line - b.line);
+  ]);
   const statements = elements(tree.root).flatMap(({ el }) => (el.statementId ? [el.statementId] : []));
   return {
     ok: true,
