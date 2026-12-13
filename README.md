@@ -208,7 +208,7 @@ summary = Text($done + " of " + @Count(tasks) + " done")
 bar = Progress([["tasks", $done, @Count(tasks)]])
 ```
 
-`Choice` and `Input` take two more optional arguments, last: `value`, a `$variable` that takes the answer when the user sends it, and `action`, an OpenUI `Action([...])` plan that runs then. thesys' own runtime, `@openuidev/lang-core/runtime`, runs the plan; pairtty does not interpret it. `@Set` and `@Reset` change state, and the viewer draws the doc again with the new values. `@ToAssistant("message", context)` sends the answer to the agent, with `message`, `context` and `state` added to its [feedback](#feedback). A plan without one sends the agent nothing, so `Action([])` keeps the answer in the viewer, as in these tabs. Without `action`, the answer reaches the agent as it always did.
+`Choice` and `Input` take two more optional arguments, last: `value`, a `$variable` that takes the answer when the user sends it, and `action`, an OpenUI `Action([...])` plan that runs then. thesys' own runtime, `@openuidev/lang-core/runtime`, runs the plan; pairtty does not interpret it. `@Set` and `@Reset` change state, and the viewer draws the doc again with the new values. `@ToAssistant("message", context)` sends the answer to the agent, with `message`, `context` and `state` added to its [feedback](#feedback). A plan without one sends the agent nothing, so `Action([])` keeps the answer in the viewer, as in these tabs. A `Choice` whose plan has no `@ToAssistant` step, and which has no other option, runs the plan as soon as an option is picked and draws no `[Send]`. Without `action`, the answer reaches the agent as it always did.
 
 ```
 $tab = "plan"

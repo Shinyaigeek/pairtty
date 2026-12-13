@@ -18,9 +18,24 @@ const closing = (typed: string | null) => (typed === null ? undefined : ("close"
 
 const picks = (props: Props, s: ChoiceState, open: boolean): number[] => (props.multi || !open ? s.selected : []);
 
+// A plan with no @ToAssistant step tells the agent nothing, so there is nothing to confirm with Send: the pick is the answer.
+const appliesOnPick = (p: Props): boolean => {
+  const steps = (p.action as { steps?: { type: string }[] } | undefined)?.steps;
+  return !p.other && !!steps && !steps.some((step) => step.type === "continue_conversation");
+};
+
 const pick = (props: Props, s: ChoiceState, i: number, typed: string | null): Step => {
   const on = picks(props, s, typed !== null).includes(i);
-  if (props.multi) return { state: { ...s, cursor: i, selected: on ? s.selected.filter((x) => x !== i) : [...s.selected, i].sort((a, b) => a - b) } };
+  const now = appliesOnPick(props);
+  const answered = (selected: number[]): Step => ({
+    state: { ...s, cursor: i, selected },
+    emit: { kind: "choice", value: selected.map((x) => options(props)[x]!) },
+  });
+  if (props.multi) {
+    const selected = on ? s.selected.filter((x) => x !== i) : [...s.selected, i].sort((a, b) => a - b);
+    return now ? answered(selected) : { state: { ...s, cursor: i, selected } };
+  }
+  if (now) return on ? { state: { ...s, cursor: i } } : answered([i]);
   return { state: { ...s, cursor: i, selected: on ? [] : [i], other: "" }, field: closing(typed) };
 };
 
@@ -63,6 +78,7 @@ const choiceKeys: Interactive<ChoiceState> = {
         if (key.ch !== " ") return null;
         return onOther ? typeOther(props, s) : pick(props, s, s.cursor, typed);
       case "enter":
+        if (appliesOnPick(props)) return pick(props, s, s.cursor, typed);
         return onOther ? typeOther(props, s) : send(props, s, typed);
       default:
         return null;
@@ -93,7 +109,11 @@ export const Choice = pairtty(
       multi: z.boolean().optional().describe("allow several answers (default false)"),
       other: z.string().min(1).optional().describe('label of a last option the user answers by typing, e.g. "something else"'),
       value: reactive(z.string().or(z.array(z.string())).optional().describe("takes the answer on Send: the option picked, or the list when multi")),
-      action: action().optional().describe("runs on Send instead of sending you the answer; only its @ToAssistant steps reach you"),
+      action: action()
+        .optional()
+        .describe(
+          "runs on Send instead of sending you the answer; only its @ToAssistant steps reach you. With no @ToAssistant step and no other option, it runs as soon as an option is picked and no Send is drawn",
+        ),
     }),
     component: function Choice({ props, statementId }) {
       const { local, typing } = useRenderOpts();
@@ -117,20 +137,22 @@ export const Choice = pairtty(
           <Para text={props.question} style={{ bold: true }} prefix={[{ text: "? ", fg: "accent", bold: true }]} indent={[{ text: "  " }]} />
           {props.options.map((o, i) => row(i, o, listed.includes(i), `option:${i}`))}
           {props.other && row(props.options.length, s.other || props.other, otherOn, "other", { fg: "muted" })}
-          <Box gap={2}>
-            <Hit id={id} action="send">
-              <WithWidth width={SEND_W}>
-                <Para text="[Send]" style={BUTTON} />
+          {!appliesOnPick(props) && (
+            <Box gap={2}>
+              <Hit id={id} action="send">
+                <WithWidth width={SEND_W}>
+                  <Para text="[Send]" style={BUTTON} />
+                </WithWidth>
+              </Hit>
+              <WithWidth width={Math.max(1, width - SEND_W - 2)}>
+                {s.sent ? (
+                  <Para text={`✓ ${props.action ? "picked" : "sent"}: ${s.sent.join(", ")}`} style={{ fg: "green" }} />
+                ) : (
+                  <Para text={props.multi ? "click to toggle" : "click to pick"} style={{ fg: "muted", dim: true }} />
+                )}
               </WithWidth>
-            </Hit>
-            <WithWidth width={Math.max(1, width - SEND_W - 2)}>
-              {s.sent ? (
-                <Para text={`✓ ${props.action ? "picked" : "sent"}: ${s.sent.join(", ")}`} style={{ fg: "green" }} />
-              ) : (
-                <Para text={props.multi ? "click to toggle" : "click to pick"} style={{ fg: "muted", dim: true }} />
-              )}
-            </WithWidth>
-          </Box>
+            </Box>
+          )}
         </Box>
       );
     },
@@ -152,7 +174,11 @@ export const Input = pairtty(
       placeholder: z.string().optional().describe("hint shown in the empty field"),
       multiline: z.boolean().optional().describe("allow line breaks (Ctrl-J or paste); default false"),
       value: reactive(z.string().optional().describe("takes the typed text on Send")),
-      action: action().optional().describe("runs on Send instead of sending you the answer; only its @ToAssistant steps reach you"),
+      action: action()
+        .optional()
+        .describe(
+          "runs on Send instead of sending you the answer; only its @ToAssistant steps reach you. With no @ToAssistant step and no other option, it runs as soon as an option is picked and no Send is drawn",
+        ),
     }),
     component: function Input({ props, statementId }) {
       const { local } = useRenderOpts();
