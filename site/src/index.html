@@ -235,50 +235,17 @@
         <div class="body">
           <h3>npm</h3>
           <pre><code>npm install -g pairtty</code></pre>
-          <p>Node 18 or newer, at install time only. The package depends on one package per OS and CPU and runs the binary npm fetched for yours.</p>
           <h3>Homebrew</h3>
           <pre><code>brew install Shinyaigeek/tap/pairtty</code></pre>
-          <p>The formula downloads the release binary for your OS and CPU and checks it against the release's <code>.sha256</code> file.</p>
           <h3>install.sh</h3>
           <pre><code>curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh</code></pre>
-          <p>
-            The script downloads the release binary into <code>~/.local/bin</code> and checks it against the release's <code>.sha256</code> file. It is about 50
-            lines; read it first. <code>pairtty update</code> replaces a binary installed this way with the latest release, and for npm or Homebrew prints their
-            command instead.
-          </p>
+          <p>About 50 lines. It downloads the release binary into <code>~/.local/bin</code> and checks its <code>.sha256</code>.</p>
           <h3>Claude Code</h3>
           <pre><code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code></pre>
-          <p>The plugin brings the skill and the MCP server. It runs <code>pairtty mcp</code> from your <code>PATH</code>, so install the binary first.</p>
-        </div>
-      </section>
-
-      <section class="section frame" id="never" aria-labelledby="never-h">
-        <header>
-          <h2 id="never-h">By default, it never opens a pane on its own</h2>
-        </header>
-        <div class="body">
           <p>
-            By default pairtty never opens a pane, window or browser on its own. If no viewer is running, <code>pairtty show</code> stores the doc and says so.
-            The viewer shows it when you start one.
+            The plugin brings the skill and the MCP server. Codex, Gemini CLI, opencode and pi use <code>skills/pairtty/SKILL.md</code>: see
+            <a href="docs/agents/">Agents</a>.
           </p>
-          <pre><code>pairtty view                     # in the pane where you want to see things</code></pre>
-          <p>Inside herdr, tmux, zellij, WezTerm or kitty, the config file can have pairtty open the viewer in a new pane instead.</p>
-          <pre><code>[viewer]
-open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zellij", "wezterm", "kitty"</code></pre>
-          <p class="more"><a href="docs/config/">Config in the docs</a></p>
-        </div>
-      </section>
-
-      <section class="section frame" id="agents" aria-labelledby="agents-h">
-        <header>
-          <h2 id="agents-h">Other agents</h2>
-        </header>
-        <div class="body">
-          <p>
-            Codex, Gemini CLI, opencode and pi read Agent Skills, and use the same skill through the CLI. Copy or link <code>skills/pairtty</code> into the
-            agent's skills directory, for example <code>~/.agents/skills/pairtty</code>.
-          </p>
-          <p class="more"><a href="docs/agents/">Agents in the docs</a></p>
         </div>
       </section>
     </main>
