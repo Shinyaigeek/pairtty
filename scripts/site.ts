@@ -123,7 +123,7 @@ const LINK_RULES: { match: RegExp; to: (m: RegExpExecArray, prefix: string) => s
   { match: /^docs\/adr\/([^/]+)\.md$/, to: (m, prefix) => pageHref(`adr/${m[1]}`, prefix) },
   { match: /^CHANGELOG\.md$/, to: (_, prefix) => pageHref("changelog", prefix) },
   {
-    match: /^(?:(?:examples|packages|scripts|skills)\/.+|docs\/[^/]+\.md|install\.sh|LICENSE|THIRD_PARTY_LICENSES\.md|CONTRIBUTING\.md|SECURITY\.md)$/,
+    match: /^(?:(?:examples|packages|scripts|skills)\/.+|install\.sh|LICENSE|THIRD_PARTY_LICENSES\.md|CONTRIBUTING\.md|SECURITY\.md)$/,
     to: (m) => BLOB + m[0],
   },
 ];
