@@ -48,6 +48,11 @@ pick = Choice("Q?", ["a", "b"], null, null, $tab, Action([@ToAssistant("switched
     expect(r.sent).toEqual([{ message: "switched", context: { tab: "b", n: 0 } }]);
   });
 
+  test("a @ToAssistant context is read before the plan's own @Set steps run, as lang-core evaluates it when it draws", async () => {
+    const src = `$n = 1\nroot = Stack([go])\ngo = Choice("Go?", ["yes"], null, null, null, Action([@Set($n, 2), @ToAssistant("n", {n: $n})]))\n`;
+    expect(await runAction(src, {}, id("go"), "yes")).toEqual({ vars: { $n: 2 }, sent: [{ message: "n", context: { n: 1 } }], urls: [], problem: null });
+  });
+
   test("a multi Choice binds the list of picks, and an Input binds its text", async () => {
     const src = `$picks = []
 $name = ""

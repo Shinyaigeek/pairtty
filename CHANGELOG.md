@@ -4,6 +4,15 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- `Choice` and `Input` answer through OpenUI actions. Two last optional arguments, `value`, a `$variable` the answer goes into, and `action`, an `Action([...])` plan, run on Send in thesys' runtime, `@openuidev/lang-core/runtime`. `@Set` and `@Reset` change state and the viewer draws the doc again with it, so a `Choice` can switch tabs or filters without a round trip to the agent. Each `@ToAssistant` step sends the answer to the agent with `message`, `context` and `state` added to its feedback, and a plan without one sends nothing. `@OpenUrl` is copied and shown, not opened, and `@Run` stops the plan with a notice, since pairtty calls no tools. A `Choice` or `Input` without the new arguments sends the same feedback as before.
+- `examples/interactive.oui` switches its comparison between trade-offs and costs with a bound `Choice`.
+
+### Fixed
+
+- The viewer placed a statement, and the click targets of a `Choice`, where react-lang's first pass drew them, before the doc's `$variables` held their values. A doc whose layout depends on a `$variable` now takes clicks where it is drawn.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
