@@ -10,6 +10,7 @@ import { paint, type Painted } from "./paint.view.ts";
 import { imageBase64, imageFiles } from "@pairtty/ui/image.repository";
 import { deleteImage, transmit } from "@pairtty/ui/kitty.model";
 import { inputReader } from "./keys.model.ts";
+import { runAction } from "@pairtty/ui/action/action.usecase";
 import { statementSource } from "@pairtty/ui/lang/lang.model";
 import type { Doc } from "@pairtty/store/doc/doc.model";
 import type { FeedbackDraft } from "@pairtty/store/feedback/feedback.model";
@@ -64,6 +65,7 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
     pinned: pin !== null || listSessions().length > 0,
   });
   const sent = new Set<number>();
+  let acting = Promise.resolve();
   let trace = process.env.PAIRTTY_TRACE;
   let quitting = false;
 
@@ -94,6 +96,12 @@ export async function runViewer(pin: string | null, theme: ThemeSetting) {
       if (e.type === "quit") return quit(0);
       if (e.type === "copy") copyToClipboard(e.text);
       if (e.type === "emit") appendFeedback(ch, { ...e.feedback, ...about(state.doc, e.feedback), at: new Date().toISOString() });
+      if (e.type === "act")
+        // One answer at a time, each on the variables the one before left: two Sends can arrive in one read.
+        acting = acting.then(async () => {
+          const vars = state.doc?.id === e.docId ? state.vars : e.vars;
+          dispatch({ type: "acted", act: e, outcome: await runAction(e.source, vars, e.statementId, e.answer) });
+        });
       if (e.type === "switch") {
         ch = session(e.session);
         claimViewer(ch);

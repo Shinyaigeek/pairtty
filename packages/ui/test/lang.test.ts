@@ -180,6 +180,27 @@ test("a Query whose defaults read itself is an error, not a stack overflow", () 
   expect(errs(`root = Text(q.a)\nq = Query("t", {}, {a: q.a})`)).toBe("1: Text argument `text`: Invalid input: expected string, received undefined");
 });
 
+test("a Choice or Input takes a $variable to bind and an action plan", () => {
+  const src = `$tab = "a"
+$n = 0
+$name = ""
+root = Stack([pick, name])
+pick = Choice("Tab?", ["a", "b"], null, null, $tab, Action([@Set($n, $n + 1), @ToAssistant("picked", {tab: $tab})]))
+name = Input("Name?", null, null, $name, @ToAssistant("named"))`;
+  const r = check(src, { baseDir: ROOT });
+  if (!r.ok) throw new Error(formatErrors(r.errors));
+  expect(r.warnings).toEqual([]);
+  expect(check(`$picks = []\nroot = Stack([c])\nc = Choice("Q?", ["a", "b"], true, null, $picks)`, { baseDir: ROOT }).ok).toBe(true);
+});
+
+test("a Choice or Input refuses a value that is not a $variable, a binding of the wrong type, and an action that is not a plan", () => {
+  expect(errs(`root = Stack([c])\nc = Choice("Q?", ["a"], null, null, "a")`)).toBe("2: Choice argument `value`: expected a $variable, such as $answer");
+  expect(errs(`$n = 3\nroot = Stack([c])\nc = Input("Q?", null, null, $n)`)).toContain(
+    "3: Input argument `value`: Invalid input: expected string, received number",
+  );
+  expect(errs(`root = Stack([c])\nc = Choice("Q?", ["a"], null, null, null, "go")`)).toContain("2: Choice argument `action`");
+});
+
 test("a Choice or Input that is not a statement of its own is drawn with a warning that it cannot be answered", () => {
   const warned = (src: string) => {
     const r = check(src, { baseDir: ROOT });

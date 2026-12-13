@@ -5,6 +5,8 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./action/action.model": "./src/action/action.model.ts",
+    "./action/action.usecase": "./src/action/action.usecase.ts",
     "./config/config.model": "./src/config/config.model.ts",
     "./config/config.usecase": "./src/config/config.usecase.ts",
     "./expand.model": "./src/expand.model.ts",

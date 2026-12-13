@@ -13,12 +13,13 @@ function draw(source: string, width: number, opts: Opts, streaming: boolean): Dr
   const w = Math.max(1, Math.floor(width));
   const collector: Collector = { anchors: [], images: [], regions: [] };
   const drawing: Omit<Drawing, "layout"> = { errors: [], parsed: null, thrown: [] };
-  const full: RenderOpts = { images: false, local: () => undefined, typing: () => false, ...opts };
+  const full: RenderOpts = { images: false, local: () => undefined, typing: () => false, vars: {}, ...opts };
   const out = renderToString(
     <Provide opts={full} collector={collector} width={w} onThrow={streaming ? (t) => drawing.thrown.push(t) : null}>
       <Renderer
         response={source}
         library={library}
+        initialState={full.vars}
         isStreaming={streaming}
         onError={(es) => (drawing.errors = es)}
         onParseResult={(r) => (drawing.parsed = r)}
