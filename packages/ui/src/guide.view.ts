@@ -98,7 +98,8 @@ Syntax:
   @Set and @Reset change state, and the doc redraws. Only @ToAssistant("message", context) reaches you, as the
   answer's feedback with \`message\`, \`context\` and \`state\`; a plan without it, such as \`Action([])\`, sends you
   nothing. Tabs the user switches: \`tab = Choice("Show:", ["plan", "risks"], null, null, $tab, Action([]))\` and
-  \`body = $tab == "risks" ? risks : plan\`. @OpenUrl is shown, not opened. pairtty calls no tools: a Query keeps
+  \`body = $tab == "risks" ? risks : plan\`. Such a Choice with no other option acts on
+  each pick and draws no Send. @OpenUrl is shown, not opened. pairtty calls no tools: a Query keeps
   its defaults and @Run stops the plan.
 - Arguments are positional, in the order listed below. There are no named arguments: write
   \`Callout("Deploy done", "success")\`, not \`Callout("Deploy done", kind: "success")\`. Use null to skip an

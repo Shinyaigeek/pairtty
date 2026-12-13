@@ -4,7 +4,6 @@ crash is fine.
 ? Show:
 › (•) trade-offs
   ( ) costs
-[Send]  click to pick
 
 Redis                                    Postgres
 ─────                                    ────────

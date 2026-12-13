@@ -6,7 +6,7 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ### Added
 
-- `Choice` and `Input` answer through OpenUI actions. Two last optional arguments, `value`, a `$variable` the answer goes into, and `action`, an `Action([...])` plan, run on Send in thesys' runtime, `@openuidev/lang-core/runtime`. `@Set` and `@Reset` change state and the viewer draws the doc again with it, so a `Choice` can switch tabs or filters without a round trip to the agent. Each `@ToAssistant` step sends the answer to the agent with `message`, `context` and `state` added to its feedback, and a plan without one sends nothing. `@OpenUrl` is copied and shown, not opened, and `@Run` stops the plan with a notice, since pairtty calls no tools. A `Choice` or `Input` without the new arguments sends the same feedback as before.
+- `Choice` and `Input` answer through OpenUI actions. Two last optional arguments, `value`, a `$variable` the answer goes into, and `action`, an `Action([...])` plan, run on Send in thesys' runtime, `@openuidev/lang-core/runtime`. `@Set` and `@Reset` change state and the viewer draws the doc again with it, so a `Choice` can switch tabs or filters without a round trip to the agent. Each `@ToAssistant` step sends the answer to the agent with `message`, `context` and `state` added to its feedback, and a plan without one sends nothing. A `Choice` with such a plan and no other option runs it on each pick and draws no `[Send]`. `@OpenUrl` is copied and shown, not opened, and `@Run` stops the plan with a notice, since pairtty calls no tools. A `Choice` or `Input` without the new arguments sends the same feedback as before.
 - `examples/interactive.oui` switches its comparison between trade-offs and costs with a bound `Choice`.
 
 ### Fixed

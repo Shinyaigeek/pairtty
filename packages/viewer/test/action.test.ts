@@ -38,7 +38,7 @@ body = Text($tab == "overview" ? "The overview, seen " + $views : "The risks, se
 `;
 
 async function pickTab(s: State, option: string): Promise<{ state: State; effects: Effect[] }> {
-  return settle(click(click(s, `( ) ${option}`).state, "[Send]"));
+  return settle(click(s, `( ) ${option}`));
 }
 
 test("a bound Choice starts on its variable's option; a plan that only sets state redraws the doc and sends the agent nothing", async () => {
@@ -49,7 +49,8 @@ test("a bound Choice starts on its variable's option; a plan that only sets stat
   expect(r.effects).toEqual([]);
   expect(r.state.vars).toEqual({ $tab: "risks", $views: 1 });
   expect(screen(r.state)).toContain("The risks, seen 1");
-  expect(screen(r.state)).toContain("✓ picked: risks");
+  expect(screen(r.state)).toContain("(•) risks");
+  expect(screen(r.state)).not.toContain("[Send]");
   const back = await pickTab(r.state, "overview");
   expect(screen(back.state)).toContain("The overview, seen 2");
 });
@@ -91,9 +92,25 @@ count = Text("" + $done)
   expect(r.state.notice).toBe("sent B");
 });
 
+test("a multi Choice whose plan stays in the viewer applies each toggle, down to none picked", async () => {
+  const src = `$on = ["a"]
+root = Stack([pick, count])
+pick = Choice("Show:", ["a", "b"], true, null, $on, Action([]))
+count = Text("shown: " + @Count($on))
+`;
+  const both = await settle(click(shown(src), "[ ] b"));
+  expect(both.effects).toEqual([]);
+  expect(both.state.vars).toEqual({ $on: ["a", "b"] });
+  expect(screen(both.state)).toContain("shown: 2");
+  const one = await settle(click(both.state, "[x] a"));
+  const none = await settle(click(one.state, "[x] b"));
+  expect(none.state.vars).toEqual({ $on: [] });
+  expect(screen(none.state)).toContain("shown: 0");
+});
+
 test("@OpenUrl copies the link and says so, and opens nothing", async () => {
   const src = `root = Stack([go])\ngo = Choice("Open the docs?", ["yes"], null, null, null, Action([@OpenUrl("https://example.com/docs")]))\n`;
-  const r = await settle(click(click(shown(src), "( ) yes").state, "[Send]"));
+  const r = await settle(click(shown(src), "( ) yes"));
   expect(r.effects).toEqual([{ type: "copy", text: "https://example.com/docs" }]);
   expect(r.state.notice).toBe("link copied, pairtty opens none: https://example.com/docs");
 });

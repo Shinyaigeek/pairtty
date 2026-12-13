@@ -3,7 +3,6 @@ I need a store for session data: ~2k writes/s, 24h TTL, losing a few seconds on 
 ? Show:
 › (•) trade-offs
   ( ) costs
-[Send]  click to pick
 
 Redis                                                                            Postgres
 ─────                                                                            ────────
