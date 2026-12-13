@@ -11,7 +11,7 @@ type Drawing = { layout: Layout; errors: OpenUIError[]; parsed: ParseResult | nu
 
 function draw(source: string, width: number, opts: Opts, streaming: boolean): Drawing {
   const w = Math.max(1, Math.floor(width));
-  const collector: Collector = { anchors: [], images: [], regions: [] };
+  const collector: Collector = { anchors: [], images: [], regions: [], closed: false };
   const drawing: Omit<Drawing, "layout"> = { errors: [], parsed: null, thrown: [] };
   const full: RenderOpts = { images: false, local: () => undefined, typing: () => false, vars: {}, ...opts };
   const out = renderToString(

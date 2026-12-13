@@ -41,9 +41,10 @@ async function pickTab(s: State, option: string): Promise<{ state: State; effect
   return settle(click(click(s, `( ) ${option}`).state, "[Send]"));
 }
 
-test("a Choice whose plan only sets state redraws the doc with the new value and sends the agent nothing", async () => {
+test("a bound Choice starts on its variable's option; a plan that only sets state redraws the doc and sends the agent nothing", async () => {
   const s = shown(TABS);
   expect(screen(s)).toContain("The overview, seen 0");
+  expect(screen(s)).toContain("(•) overview");
   const r = await pickTab(s, "risks");
   expect(r.effects).toEqual([]);
   expect(r.state.vars).toEqual({ $tab: "risks", $views: 1 });

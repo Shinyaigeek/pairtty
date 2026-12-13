@@ -23,6 +23,11 @@ describe("runAction", () => {
     expect(r).toEqual({ vars: { $tab: "b", $n: 2 }, sent: [], urls: [], problem: null });
   });
 
+  test("an empty plan only binds, so the answer stays in the viewer", async () => {
+    const src = `$view = "plan"\nroot = Stack([v])\nv = Choice("Show:", ["plan", "risks"], null, null, $view, Action([]))\n`;
+    expect(await runAction(src, {}, id("v"), "risks")).toEqual({ vars: { $view: "risks" }, sent: [], urls: [], problem: null });
+  });
+
   test("the plan runs against the state it is given", async () => {
     const r = await runAction(tabs, { $tab: "b", $n: 5 }, id("pick"), "a");
     expect(r.vars).toEqual({ $tab: "a", $n: 6 });

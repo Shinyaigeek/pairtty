@@ -1,4 +1,4 @@
-import { createLibrary } from "@openuidev/react-lang";
+import { createLibrary, useStateField } from "@openuidev/react-lang";
 import type { ComponentRenderer } from "@openuidev/react-lang";
 import { Contained, StatementAnchor } from "./context.view.tsx";
 import { BarChart, LineChart, Sparkline } from "./components/charts.view.tsx";
@@ -45,16 +45,19 @@ export const registry: Record<string, PairttyComponent> = Object.fromEntries(COM
 
 export const DEFAULTS: Components = { from: "the defaults", enabled: new Set(COMPONENTS.map((c) => c.name)), defines: new Map() };
 
+// A bound `value` reaches the component and the viewer as what its $variable holds now, so a Choice starts on the option it is bound to.
 const anchored = (name: string, Inner: ComponentRenderer<any>): ComponentRenderer<any> =>
   function Statement(p) {
+    const bound = useStateField("value", p.props.value);
+    const props = bound.isReactive ? { ...p.props, value: bound.value ?? null } : p.props;
     return (
       <Contained component={name} statement={p.statementId}>
         {p.statementId ? (
-          <StatementAnchor id={p.statementId as StatementId} kind={name} props={p.props}>
-            <Inner {...p} />
+          <StatementAnchor id={p.statementId as StatementId} kind={name} props={props}>
+            <Inner {...p} props={props} />
           </StatementAnchor>
         ) : (
-          <Inner {...p} />
+          <Inner {...p} props={props} />
         )}
       </Contained>
     );

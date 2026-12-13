@@ -1,13 +1,18 @@
 // Interactive: Choice (with a typed other option), Input, plus comments on any block (click its 💬, or Tab to focus, then c)
+// `view` binds $view and runs an empty action, so picking a tab redraws `options` in the viewer and tells the agent nothing.
 title = "Pick a database"
-root = Stack([context, options, pick_db, extras, cache, ttl])
+$view = "trade-offs"
+root = Stack([context, view, options, pick_db, extras, cache, ttl])
 context = Text("I need a store for **session data**: ~2k writes/s, 24h TTL, losing a few seconds on crash is fine.")
-options = Compare(
+view = Choice("Show:", ["trade-offs", "costs"], null, null, $view, Action([]))
+options = $view == "costs" ? costs : tradeoffs
+tradeoffs = Compare(
   [
     ["Redis", ["TTL built in", "fast"], ["memory bound"]],
     ["Postgres", ["already running"], ["TTL needs a cron"]]
   ]
 )
+costs = Table(["Store", "Monthly", "Ops"], [["Redis", "$40 for a 2 GB node", "one more service"], ["Postgres", "$0, already paid for", "a cron for the TTL"]])
 pick_db = Choice("Which one should I wire up?", ["Redis", "Postgres", "Let me think"])
 extras = Choice("Also set up:", ["metrics", "alerts", "a runbook"], true)
 cache = Choice("Where should the cache run?", ["same host", "own host"], null, "somewhere else")
