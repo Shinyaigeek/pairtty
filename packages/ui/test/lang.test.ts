@@ -199,6 +199,9 @@ test("a Choice or Input refuses a value that is not a $variable, a binding of th
     "3: Input argument `value`: Invalid input: expected string, received number",
   );
   expect(errs(`root = Stack([c])\nc = Choice("Q?", ["a"], null, null, null, "go")`)).toContain("2: Choice argument `action`");
+  expect(errs(`root = Stack([c])\nc = Input("Q?", null, null, $name)`)).toBe(
+    '2: Input argument `value`: `$name` has no starting value; declare one, e.g. `$name = ""`',
+  );
 });
 
 test("a Choice or Input that is not a statement of its own is drawn with a warning that it cannot be answered", () => {

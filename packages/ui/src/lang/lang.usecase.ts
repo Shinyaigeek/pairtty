@@ -71,17 +71,19 @@ function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIEr
 const isPlan = (v: unknown) => typeof v === "object" && v !== null && Array.isArray((v as { steps?: unknown }).steps);
 
 // A `$binding` argument is checked as the value its variable holds, and an action plan lang-core built is taken as it is: zod's `action()` describes only the legacy `{ type }` objects.
-function checkable(el: ElementNode, store: Store): { props: Record<string, unknown>; unbound: string[] } {
+function checkable(el: ElementNode, store: Store): { props: Record<string, unknown>; problems: string[] } {
   const shape = (registry[el.typeName]!.props as z.ZodObject).shape;
-  const unbound: string[] = [];
+  const problems: string[] = [];
   const props: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(el.props)) {
     if (v == null || isPlan(v)) continue;
     if (!isReactiveSchema(shape[k])) props[k] = v;
-    else if (isReactiveAssign(v)) props[k] = store.get(v.target) ?? undefined;
-    else unbound.push(k);
+    else if (!isReactiveAssign(v)) problems.push(`\`${k}\`: expected a $variable, such as $answer`);
+    // The viewer tells a bound statement by the value it draws, so a variable that starts as null would pass for no binding.
+    else if (store.get(v.target) == null) problems.push(`\`${k}\`: \`${v.target}\` has no starting value; declare one, e.g. \`${v.target} = ""\``);
+    else props[k] = store.get(v.target);
   }
-  return { props, unbound };
+  return { props, problems };
 }
 
 const TRIAL_WIDTH = 80;
@@ -150,11 +152,11 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
 
   for (const { el, owner } of elements(tree.root)) {
     const c = registry[el.typeName]!;
-    const { props, unbound } = checkable(el, tree.store);
+    const { props, problems } = checkable(el, tree.store);
     const parsed = (c.props as z.ZodType).safeParse(props);
     const line = at(owner);
-    for (const k of unbound) errors.push({ line, message: `${el.typeName} argument \`${k}\`: expected a $variable, such as $answer` });
-    if (unbound.length) continue;
+    for (const p of problems) errors.push({ line, message: `${el.typeName} argument ${p}` });
+    if (problems.length) continue;
     if (!parsed.success) {
       for (const issue of parsed.error.issues) errors.push({ line, message: `${el.typeName} argument \`${issuePath(issue.path)}\`: ${issue.message}` });
       continue;

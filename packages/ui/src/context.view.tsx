@@ -4,7 +4,7 @@ import type { StatementId } from "@pairtty/store/doc/doc.model";
 import type { Collector, RenderOpts, Thrown } from "./render/render.model.ts";
 
 const Opts = createContext<RenderOpts | null>(null);
-const Collect = createContext<Collector>({ anchors: [], images: [], regions: [] });
+const Collect = createContext<Collector>({ anchors: [], images: [], regions: [], closed: false });
 const Width = createContext(80);
 type Report = (thrown: Thrown) => void;
 const Throws = createContext<Report | null>(null);
@@ -30,6 +30,13 @@ export function Provide({
   onThrow: Report | null;
   children: ReactNode;
 }) {
+  // renderToString unmounts the tree once it has drawn it, parents first: what the last pass placed is kept.
+  useLayoutEffect(
+    () => () => {
+      collector.closed = true;
+    },
+    [collector],
+  );
   return (
     <Opts.Provider value={opts}>
       <Collect.Provider value={collector}>
@@ -76,6 +83,22 @@ export function WithWidth({ width, children }: { width: number; children: ReactN
   );
 }
 
+type Collected = Omit<Collector, "closed">;
+
+// react-lang draws a program twice, the first time before its $variables hold their values, so what the first pass placed is taken back when the second replaces or drops it.
+function useCollect<K extends keyof Collected>(list: K, place: () => Collected[K][number] | null) {
+  const c = useContext(Collect);
+  useLayoutEffect(() => {
+    const item = place();
+    if (!item) return;
+    const items = c[list] as Collected[K][number][];
+    items.push(item);
+    return () => {
+      if (!c.closed) items.splice(items.indexOf(item), 1);
+    };
+  });
+}
+
 // Yoga's computed layout is valid only in layout effects.
 function origin(el: DOMElement): { top: number; left: number } {
   let top = 0;
@@ -89,13 +112,12 @@ function origin(el: DOMElement): { top: number; left: number } {
 
 export function StatementAnchor({ id, kind, props, children }: { id: StatementId; kind: string; props: Record<string, unknown>; children: ReactNode }) {
   const ref = useRef<DOMElement>(null);
-  const c = useContext(Collect);
-  useLayoutEffect(() => {
+  useCollect("anchors", () => {
     const el = ref.current;
-    if (!el?.yogaNode) return;
+    if (!el?.yogaNode) return null;
     const { top, left } = origin(el);
     const n = el.yogaNode;
-    c.anchors.push({ id, kind, props, start: top, end: top + n.getComputedHeight(), left, right: left + n.getComputedWidth() });
+    return { id, kind, props, start: top, end: top + n.getComputedHeight(), left, right: left + n.getComputedWidth() };
   });
   return (
     <Box ref={ref} flexDirection="column">
@@ -106,23 +128,21 @@ export function StatementAnchor({ id, kind, props, children }: { id: StatementId
 
 export function useImagePlacement(place: { id: number; path: string; cols: number; rows: number } | null) {
   const ref = useRef<DOMElement>(null);
-  const c = useContext(Collect);
-  useLayoutEffect(() => {
-    if (!place || !ref.current) return;
+  useCollect("images", () => {
+    if (!place || !ref.current) return null;
     const { top, left } = origin(ref.current);
-    c.images.push({ ...place, line: top, col: left });
+    return { ...place, line: top, col: left };
   });
   return ref;
 }
 
 export function Hit({ id, action, children }: { id: StatementId | undefined; action: string; children: ReactNode }) {
   const ref = useRef<DOMElement>(null);
-  const c = useContext(Collect);
-  useLayoutEffect(() => {
+  useCollect("regions", () => {
     const el = ref.current;
-    if (!id || !el?.yogaNode) return;
+    if (!id || !el?.yogaNode) return null;
     const { top, left } = origin(el);
-    c.regions.push({ id, action, start: top, end: top + el.yogaNode.getComputedHeight(), left, right: left + el.yogaNode.getComputedWidth() });
+    return { id, action, start: top, end: top + el.yogaNode.getComputedHeight(), left, right: left + el.yogaNode.getComputedWidth() };
   });
   return (
     <Box ref={ref} flexDirection="column" flexShrink={0} alignSelf="flex-start">

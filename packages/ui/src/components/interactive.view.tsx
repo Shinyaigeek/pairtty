@@ -40,8 +40,16 @@ const send = (props: Props, s: ChoiceState, typed: string | null): Step => {
   return { state: { ...s, selected: picked, other, sent: value }, emit: { kind: "choice", value }, field: closing(typed) };
 };
 
+const boundPicks = (p: Props): number[] => {
+  const bound = [p.value ?? []].flat();
+  return options(p).flatMap((o, i) => (bound.includes(o) ? [i] : []));
+};
+
 const choiceKeys: Interactive<ChoiceState> = {
-  init: () => ({ cursor: 0, selected: [], other: "", sent: null }),
+  init: (p) => {
+    const selected = boundPicks(p);
+    return { cursor: selected[0] ?? 0, selected, other: "", sent: null };
+  },
   hint: "↑↓ space Enter",
   key(props, s, key, typed) {
     const n = rows(props);
@@ -78,14 +86,14 @@ export const Choice = pairtty(
   defineComponent({
     name: "Choice",
     description:
-      "Question the user answers in the viewer by clicking options and Send (or Tab, arrows, space, Enter). The answer arrives as choice feedback with this statement's name; text typed into the other option arrives in `value` as typed. Give it its own statement.",
+      "Question the user answers in the viewer by clicking options and Send (or Tab, arrows, space, Enter). The answer arrives as choice feedback with this statement's name; text typed into the other option arrives in its `value` list as typed. Give it its own statement.",
     props: z.object({
       question: z.string().describe("what you are asking the user"),
       options: z.array(z.string()).min(1).describe("answers to pick from"),
       multi: z.boolean().optional().describe("allow several answers (default false)"),
       other: z.string().min(1).optional().describe('label of a last option the user answers by typing, e.g. "something else"'),
-      value: reactive(z.string().or(z.array(z.string())).optional().describe("$variable that takes the answer on Send: the option, or a list when multi")),
-      action: action().optional().describe("what Send does; without one the answer goes to the agent"),
+      value: reactive(z.string().or(z.array(z.string())).optional().describe("takes the answer on Send: the option picked, or the list when multi")),
+      action: action().optional().describe("runs on Send instead of sending you the answer; only its @ToAssistant steps reach you"),
     }),
     component: function Choice({ props, statementId }) {
       const { local, typing } = useRenderOpts();
@@ -143,8 +151,8 @@ export const Input = pairtty(
       question: z.string().describe("what you are asking the user"),
       placeholder: z.string().optional().describe("hint shown in the empty field"),
       multiline: z.boolean().optional().describe("allow line breaks (Ctrl-J or paste); default false"),
-      value: reactive(z.string().optional().describe("$variable that takes the typed text on Send")),
-      action: action().optional().describe("what Send does; without one the answer goes to the agent"),
+      value: reactive(z.string().optional().describe("takes the typed text on Send")),
+      action: action().optional().describe("runs on Send instead of sending you the answer; only its @ToAssistant steps reach you"),
     }),
     component: function Input({ props, statementId }) {
       const { local } = useRenderOpts();

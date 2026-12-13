@@ -92,6 +92,24 @@ test("Choice reports a click target per option and one for its send button", () 
   expect(stripAnsi(out.lines[7]!)).toStartWith("[Send]");
 });
 
+test("statements report where the drawn doc has them, not where a pass before the $variables held their values put them", () => {
+  const src = `$v = "long"
+$name = "Ada"
+root = Stack([shown, ask, after])
+shown = $v == "long" ? long : short
+long = Text("one two three four five six seven")
+short = Text("one")
+ask = Input("Name?", null, null, $name)
+after = Choice("Q?", ["a", "b"])`;
+  const out = renderDoc(src, 20, { baseDir: ROOT, files: imageFiles });
+  const line = (n: number) => stripAnsi(out.lines[n]!);
+  expect(out.anchors.map((a): string => a.id)).toEqual(["root", "ask", "after"]);
+  const ask = out.anchors.find((a) => a.id === "ask")!;
+  expect(line(ask.start)).toContain("Name?");
+  expect(ask.props.value).toBe("Ada");
+  expect(out.regions.filter((r) => r.id === "after").map((r) => line(r.start).trim())).toEqual(["› ( ) a", "( ) b", "[Send]  click to"]);
+});
+
 test("renderDoc throws what react-lang reports for a program check would reject", () => {
   expect(() => renderDoc(`root = Stack([Heading(1)])`, 40, { baseDir: ROOT, files: imageFiles })).toThrow('field "/text" expects string but got number');
 });

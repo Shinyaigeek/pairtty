@@ -20,7 +20,7 @@ export type RenderOpts = {
   onOverflow?: (line: string, width: number) => void;
 };
 
-export type Collector = { anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
+export type Collector = { anchors: Anchor[]; images: ImagePlacement[]; regions: Region[]; closed: boolean };
 
 export type Layout = { lines: string[]; anchors: Anchor[]; images: ImagePlacement[]; regions: Region[] };
 
