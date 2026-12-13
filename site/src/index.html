@@ -36,7 +36,7 @@
           <div class="install-row">
             <div class="cmd gutter"><span class="ps" aria-hidden="true">$</span><code id="install-cmd">npm install -g pairtty</code></div>
             <p class="install-note">
-              Linux or macOS, x64 or arm64. Also <a href="#install">Homebrew, the release binary or <code>install.sh</code></a
+              Linux or macOS, x64 or arm64. Also <a href="#install">Homebrew or <code>install.sh</code></a
               >. Then <code>pairtty view</code> in a pane you open, and in Claude Code <code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code>.
             </p>
           </div>
@@ -239,24 +239,16 @@
           <h3>Homebrew</h3>
           <pre><code>brew install Shinyaigeek/tap/pairtty</code></pre>
           <p>The formula downloads the release binary for your OS and CPU and checks it against the release's <code>.sha256</code> file.</p>
-          <h3>From the GitHub Release</h3>
-          <pre><code>sha256sum -c pairtty-linux-x64.sha256         # shasum -a 256 -c on macOS
-install -m 755 pairtty-linux-x64 ~/.local/bin/pairtty</code></pre>
-          <p>Download <code>pairtty-&lt;os&gt;-&lt;arch&gt;</code> and its <code>.sha256</code> from the latest release and check it yourself.</p>
           <h3>install.sh</h3>
           <pre><code>curl -fsSL https://raw.githubusercontent.com/Shinyaigeek/pairtty/main/install.sh | sh</code></pre>
           <p>
-            The script does the previous section for you, into <code>~/.local/bin</code>. It is about 50 lines; read it first.
-            <code>pairtty update</code> replaces a binary installed this way with the latest release, and for npm or Homebrew prints their command instead.
+            The script downloads the release binary into <code>~/.local/bin</code> and checks it against the release's <code>.sha256</code> file. It is about 50
+            lines; read it first. <code>pairtty update</code> replaces a binary installed this way with the latest release, and for npm or Homebrew prints their
+            command instead.
           </p>
           <h3>Claude Code</h3>
           <pre><code>/plugin install pairtty --marketplace Shinyaigeek/pairtty</code></pre>
           <p>The plugin brings the skill and the MCP server. It runs <code>pairtty mcp</code> from your <code>PATH</code>, so install the binary first.</p>
-          <h3>From source</h3>
-          <p>Requires Bun 1.4.5 or newer.</p>
-          <pre><code>bun install
-bun run build                  # writes dist/pairtty
-ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty</code></pre>
         </div>
       </section>
 
@@ -274,33 +266,6 @@ ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty</code></pre>
           <pre><code>[viewer]
 open = "pane" # "never" (the default), "pane", or one of "herdr", "tmux", "zellij", "wezterm", "kitty"</code></pre>
           <p class="more"><a href="docs/config/">Config in the docs</a></p>
-        </div>
-      </section>
-
-      <section class="section frame" id="numbers" aria-labelledby="numbers-h">
-        <header>
-          <h2 id="numbers-h">What it costs</h2>
-          <p>The price of React and Yoga is startup and memory.</p>
-        </header>
-        <div class="body">
-          <dl class="numbers">
-            <div>
-              <dt>81<small> ms</small></dt>
-              <dd>from process start to the viewer's first frame, median (88.2 ms p90)</dd>
-            </div>
-            <div>
-              <dt>121<small> MB</small></dt>
-              <dd>viewer RSS after first paint</dd>
-            </div>
-            <div>
-              <dt>112<small> MB</small></dt>
-              <dd>binary size, because the Bun runtime is inside it</dd>
-            </div>
-          </dl>
-          <p class="fine">
-            Measured on a 16-core Linux box with <code>bun scripts/bench.ts</code>: 10 viewer starts in a 120x40 tmux pane rendering
-            <code>examples/structured.oui</code>, images off. For scale, <code>bun -e 1</code> takes about 10 ms and an idle Bun process holds 31 MB.
-          </p>
         </div>
       </section>
 

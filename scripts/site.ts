@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { Marked } from "marked";
 
-export type NavGroup = "Start" | "Use" | "Language" | "Extend" | "Internals" | "Project";
+export type NavGroup = "Start" | "Use" | "Language" | "Project";
 export type Source = { file: "README.md" | "CHANGELOG.md" | `docs/adr/${string}` };
 export type Section = { title: string; slug: string; markdown: string };
 export type Page = { slug: string; title: string; group: NavGroup; html: string; source: Source };
@@ -11,20 +11,14 @@ type Entry = { heading: string; slug: string; group: NavGroup; liftedFrom?: stri
 
 export const REGISTRY: readonly Entry[] = [
   { heading: "Install", slug: "install", group: "Start" },
+  { heading: "Agents", slug: "agents", group: "Start" },
   { heading: "Use", slug: "use", group: "Use" },
   { heading: "Viewer: mouse and keys", slug: "viewer", group: "Use", liftedFrom: "use" },
+  { heading: "Feedback", slug: "feedback", group: "Use" },
+  { heading: "Config", slug: "config", group: "Use" },
+  { heading: "Limits", slug: "limits", group: "Use" },
   { heading: "OpenUI Lang", slug: "openui-lang", group: "Language" },
   { heading: "OpenUI conformance", slug: "conformance", group: "Language" },
-  { heading: "Adding a component", slug: "adding-a-component", group: "Extend" },
-  { heading: "Feedback", slug: "feedback", group: "Use" },
-  { heading: "Config", slug: "config", group: "Extend" },
-  { heading: "Agents", slug: "agents", group: "Start" },
-  { heading: "Images", slug: "images", group: "Internals" },
-  { heading: "How react-lang reaches Ink", slug: "internals", group: "Internals" },
-  { heading: "Numbers", slug: "numbers", group: "Internals" },
-  { heading: "Development", slug: "development", group: "Project" },
-  { heading: "Packages", slug: "packages", group: "Project", liftedFrom: "development" },
-  { heading: "Limits", slug: "limits", group: "Internals" },
   { heading: "Contributing", slug: "contributing", group: "Project" },
   { heading: "License", slug: "license", group: "Project" },
 ];
@@ -129,7 +123,7 @@ const LINK_RULES: { match: RegExp; to: (m: RegExpExecArray, prefix: string) => s
   { match: /^docs\/adr\/([^/]+)\.md$/, to: (m, prefix) => pageHref(`adr/${m[1]}`, prefix) },
   { match: /^CHANGELOG\.md$/, to: (_, prefix) => pageHref("changelog", prefix) },
   {
-    match: /^(?:(?:examples|packages|scripts|skills)\/.+|install\.sh|LICENSE|THIRD_PARTY_LICENSES\.md|CONTRIBUTING\.md|SECURITY\.md)$/,
+    match: /^(?:(?:examples|packages|scripts|skills)\/.+|docs\/[^/]+\.md|install\.sh|LICENSE|THIRD_PARTY_LICENSES\.md|CONTRIBUTING\.md|SECURITY\.md)$/,
     to: (m) => BLOB + m[0],
   },
 ];
@@ -153,7 +147,7 @@ export function rewriteLink(url: string, { prefix, ownIds, anchors }: LinkContex
 
 const ROOT = join(import.meta.dir, "..");
 const EDIT = "https://github.com/Shinyaigeek/pairtty/edit/main/";
-const GROUPS: readonly NavGroup[] = ["Start", "Use", "Language", "Extend", "Internals", "Project"];
+const GROUPS: readonly NavGroup[] = ["Start", "Use", "Language", "Project"];
 const SHELL = "docs-shell.html";
 
 type Rendered = Page & { ids: string[] };

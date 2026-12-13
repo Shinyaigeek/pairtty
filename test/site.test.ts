@@ -72,7 +72,6 @@ describe("the built site", () => {
     expect(/<(h[12])[^>]*>([^<]*)<\/\1>/.exec(viewer)?.[2]).toBe("Viewer: mouse and keys");
     expect(viewer).toContain("Top / bottom");
     expect(read("docs/use/index.html")).not.toContain("Top / bottom");
-    expect(/<(h[12])[^>]*>([^<]*)<\/\1>/.exec(read("docs/packages/index.html"))?.[2]).toBe("Packages");
   });
 
   test("a build replaces what was in the output directory", () => {
@@ -115,7 +114,7 @@ describe("README to pages", () => {
 
   test("a registry heading missing from the README fails the build", () => {
     expect(() => splitReadme(README.replace("\n## Limits\n", "\n## Limitations\n"))).toThrow(/Limits/);
-    expect(() => splitReadme(README.replace("### Packages", "### Package layout"))).toThrow(/Packages/);
+    expect(() => splitReadme(README.replace("### Viewer: mouse and keys", "### Keys"))).toThrow(/Viewer: mouse and keys/);
   });
 
   test("a ## inside a fenced block is not a heading", () => {
