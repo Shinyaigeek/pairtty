@@ -8,11 +8,32 @@ You type on the left, in your agent. The agent draws on the right, in `pairtty v
 
 The same content, one page per section, is at [shinyaigeek.github.io/pairtty](https://shinyaigeek.github.io/pairtty/).
 
+## Try it
+
+You need no agent to see it work. Install the binary, then use two panes:
+
+```sh
+npm install -g pairtty         # or Homebrew or install.sh: see Install
+pairtty view                   # pane 1: the viewer
+echo 'root = Choice("Ship it?", ["Yes", "Wait"])' | pairtty show   # pane 2: draw a question
+pairtty feedback --wait        # pane 2: waits for your answer
+```
+
+Click `Yes` and then `[Send]` in the viewer, or press Tab and Enter. `feedback` prints the answer as one line of JSON:
+
+```
+{"docId":"0mxlbslmk-000000eazb","statementId":"root","kind":"choice","value":["Yes"],"statement":"root = Choice(\"Ship it?\", [\"Yes\", \"Wait\"])","at":"2026-12-13T04:10:27.785Z"}
+```
+
+An agent does the same three things: it writes a program, pairtty draws it, and the agent reads what you clicked. [Agents](#agents) says how to give your agent the skill. In a checkout of this repository, `pairtty show examples/diagram.oui` draws a larger doc.
+
+By default pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one. Inside herdr, tmux, zellij, WezTerm or kitty, the [config file](#config) can have pairtty open the viewer in a new pane instead.
+
+## Built on OpenUI
+
 The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI defines for generative UI. pairtty validates it, and `pairtty view`, running in a pane you opened, draws it with thesys' own `@openuidev/react-lang` `Renderer`. Every component is a react-lang `defineComponent` whose renderer is an [Ink](https://github.com/vadimdemedes/ink) (React for the terminal) component, so a new component is one React component. There is no pairtty DSL.
 
 The price of React and Yoga is startup and memory: the compiled viewer paints its first frame about 81 ms after it starts and holds about 121 MB. See [Numbers](#numbers).
-
-By default pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one. Inside herdr, tmux, zellij, WezTerm or kitty, the [config file](#config) can have pairtty open the viewer in a new pane instead.
 
 ## Install
 
@@ -75,7 +96,7 @@ ln -s "$PWD/dist/pairtty" ~/.local/bin/pairtty
 
 ## Agents
 
-The binary alone draws nothing: an agent uses pairtty when it has the pairtty skill, which tells it when to draw and how. In Claude Code, install the plugin. It brings the skill and the MCP server:
+An agent uses pairtty when it has the pairtty skill, which tells it when to draw and how. In Claude Code, install the plugin. It brings the skill and the MCP server:
 
 ```
 /plugin install pairtty --marketplace Shinyaigeek/pairtty
