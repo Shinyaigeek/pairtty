@@ -8,7 +8,7 @@ You type on the left, in your agent. The agent draws on the right, in `pairtty v
 
 The same content, one page per section, is at [shinyaigeek.github.io/pairtty](https://shinyaigeek.github.io/pairtty/).
 
-## Try it
+### Try it
 
 You need no agent to see it work. Install the binary, then use two panes:
 
@@ -29,7 +29,7 @@ An agent does the same three things: it writes a program, pairtty draws it, and 
 
 By default pairtty never opens a pane, window or browser on its own. If no viewer is running, `pairtty show` stores the doc and says so. The viewer shows it when you start one. Inside herdr, tmux, zellij, WezTerm or kitty, the [config file](#config) can have pairtty open the viewer in a new pane instead.
 
-## Built on OpenUI
+### Built on OpenUI
 
 The agent writes [OpenUI Lang](https://openui.com), the language thesys' OpenUI defines for generative UI. pairtty validates it, and `pairtty view`, running in a pane you opened, draws it with thesys' own `@openuidev/react-lang` `Renderer`. Every component is a react-lang `defineComponent` whose renderer is an [Ink](https://github.com/vadimdemedes/ink) (React for the terminal) component, so a new component is one React component. There is no pairtty DSL.
 
