@@ -4,6 +4,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
 ### Added
 
 - `Choice` and `Input` answer through OpenUI actions. Two last optional arguments, `value`, a `$variable` the answer goes into, and `action`, an `Action([...])` plan, run on Send in thesys' runtime, `@openuidev/lang-core/runtime`. `@Set` and `@Reset` change state and the viewer draws the doc again with it, so a `Choice` can switch tabs or filters without a round trip to the agent. Each `@ToAssistant` step sends the answer to the agent with `message`, `context` and `state` added to its feedback, and a plan without one sends nothing. A `Choice` with such a plan and no other option runs it on each pick and draws no `[Send]`. `@OpenUrl` is copied and shown, not opened, and `@Run` stops the plan with a notice, since pairtty calls no tools. A `Choice` or `Input` without the new arguments sends the same feedback as before.
@@ -71,7 +73,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - The README lists four ways to install, npm, Homebrew, the release binary checked by hand, and `install.sh`, and `pairtty update` prints the package manager's own command for a binary npm or Homebrew installed instead of replacing it.
 - `pairtty licenses` prints the licenses of pairtty, the Bun runtime and the npm packages built into the binary. The same text, `THIRD_PARTY_LICENSES.md`, ships with each GitHub Release and in every npm package, which now carry pairtty's LICENSE too.
 
-[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.0...v0.1.1
