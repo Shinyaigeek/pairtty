@@ -54,13 +54,13 @@ export function view(s: State): View | null {
   if (!s.doc) return null;
   const typing = new Set(Object.values(s.drafts).flatMap((d) => (d.target.kind === "input" ? [d.target.id] : [])));
   // A string, so typing into a field that is already open keeps the memo.
-  const key = [s.doc, contentWidth(s), s.local, s.images, [...typing].sort().join("\n")];
+  const key = [s.doc, contentWidth(s), s.local, s.vars, s.images, [...typing].sort().join("\n")];
   if (memo && memo.key.every((k, i) => k === key[i])) return memo.view;
   const local = s.local;
   let layout: Layout;
   // The only call into the renderer: a doc show never checked, or a component bug, is drawn as an error instead of ending the viewer.
   try {
-    layout = drawn(s.doc, contentWidth(s), { files: s.files, images: s.images, local: (id) => local[id], typing: (id) => typing.has(id) });
+    layout = drawn(s.doc, contentWidth(s), { files: s.files, images: s.images, local: (id) => local[id], vars: s.vars, typing: (id) => typing.has(id) });
   } catch (e) {
     layout = failure(e, contentWidth(s));
   }

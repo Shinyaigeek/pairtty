@@ -1,4 +1,4 @@
-import { defineComponent } from "@openuidev/react-lang";
+import { action, defineComponent, reactive } from "@openuidev/react-lang";
 import { Box } from "ink";
 import { z } from "zod";
 import { Hit, useRenderOpts, useWidth, WithWidth } from "../context.view.tsx";
@@ -84,6 +84,8 @@ export const Choice = pairtty(
       options: z.array(z.string()).min(1).describe("answers to pick from"),
       multi: z.boolean().optional().describe("allow several answers (default false)"),
       other: z.string().min(1).optional().describe('label of a last option the user answers by typing, e.g. "something else"'),
+      value: reactive(z.string().or(z.array(z.string())).optional().describe("$variable that takes the answer on Send: the option, or a list when multi")),
+      action: action().optional().describe("what Send does; without one the answer goes to the agent"),
     }),
     component: function Choice({ props, statementId }) {
       const { local, typing } = useRenderOpts();
@@ -115,7 +117,7 @@ export const Choice = pairtty(
             </Hit>
             <WithWidth width={Math.max(1, width - SEND_W - 2)}>
               {s.sent ? (
-                <Para text={`✓ sent: ${s.sent.join(", ")}`} style={{ fg: "green" }} />
+                <Para text={`✓ ${props.action ? "picked" : "sent"}: ${s.sent.join(", ")}`} style={{ fg: "green" }} />
               ) : (
                 <Para text={props.multi ? "click to toggle" : "click to pick"} style={{ fg: "muted", dim: true }} />
               )}
@@ -141,6 +143,8 @@ export const Input = pairtty(
       question: z.string().describe("what you are asking the user"),
       placeholder: z.string().optional().describe("hint shown in the empty field"),
       multiline: z.boolean().optional().describe("allow line breaks (Ctrl-J or paste); default false"),
+      value: reactive(z.string().optional().describe("$variable that takes the typed text on Send")),
+      action: action().optional().describe("what Send does; without one the answer goes to the agent"),
     }),
     component: function Input({ props, statementId }) {
       const { local } = useRenderOpts();
@@ -151,7 +155,7 @@ export const Input = pairtty(
           <Para text={props.question} style={{ bold: true }} prefix={[{ text: "? ", fg: "accent", bold: true }]} indent={[{ text: "  " }]} />
           {sent !== null && (
             <Hit id={id} action="edit">
-              <Para text={`✓ sent: ${sent.replace(/\n/g, " ⏎ ")}`} style={{ fg: "green" }} indent={[{ text: "  " }]} />
+              <Para text={`✓ ${props.action ? "entered" : "sent"}: ${sent.replace(/\n/g, " ⏎ ")}`} style={{ fg: "green" }} indent={[{ text: "  " }]} />
             </Hit>
           )}
         </Box>

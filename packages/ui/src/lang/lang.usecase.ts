@@ -3,11 +3,14 @@ import {
   createStore,
   evaluate,
   evaluateRoot,
+  isReactiveAssign,
+  isReactiveSchema,
   type ElementNode,
   type EvaluationContext,
   type Library,
   type OpenUIError,
   type ParseResult,
+  type Store,
 } from "@openuidev/lang-core";
 import type { z } from "zod";
 import type { Components } from "../config/config.model.ts";
@@ -39,8 +42,8 @@ function elements(root: ElementNode): { el: ElementNode; owner: string | undefin
   return out;
 }
 
-// Arguments are checked as the values the viewer will draw: state at its defaults, a query at its defaults, a mutation idle. The viewer calls no tools, so these are also the values it keeps.
-function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIError[] } {
+// Arguments are checked as the values the viewer draws first: state at its defaults, a query at its defaults, a mutation idle. The viewer calls no tools, so a query and a mutation keep them.
+function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIError[]; store: Store } {
   const store = createStore();
   const resolving = new Set<string>();
   store.initialize(r.stateDeclarations ?? {}, {});
@@ -62,7 +65,23 @@ function evaluated(r: ParseResult): { root: ElementNode | null; errors: OpenUIEr
   };
   const errors: OpenUIError[] = [];
   const root = evaluateRoot(r, { ctx, library: library as unknown as Library, store, errors });
-  return { root, errors };
+  return { root, errors, store };
+}
+
+const isPlan = (v: unknown) => typeof v === "object" && v !== null && Array.isArray((v as { steps?: unknown }).steps);
+
+// A `$binding` argument is checked as the value its variable holds, and an action plan lang-core built is taken as it is: zod's `action()` describes only the legacy `{ type }` objects.
+function checkable(el: ElementNode, store: Store): { props: Record<string, unknown>; unbound: string[] } {
+  const shape = (registry[el.typeName]!.props as z.ZodObject).shape;
+  const unbound: string[] = [];
+  const props: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(el.props)) {
+    if (v == null || isPlan(v)) continue;
+    if (!isReactiveSchema(shape[k])) props[k] = v;
+    else if (isReactiveAssign(v)) props[k] = store.get(v.target) ?? undefined;
+    else unbound.push(k);
+  }
+  return { props, unbound };
 }
 
 const TRIAL_WIDTH = 80;
@@ -131,9 +150,11 @@ export function check(src: string, opts: { baseDir: string; components?: Compone
 
   for (const { el, owner } of elements(tree.root)) {
     const c = registry[el.typeName]!;
-    const props = Object.fromEntries(Object.entries(el.props).filter(([, v]) => v != null));
+    const { props, unbound } = checkable(el, tree.store);
     const parsed = (c.props as z.ZodType).safeParse(props);
     const line = at(owner);
+    for (const k of unbound) errors.push({ line, message: `${el.typeName} argument \`${k}\`: expected a $variable, such as $answer` });
+    if (unbound.length) continue;
     if (!parsed.success) {
       for (const issue of parsed.error.issues) errors.push({ line, message: `${el.typeName} argument \`${issuePath(issue.path)}\`: ${issue.message}` });
       continue;

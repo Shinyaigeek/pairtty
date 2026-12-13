@@ -1,4 +1,5 @@
 import type { StatementId } from "@pairtty/store/doc/doc.model";
+import type { Vars } from "../action/action.model.ts";
 
 export type CellPx = { w: number; h: number };
 
@@ -13,6 +14,8 @@ export type RenderOpts = {
   files: ImageFiles;
   images: CellPx | false;
   local: (id: StatementId) => unknown;
+  /** The doc's `$` variables as its actions left them; empty draws every one at its declared value. */
+  vars: Vars;
   typing: (id: StatementId) => boolean;
   onOverflow?: (line: string, width: number) => void;
 };

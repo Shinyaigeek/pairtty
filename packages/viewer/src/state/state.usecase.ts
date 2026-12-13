@@ -10,10 +10,23 @@ import type { Key } from "@pairtty/ui/library.model";
 import type { Mouse } from "../keys.model.ts";
 import { empty, focusedText, pointAt, selectedText } from "../select.view.ts";
 import { contentWidth, display, FIELD_LEFT, FIELD_TOP, fields, GUTTER, view, viewHeight } from "../doc.view.ts";
-import { fieldKey, type Draft, type Effect, type Event, type FieldKey, type Mode, type State, type Target } from "./state.model.ts";
+import { answerText, type Answer, type Outcome, type Vars } from "@pairtty/ui/action/action.model";
+import { statementSource } from "@pairtty/ui/lang/lang.model";
+import { fieldKey, type Act, type Answered, type Draft, type Effect, type Event, type FieldKey, type Mode, type State, type Target } from "./state.model.ts";
 
 const IDLE: Mode = { kind: "idle" };
-const FRESH = { scroll: 0, focus: null, hover: null, drafts: {}, active: null, local: {}, commented: [], selection: null, mode: IDLE } satisfies Partial<State>;
+const FRESH = {
+  scroll: 0,
+  focus: null,
+  hover: null,
+  drafts: {},
+  active: null,
+  local: {},
+  vars: {},
+  commented: [],
+  selection: null,
+  mode: IDLE,
+} satisfies Partial<State>;
 
 type Result = { state: State; effects: Effect[] };
 const done = (state: State, ...effects: Effect[]): Result => ({ state, effects });
@@ -67,6 +80,14 @@ function enterDoc(s: State, doc: Doc): State {
 
 // The probe render and a replace that keeps no answers share this object, so `view`'s memo renders the new doc once.
 const NO_LOCAL: State["local"] = {};
+const NO_VARS: Vars = {};
+
+// A variable keeps what the user's actions gave it while the new doc declares it as the old one did. A changed declaration is the agent starting it over.
+function keptVars(before: string, after: string, vars: Vars): Vars {
+  const kept = Object.keys(vars).filter((k) => statementSource(before, k) === statementSource(after, k));
+  if (kept.length === Object.keys(vars).length) return vars;
+  return kept.length ? Object.fromEntries(kept.map((k) => [k, vars[k]])) : NO_VARS;
+}
 
 const atEnd = (s: State) => s.scroll + viewHeight(s) >= display(s).rows.length;
 
@@ -101,7 +122,8 @@ function replaceDoc(s: State, doc: Doc): State {
   const held = holdScroll(s, !!(old.streaming || doc.streaming));
   // The new doc is probed with no interactive state: a statement that changed kind under its id would render state of the wrong shape.
   const before = new Map(view(s)!.layout.anchors.map((a) => [a.id as string, a]));
-  const after = new Map(view({ ...s, doc, local: NO_LOCAL })!.layout.anchors.map((a) => [a.id as string, a]));
+  const vars = keptVars(old.source, doc.source, s.vars);
+  const after = new Map(view({ ...s, doc, local: NO_LOCAL, vars })!.layout.anchors.map((a) => [a.id as string, a]));
   const drawnUnchanged = (id: string) => {
     const a = after.get(id);
     const b = before.get(id);
@@ -109,7 +131,7 @@ function replaceDoc(s: State, doc: Doc): State {
   };
   const kept = Object.keys(s.local).filter(drawnUnchanged);
   const local = !kept.length ? NO_LOCAL : kept.length === Object.keys(s.local).length ? s.local : Object.fromEntries(kept.map((id) => [id, s.local[id]]));
-  const next = { ...s, doc, local };
+  const next = { ...s, doc, local, vars };
   const drafts = liveDrafts(next, s.drafts);
   const t = held({
     ...next,
@@ -290,11 +312,32 @@ function submit(s: State, key: FieldKey): Result {
         { type: "emit", feedback: { docId, statementId: target.id, kind: "comment", text } },
       );
     case "input":
-      return done(clampScroll({ ...closed, local: { ...s.local, [target.id]: { sent: text } satisfies FieldState }, notice: `answer sent for ${target.id}` }), {
-        type: "emit",
-        feedback: { docId, statementId: target.id, kind: "input", text },
-      });
+      return answer(
+        s,
+        clampScroll({ ...closed, local: { ...s.local, [target.id]: { sent: text } satisfies FieldState }, notice: `answer sent for ${target.id}` }),
+        text,
+        { docId, statementId: target.id, kind: "input", text },
+      );
   }
+}
+
+function answer(s: State, next: State, value: Answer, feedback: Answered): Result {
+  const props = view(s)?.focusables.find((f) => f.id === feedback.statementId)?.props ?? {};
+  const acts = props.action != null || props.value != null;
+  const act: Act = { type: "act", docId: s.doc!.id, source: s.doc!.source, statementId: feedback.statementId, answer: value, vars: s.vars, acts, feedback };
+  return done(acts ? { ...next, notice: null } : next, act);
+}
+
+function acted(s: State, act: Act, o: Outcome): Result {
+  const here = s.doc?.id === act.docId;
+  const state = act.acts && Object.keys(o.vars).length ? { state: o.vars } : {};
+  const emits: Effect[] = o.sent.map((sent) => ({ type: "emit", feedback: act.acts ? { ...act.feedback, ...sent, ...state } : act.feedback }));
+  const copies: Effect[] = o.urls.map((text) => ({ type: "copy", text }));
+  const told = o.sent.find((x) => x.message !== undefined)?.message;
+  const url = o.urls.at(-1);
+  const notice = o.problem ?? (url !== undefined ? `link copied, pairtty opens none: ${url}` : told !== undefined ? `sent "${told}"` : s.notice);
+  // Without an action or a binding the plan cannot change a variable, so keeping the same object spares a redraw.
+  return done({ ...s, vars: here && act.acts ? o.vars : s.vars, notice }, ...emits, ...copies);
 }
 
 function setEditor(s: State, key: FieldKey, editor: Editor): State {
@@ -357,6 +400,8 @@ export function reduce(s: State, ev: Event): Result {
       return paste(s.selection ? { ...s, selection: null } : s, ev.text);
     case "mouse":
       return mouse(s, ev.mouse);
+    case "acted":
+      return acted(s, ev.act, ev.outcome);
   }
 }
 
@@ -402,7 +447,8 @@ function interact(
   if (r.field === "close") next = close(next, fieldKey(target));
   else if (r.field) next = open(next, target, r.field.open);
   if (!r.emit) return done(next);
-  return done({ ...next, notice: `sent ${r.emit.value.join(", ")}` }, { type: "emit", feedback: { docId: s.doc.id, statementId: id, ...r.emit } });
+  const value = a.props.multi ? r.emit.value : r.emit.value[0]!;
+  return answer(s, { ...next, notice: `sent ${answerText(r.emit.value)}` }, value, { docId: s.doc.id, statementId: id, ...r.emit });
 }
 
 function ownsField(s: State, id: StatementId) {
