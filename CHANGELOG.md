@@ -4,6 +4,12 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
+### Changed
+
+- The README and the site say only what a user needs to start. The spec's client checklist, the benchmark tables and the per-multiplexer notes are no longer in them. The long README is in git at tag `v0.2.1`. The binary behaves as 0.2.1 does.
+
 ## [0.2.1] - 2026-12-13
 
 ### Added
@@ -73,7 +79,8 @@ This file lists the user-visible changes in each pairtty release. The format fol
 - The README lists four ways to install, npm, Homebrew, the release binary checked by hand, and `install.sh`, and `pairtty update` prints the package manager's own command for a binary npm or Homebrew installed instead of replacing it.
 - `pairtty licenses` prints the licenses of pairtty, the Bun runtime and the npm packages built into the binary. The same text, `THIRD_PARTY_LICENSES.md`, ships with each GitHub Release and in every npm package, which now carry pairtty's LICENSE too.
 
-[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/Shinyaigeek/pairtty/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Shinyaigeek/pairtty/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Shinyaigeek/pairtty/compare/v0.1.1...v0.1.2
