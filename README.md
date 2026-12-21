@@ -145,30 +145,9 @@ prune = "7d" # how long an idle session is kept
 
 Without `open`, pairtty never opens a pane on its own: you run `pairtty view`.
 
-## OpenUI conformance
-
-`pairtty view` is not a conforming OpenUI client: it has its own components and calls no tools. What passes the spec's fixtures is the parser pairtty ships, thesys' `@openuidev/lang-core`, and for level 2 a test host, not the viewer. `bun run conformance` runs them.
-
-<!-- conformance:start -->
-
-Fixtures: [`spec/fixtures/1.0`](https://github.com/thesysdev/openui/tree/41b22dd83c86d4745ef11a7e20262d50be08acba/spec/fixtures/1.0) of `thesysdev/openui` at commit `41b22dd`.
-
-| Area       | Level 1: program (lang-core) | Level 2: interaction (test host) |
-| ---------- | ---------------------------- | -------------------------------- |
-| actions    | 10 / 10                      | 9 / 9                            |
-| editing    | 5 / 5                        |                                  |
-| entry      | 7 / 7                        |                                  |
-| errors     | 12 / 12                      |                                  |
-| evaluation | 9 / 9                        |                                  |
-| grammar    | 7 / 7                        |                                  |
-| state      | 5 / 5                        | 3 / 3                            |
-| streaming  | 4 / 4                        |                                  |
-| **Total**  | **59 / 59**                  | **12 / 12**                      |
-
-<!-- conformance:end -->
-
 ## Limits
 
+- Not a conforming OpenUI client: pairtty has its own components.
 - No tools: a `Query` keeps its defaults and `@Run` stops the plan. `@OpenUrl` is copied, not opened.
 - `$variables` live in the viewer's memory and start over when you leave the doc.
 - `render_ui` does not stream. `pairtty show --stream` does.

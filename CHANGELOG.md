@@ -4,6 +4,10 @@ This file lists the user-visible changes in each pairtty release. The format fol
 
 ## [Unreleased]
 
+### Changed
+
+- The README and the site no longer hold the OpenUI conformance table. `bun run conformance` still runs the fixtures and prints the table.
+
 ## [0.3.0] - 2026-12-20
 
 ### Changed

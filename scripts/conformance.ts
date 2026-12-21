@@ -1,12 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { COMMIT, VERSION, type Level } from "../packages/conformance/src/fixtures.repository.ts";
 
 const ROOT = join(import.meta.dir, "..");
-const README = join(ROOT, "README.md");
-const START = "<!-- conformance:start -->";
-const END = "<!-- conformance:end -->";
 const LEVELS: [Level, string][] = [
   ["program", "Level 1: program (lang-core)"],
   ["interactions", "Level 2: interaction (test host)"],
@@ -40,27 +37,4 @@ const table = [
 ].join("\n");
 console.log(`\n${table}\n`);
 
-// oxfmt pads table cells, so the README is compared with the padding taken out.
-const bare = (s: string) =>
-  s
-    .split("\n")
-    .map((l) => (l.startsWith("|") ? l.replace(/-{3,}/g, "---").replace(/\s*\|\s*/g, "|") : l.trim()))
-    .join("\n")
-    .trim();
-const readme = readFileSync(README, "utf8");
-const once = (marker: string) => readme.split(marker).length === 2;
-if (!once(START) || !once(END) || readme.indexOf(START) > readme.indexOf(END)) {
-  console.error(`README.md needs exactly one ${START} … ${END} block`);
-  process.exit(1);
-}
-const [before, rest] = readme.split(START) as [string, string];
-const after = rest.split(END)[1]!;
-if (bare(rest.split(END)[0]!) !== bare(table)) {
-  if (!process.argv.includes("--write")) {
-    console.error("The conformance table in README.md is stale. Run `bun run conformance --write`, then `bun run fmt`, and commit the result.");
-    process.exit(1);
-  }
-  writeFileSync(README, `${before}${START}\n\n${table}\n\n${END}${after}`);
-  console.log("README.md updated");
-}
 process.exit(run.exitCode ?? 1);
