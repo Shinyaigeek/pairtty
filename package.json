@@ -34,7 +34,7 @@
     "@types/react": "^19.3.4",
     "marked": "18.4.2",
     "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
+    "oxlint": "1.99.0",
     "typescript": "^7.0.2"
   },
   "engines": {
